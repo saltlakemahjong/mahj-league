@@ -59,6 +59,10 @@ input:focus-visible, .btn:focus-visible, a:focus-visible { outline: 3px solid va
 .side a { display: flex; align-items: center; min-height: 48px; padding: 0 14px; border-radius: 12px; text-decoration: none; color: var(--c-muted); font-weight: 700; }
 .side a.on { background: #fff; color: var(--c-text); box-shadow: inset 4px 0 0 var(--c-primary); }
 .content { flex: 1; min-width: 0; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 22px; max-width: 1100px; }
+/* Main column + side column; stacks on narrow screens so nothing overlaps. */
+.split { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 20px; align-items: start; }
+.split.left { grid-template-columns: 320px minmax(0,1fr); }
+@media (max-width: 1100px) { .split, .split.left { grid-template-columns: minmax(0,1fr); } }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
 table.list { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--c-line); border-radius: 14px; overflow: hidden; }
 table.list th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--c-muted); padding: 10px 14px; background: color-mix(in srgb, var(--c-text) 4%, white); }

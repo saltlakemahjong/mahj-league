@@ -57,7 +57,7 @@ export default async function ScoresPage({ params, searchParams }: {
       {sp.error && <div className="error" role="alert">{sp.error}</div>}
       {sp.saved && <div className="notice" role="status">{C.saved}</div>}
 
-      <div style={{ display: "grid", gridTemplateColumns: "320px minmax(0,1fr)", gap: 20, alignItems: "start" }}>
+      <div className="split left">
         <div className="stack" style={{ gap: 14 }}>
           {games.length === 0 && !setupNeeded && <p className="muted">{C.none}</p>}
           {groups.map(([title, list]) => list.length > 0 && (

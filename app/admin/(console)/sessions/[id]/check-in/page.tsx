@@ -8,8 +8,8 @@ import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
 import { leagueUrl } from "@/lib/league-url";
 import { getAdmin } from "@/lib/session";
-import { fullName, loadTonight } from "@/lib/tonight";
-import { adminAttendance, adminUndo, checkInFromRoster, walkInAction } from "../../../../league-actions";
+import { defaultMethod, fullName, loadTonight } from "@/lib/tonight";
+import { adminAttendance, adminUndo, buildRoundAction, checkInFromRoster, walkInAction } from "../../../../league-actions";
 
 const STATUS_LABEL = { here: L.checkin.here, late: L.checkin.late, no_show: L.checkin.noShow, out: L.checkin.out } as const;
 
@@ -36,7 +36,15 @@ export default async function CheckInPage({ params, searchParams }: {
           <h1>{L.checkin.title} · {L.league.sessionName(t.session.number)}</h1>
           <p className="muted" style={{ margin: "4px 0 0" }}>{fmtDate(t.session.date)}</p>
         </div>
-        <Link className="btn" href={`/admin/sessions/${t.session.id}/seating`}>{L.checkin.seatingLink}</Link>
+        {t.rounds.length === 0 ? (
+          <form action={buildRoundAction} className="stack" style={{ gap: 4, alignItems: "end" }}>
+            <input type="hidden" name="session" value={t.session.id} />
+            <input type="hidden" name="round" value="1" />
+            <input type="hidden" name="method" value={defaultMethod(t, 1)} />
+            <button className="btn">{L.checkin.startRound}</button>
+            <span className="sub">{L.checkin.startRoundHelp}</span>
+          </form>
+        ) : <Link className="btn" href={`/admin/sessions/${t.session.id}/seating`}>{L.checkin.seatingLink}</Link>}
       </div>
 
       <div className="row" style={{ gap: 10 }}>
@@ -48,7 +56,7 @@ export default async function CheckInPage({ params, searchParams }: {
       {sp.walkin && <div className="notice" role="status">{sp.walkin} is checked in.</div>}
       {sp.error === "name" && <div className="error" role="alert">First name is required.</div>}
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 320px", gap: 20, alignItems: "start" }}>
+      <div className="split">
         <div className="stack">
           <People title={L.checkin.players} people={t.players} t={t} />
           {t.subs.length > 0 && <People title={L.checkin.subs} people={t.subs} t={t} />}

@@ -50,6 +50,7 @@ export default async function SeatingPage({ params, searchParams }: {
       </nav>
 
       {sp.error && <div className="error" role="alert">{sp.error}</div>}
+      {round?.status === "draft" && <div className="notice" role="status">{L.seating.nextPublish}</div>}
       {sp.done && <div className="notice" role="status">{L.seating.edit.done}</div>}
 
       {canBuild && (
@@ -62,6 +63,7 @@ export default async function SeatingPage({ params, searchParams }: {
             </select>
           </label>
           <button className={`btn ${round ? "secondary" : ""}`}>{round ? L.seating.regenerate : L.seating.build(n)}</button>
+          {!round && <span className="sub" style={{ flex: "1 1 220px", alignSelf: "center" }}>{L.seating.buildHelp}</span>}
           {round && (
             <span style={{ marginLeft: "auto" }}>
               {round.status === "published"

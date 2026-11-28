@@ -35,9 +35,9 @@ export async function correctGameAction(form: FormData) {
     c.status = str(form, "status") === "voided" ? "voided" : "confirmed";
   }
 
-  const [roundGames, regs] = await Promise.all([listGames(org.id, [ctx.round.id]), listRegistrations(org.id, ctx.session.event_id)]);
+  const [roundGames, regs] = await Promise.all([listGames(org.id, [ctx.round.id]), listRegistrations(org.id, ctx.session.season_id)]);
   const r = correctGame(game, c, {
-    rules: rulesFor(ctx.session.league), layout: ctx.round.layout, credited: ctx.round.credited,
+    rules: rulesFor(ctx.session.season), layout: ctx.round.layout, credited: ctx.round.credited,
     roundGames, registered: new Set(regs),
   });
   if (!r.ok) fail(r.error);

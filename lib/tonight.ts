@@ -12,13 +12,13 @@ export async function loadTonight(orgId: string, sessionId: string) {
   const session = await getSession(orgId, sessionId);
   if (!session) return null;
   const [members, regs, attendance, rounds] = await Promise.all([
-    listMembers(orgId), listRegistrations(orgId, session.event_id), listAttendance(orgId, sessionId), listRounds(orgId, sessionId),
+    listMembers(orgId), listRegistrations(orgId, session.season_id), listAttendance(orgId, sessionId), listRounds(orgId, sessionId),
   ]);
   const registered = new Set(regs);
   const byId = new Map(members.map((m) => [m.id, m]));
   const att = new Map(attendance.map((a) => [a.member_id, a]));
   const active = members.filter((m) => m.is_active);
-  // Players = registered in this league. Subs = the club's sub pool, not registered here.
+  // Players = registered in this season. Subs = the club's sub pool, not registered here.
   const players = active.filter((m) => registered.has(m.id));
   const subs = active.filter((m) => !registered.has(m.id) && m.roles.includes("sub"));
   return { session, members, byId, registered, att, players, subs, rounds };
@@ -38,7 +38,7 @@ export function hereIds(t: Tonight) {
 }
 
 export function defaultMethod(t: Tonight, roundNumber: number): Method {
-  return roundNumber === 1 ? t.session.league.round1_method : t.session.league.seating_method;
+  return roundNumber === 1 ? t.session.season.round1_method : t.session.season.seating_method;
 }
 
 /** `ranking` = best first (from lib/standings.ts), used by ranked and seeded seating. */
@@ -50,7 +50,7 @@ export function seatRound(t: Tonight, roundNumber: number, method: Method, ranki
     method, players, subs, previous,
     ranking,
     metBefore: pairsFrom(before.map((x) => x.layout)),
-    avoidRepeats: t.session.league.avoid_repeats,
+    avoidRepeats: t.session.season.avoid_repeats,
   });
   return r;
 }

@@ -29,7 +29,7 @@ export default async function ScorePage({ params, searchParams }: {
   const back = <Link href={home} className="sub">← {L.playerCheckin.tonight}</Link>;
   if (tb.seats.E !== player.id) return <main>{back}<div className="notice">{L.score.notEast}</div></main>;
 
-  const rules = rulesFor(ctx.session.league);
+  const rules = rulesFor(ctx.session.season);
   const fixing = sp.game ? await getGame(org.id, sp.game) : null;
   if (fixing && (fixing.status !== "review" || fixing.round_id !== ctx.round.id || fixing.table !== table)) redirect(home);
   const n = fixing?.game_number ?? nextGameNumber(await listGames(org.id, [ctx.round.id]), table, rules);

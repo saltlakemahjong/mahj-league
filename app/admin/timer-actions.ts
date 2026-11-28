@@ -4,7 +4,7 @@
 // The server's clock is used for every timestamp.
 import { redirect } from "next/navigation";
 import {
-  createSession, deleteEmptySession, getSession, listRounds, saveRoundTimer, setSessionStatus,
+  getSession, listRounds, openNextNight, saveRoundTimer, setSessionStatus, unopenNight,
 } from "@/lib/db-league";
 import { L } from "@/lib/labels";
 import { getAdmin } from "@/lib/session";
@@ -12,12 +12,6 @@ import { applyTimer, type TimerAction } from "@/lib/timer";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const ACTIONS: TimerAction[] = ["start", "pause", "resume", "add", "call", "undo_call"];
-
-const plusDays = (date: string, days: number) => {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
 
 export async function timerAction(form: FormData) {
   const admin = await getAdmin();
@@ -33,17 +27,18 @@ export async function timerAction(form: FormData) {
   const r = applyTimer(round.timer, action, Date.now());
   if (!r.ok) redirect(`${back}&error=${encodeURIComponent(r.error)}`);
 
-  const isLast = round.number >= session.league.rounds_per_session;
+  const isLast = round.number >= session.season.rounds_per_session;
   let msg = "";
   try {
     if (action === "call" && isLast && session.status !== "closed") {
-      // Last round: save (close) this session and open the next one, a week later.
-      const next = await createSession(org.id, session.event_id, plusDays(session.date, 7));
-      await saveRoundTimer(org.id, round.id, r.state, next.id);
+      // Last round: save (close) this night and open the season's next planned night.
+      const next = await openNextNight(org.id, session);
+      await saveRoundTimer(org.id, round.id, r.state, next?.id ?? null);
       await setSessionStatus(org.id, session.id, "closed");
-      msg = L.timer.closedNext(next.number);
-    } else if (action === "undo_call" && round.opened_session_id) {
-      await deleteEmptySession(org.id, round.opened_session_id); // kept if someone already checked in to it
+      msg = next ? L.timer.closedNext(next.number) : L.timer.closedLast;
+    } else if (action === "undo_call" && (round.opened_session_id || session.status === "closed")) {
+      // Put the next night back to planned (left open if someone already checked in to it).
+      if (round.opened_session_id) await unopenNight(org.id, round.opened_session_id);
       await saveRoundTimer(org.id, round.id, r.state, null);
       await setSessionStatus(org.id, session.id, "live");
       msg = L.timer.undone;

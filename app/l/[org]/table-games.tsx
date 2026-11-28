@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Points } from "@/app/components/score-entry";
-import type { League, Round } from "@/lib/db-league";
+import type { Round, Season } from "@/lib/db-league";
 import { listGames, rulesFor, type GameRow } from "@/lib/db-games";
 import { nextGameNumber } from "@/lib/games";
 import { L } from "@/lib/labels";
@@ -9,8 +9,8 @@ import { confirmGameAction, sendToAdminAction } from "./score-actions";
 const G = L.games;
 
 /** Phone: the games at my table this round, with Confirm / Flag, and East's buttons. */
-export async function TableGames({ orgSlug, orgId, memberId, round, table, league, names, locked = false }: {
-  orgSlug: string; orgId: string; memberId: string; round: Round; table: number; league: League; names: Map<string, string>;
+export async function TableGames({ orgSlug, orgId, memberId, round, table, season, names, locked = false }: {
+  orgSlug: string; orgId: string; memberId: string; round: Round; table: number; season: Season; names: Map<string, string>;
   /** Time has been called: no new games (East can still fix a flagged one). */
   locked?: boolean;
 }) {
@@ -22,7 +22,7 @@ export async function TableGames({ orgSlug, orgId, memberId, round, table, leagu
   }
   const tb = round.layout.find((t) => t.table === table);
   const iAmEast = tb?.seats.E === memberId;
-  const next = nextGameNumber(games, table, rulesFor(league));
+  const next = nextGameNumber(games, table, rulesFor(season));
   const name = (id: string) => names.get(id) ?? "?";
   const hidden = (g: GameRow) => <><input type="hidden" name="org" value={orgSlug} /><input type="hidden" name="game" value={g.id} /></>;
 

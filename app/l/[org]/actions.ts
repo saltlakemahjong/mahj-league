@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { hashSecret, verifySecret } from "@/lib/crypto";
 import { getMember, getOrgBySlug, isLocked, recordPinAttempt, setMemberPin } from "@/lib/db";
-import { getSession, leaguesForMember, setAttendance } from "@/lib/db-league";
+import { getSession, seasonsForMember, setAttendance } from "@/lib/db-league";
 import { endPlayerSession, getPlayer, startPlayerSession } from "@/lib/session";
 
 const PIN = /^\d{4}$/;
@@ -61,7 +61,7 @@ export async function playerCheckIn(form: FormData) {
   const session = await getSession(org.id, String(form.get("session") ?? ""));
   if (!session || session.status === "closed") redirect(`/l/${org.slug}`);
   // Registered in this league, or a Sub in this club.
-  const mine = (await leaguesForMember(org.id, me.id)).includes(session.event_id);
+  const mine = (await seasonsForMember(org.id, me.id)).includes(session.season_id);
   const full = await getMember(org.id, me.id);
   if (!mine && !full?.roles.includes("sub")) redirect(`/l/${org.slug}`);
   await setAttendance(org.id, session.id, me.id, status, { via: "phone", memberId: me.id });

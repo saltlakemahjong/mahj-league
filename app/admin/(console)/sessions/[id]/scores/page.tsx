@@ -93,7 +93,7 @@ export default async function ScoresPage({ params, searchParams }: {
                 was={pick.seats.map((s) => ({ wind: s.wind, played_by: s.played_by, points: s.points }))}
                 tables={round.layout.map((tb) => ({ table: tb.table, seats: WINDS.filter((w) => tb.seats[w]).map((w) => ({ wind: w, played_by: tb.seats[w]! })) }))}
                 people={t.members.filter((m) => m.is_active && (m.roles.includes("player") || m.roles.includes("sub"))).map((m) => ({ id: m.id, name: fullName(m) }))}
-                rules={rulesFor(t.session.league)}
+                rules={rulesFor(t.session.season)}
                 action={correctGameAction}
               />
             </div>

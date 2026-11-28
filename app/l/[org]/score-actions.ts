@@ -45,7 +45,7 @@ export async function submitGameAction(form: FormData) {
   const tb = ctx.round.layout.find((t) => t.table === table);
   if (tb?.seats.E !== player.id) redirect(`${back}?error=${encodeURIComponent(L.score.notEast)}`);
   const answers = parseAnswers(str(form, "answers"));
-  const rules = rulesFor(ctx.session.league);
+  const rules = rulesFor(ctx.session.season);
   const fixing = str(form, "game") ? await getGame(org.id, str(form, "game")) : null;
 
   if (fixing) {
@@ -53,7 +53,7 @@ export async function submitGameAction(form: FormData) {
     const seats = fixing.seats.map(({ points: _p, ...s }) => s);
     const ok = answers && checkAnswers(answers, seats.map((s) => s.wind));
     if (!answers || !ok || !ok.ok) redirect(`${back}?game=${fixing.id}&error=${encodeURIComponent(ok && !ok.ok ? ok.error : "Try again.")}`);
-    await resubmitGame(org.id, fixing, answers, withPoints(seats, answers, rules), player.id, autoConfirmMinutes(ctx.session.league));
+    await resubmitGame(org.id, fixing, answers, withPoints(seats, answers, rules), player.id, autoConfirmMinutes(ctx.session.season));
     redirect(`${home}?scored=1`);
   }
 
@@ -68,7 +68,7 @@ export async function submitGameAction(form: FormData) {
   if (Number(str(form, "number")) !== n) redirect(back); // someone else already entered this game; show the next one
   await insertGame(org.id, {
     round_id: ctx.round.id, table, game_number: n, answers, seats: withPoints(seats, answers, rules),
-    by: player.id, autoMinutes: autoConfirmMinutes(ctx.session.league),
+    by: player.id, autoMinutes: autoConfirmMinutes(ctx.session.season),
   });
   redirect(`${home}?scored=1`);
 }

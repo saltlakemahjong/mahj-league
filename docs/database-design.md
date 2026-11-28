@@ -46,8 +46,10 @@ Admins sign in with Supabase Auth (email + password). Players/subs use name + 4-
 | Table | Purpose | Key columns |
 |---|---|---|
 | `events` | League season or one-day tournament | type (`league`,`tournament`), name, venue, starts_on, ends_on, status, preset_id, rules_snapshot (json), seating_method, round1_method, rounds_per_session, round_minutes, max_games, games_counted, season_counting (`all` / `best_n`), best_n |
-| `event_registrations` | Player entered in an event | event_id, member_id, seed, status |
-| `sessions` | One night / day | event_id, number, date, starts_at, status (`draft`,`check_in`,`live`,`closed`) |
+| `seasons` | One season of a league (built: 0005). Holds every setting that can change season to season | event_id, number, name, start_date, frequency (`weekly`,`every_2_weeks`,`monthly`), nights_count, rounds_per_session, round_minutes, games_counted, scoring (json), auto_confirm_minutes, round1_method, seating_method, avoid_repeats, copied_from_season_id |
+| `season_registrations` | Player entered in a season (built: 0005; replaces `event_registrations` for leagues) | season_id, member_id |
+| `event_registrations` | Player entered in a tournament | event_id, member_id, seed, status |
+| `sessions` | One night (league) or day (tournament). Nights are created from the season's dates | event_id, season_id, number (per season), date, status (`scheduled`,`check_in`,`live`,`closed`) |
 | `display_screens` | TV link (no login) | event_id, token_hash, last_seen_at |
 
 ## 5. Event day

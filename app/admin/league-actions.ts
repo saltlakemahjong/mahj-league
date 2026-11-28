@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { addMembers, getMember, listMembers, type Role } from "@/lib/db";
 import {
-  archiveLeague, createLeague, createSession, deleteLeague, getLeague, getSession, listRounds, publishRound, registerMembers,
-  rewriteRoundSeats, saveRound, setAttendance, setSessionStatus, undoAttendance, updateLeague, type AttendanceStatus,
+  archiveLeague, createLeague, createSeason, createSession, deleteLeague, getLeague, getSeason, getSession, listRegistrations,
+  listRounds, publishRound, registerMembers, rewriteRoundSeats, saveRound, setAttendance, setSessionStatus, undoAttendance,
+  updateSeason, type AttendanceStatus,
 } from "@/lib/db-league";
+import { defaultSettings, settingsFromForm, settingsOf } from "@/lib/season-plan";
 import { formatPhone } from "@/lib/roster-import";
 import { L } from "@/lib/labels";
 import { seatedIds, type Method } from "@/lib/seating";
@@ -30,26 +32,53 @@ async function requireAdmin() {
 }
 
 // ---------- Leagues ----------
+/** Creates a league, then goes straight to setting up its first season. */
 export async function createLeagueAction(form: FormData) {
   const { org } = await requireAdmin();
   const name = str(form, "name");
   if (!name) redirect("/admin/leagues?error=name");
-  const players = (await listMembers(org.id)).filter((m) => m.is_active && m.roles.includes("player")).map((m) => m.id);
-  const ev = await createLeague(org.id, {
-    name, seating_method: str(form, "seating_method") === "ranked" ? "ranked" : "rotation",
-    avoid_repeats: form.get("avoid_repeats") === "on",
-  }, players);
-  redirect(`/admin/leagues/${ev.id}`);
+  const ev = await createLeague(org.id, name);
+  redirect(`/admin/leagues/${ev.id}/seasons/new`);
 }
 
-export async function saveLeagueAction(form: FormData) {
+// ---------- Seasons ----------
+/** New season: settings from the form (maybe copied from an earlier season), its nights, its players. */
+export async function createSeasonAction(form: FormData) {
   const { org } = await requireAdmin();
-  const id = str(form, "id");
-  await updateLeague(org.id, id, {
-    seating_method: str(form, "seating_method") === "ranked" ? "ranked" : "rotation",
-    avoid_repeats: form.get("avoid_repeats") === "on",
-  });
-  redirect(`/admin/leagues/${id}?saved=1`);
+  const league = await getLeague(org.id, str(form, "league"));
+  if (!league) redirect("/admin/leagues");
+  const from = str(form, "from") ? await getSeason(org.id, str(form, "from")) : null;
+  const back = `/admin/leagues/${league.id}/seasons/new${from ? `?from=${from.id}` : ""}`;
+  const sep = from ? "&" : "?";
+  const name = str(form, "name");
+  if (!name) redirect(`${back}${sep}error=name`);
+  const settings = settingsFromForm((k) => str(form, k), from ? settingsOf(from) : defaultSettings(""));
+  if ("error" in settings) redirect(`${back}${sep}error=start_date`);
+  const players = from && str(form, "players") === "same"
+    ? await listRegistrations(org.id, from.id)
+    : (await listMembers(org.id)).filter((m) => m.is_active && m.roles.includes("player")).map((m) => m.id);
+  const season = await createSeason(org.id, league.id, name, settings, from?.id ?? null, players);
+  redirect(`/admin/seasons/${season.id}`);
+}
+
+export async function saveSeasonAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const season = await getSeason(org.id, str(form, "id"));
+  if (!season) redirect("/admin/leagues");
+  const back = `/admin/seasons/${season.id}`;
+  const settings = settingsFromForm((k) => str(form, k), settingsOf(season));
+  if ("error" in settings) redirect(`${back}?error=start_date`);
+  const kept = await updateSeason(org.id, season.id, str(form, "name") || season.name, settings);
+  redirect(`${back}?saved=1${kept.length ? `&kept=${kept.join(",")}` : ""}`);
+}
+
+/** Opens a planned night for check-in (phones can then tap "I'm here"). */
+export async function openCheckInAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const session = await getSession(org.id, str(form, "session"));
+  if (!session) redirect("/admin/leagues");
+  if (session.status === "scheduled") await setSessionStatus(org.id, session.id, "check_in");
+  redirect(`/admin/sessions/${session.id}/check-in`);
 }
 
 /** Delete a league with no scores, or archive (hide) one that has scores. */
@@ -68,12 +97,13 @@ export async function removeLeagueAction(form: FormData) {
   redirect(`/admin/leagues?removed=${encodeURIComponent(league.name)}`);
 }
 
+/** An extra night (e.g. a make-up night), added at the end of the season and opened now. */
 export async function openSessionAction(form: FormData) {
   const { org } = await requireAdmin();
-  const league = await getLeague(org.id, str(form, "league"));
-  if (!league) redirect("/admin/leagues");
+  const season = await getSeason(org.id, str(form, "season"));
+  if (!season) redirect("/admin/leagues");
   const date = /^\d{4}-\d{2}-\d{2}$/.test(str(form, "date")) ? str(form, "date") : new Date().toISOString().slice(0, 10);
-  const s = await createSession(org.id, league.id, date);
+  const s = await createSession(org.id, season, date);
   redirect(`/admin/sessions/${s.id}/check-in`);
 }
 
@@ -107,17 +137,17 @@ export async function walkInAction(form: FormData) {
   const [id] = await addMembers(org.id, [{
     first_name: first, last_name: str(form, "last_name"), email: null, phone: str(form, "phone") ? formatPhone(str(form, "phone")) : null,
   }], role);
-  if (role === "player") await registerMembers(org.id, session.event_id, [id]);
+  if (role === "player") await registerMembers(org.id, session.season_id, [id]);
   await setAttendance(org.id, session.id, id, "here", { via: "admin", memberId: member.id, walkIn: true });
   redirect(`${back}?walkin=${encodeURIComponent(first)}`);
 }
 
-/** Someone already on the roster but not in this league tonight. */
+/** Someone already on the roster but not in this season. */
 export async function checkInFromRoster(form: FormData) {
   const { org, member, session, back } = await sessionFor(form);
   const m = await getMember(org.id, str(form, "member"));
   if (!m) redirect(back);
-  if (str(form, "as") === "player") await registerMembers(org.id, session.event_id, [m.id]);
+  if (str(form, "as") === "player") await registerMembers(org.id, session.season_id, [m.id]);
   await setAttendance(org.id, session.id, m.id, "here", { via: "admin", memberId: member.id, walkIn: true });
   redirect(`${back}?walkin=${encodeURIComponent(m.first_name)}`);
 }

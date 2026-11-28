@@ -22,7 +22,7 @@ export default async function LivePage({ params, searchParams }: {
   const { session, rounds } = live;
   const round = rounds.find((r) => r.number === Number(sp.round)) ?? live.current;
   const phase = round ? clockAt(round.timer, live.minutes, live.serverNow).phase : null;
-  const isLast = round ? round.number >= session.league.rounds_per_session : false;
+  const isLast = round ? round.number >= session.season.rounds_per_session : false;
   const btn = (action: string, label: string, cls = "") => (
     <button className={`btn ${cls}`} name="action" value={action}>{label}</button>
   );

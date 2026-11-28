@@ -1,5 +1,5 @@
 import type { Organization } from "@/lib/db";
-import { leaguesForMember, listAttendance, listRounds, openSessions } from "@/lib/db-league";
+import { listAttendance, seasonsForMember, listRounds, openSessions } from "@/lib/db-league";
 import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
 import { WINDS } from "@/lib/seating";
@@ -14,8 +14,8 @@ import { TableGames } from "./table-games";
 
 /** Phone: "I'm here" / "Running late", then the player's table once posted. */
 export async function TonightCard({ org, memberId, isSub }: { org: Organization; memberId: string; isSub: boolean }) {
-  const leagues = await leaguesForMember(org.id, memberId);
-  const sessions = await openSessions(org.id, isSub ? undefined : leagues);
+  const seasons = await seasonsForMember(org.id, memberId);
+  const sessions = await openSessions(org.id, isSub ? undefined : seasons);
   if (!sessions.length) return <div className="notice">{L.playerCheckin.noSession}</div>;
   const names = new Map((await listMembers(org.id)).map((m) => [m.id, `${m.first_name} ${m.last_name}`.trim()]));
 
@@ -55,10 +55,10 @@ export async function TonightCard({ org, memberId, isSub }: { org: Organization;
                   {L.seating.table(table.table)} · {L.seating.winds[myWind]}
                 </div>
                 <div className="sub">{L.playerCheckin.seatedWith}: {WINDS.filter((w) => w !== myWind && table.seats[w]).map((w) => `${names.get(table.seats[w]!)} (${L.seating.winds[w]})`).join(", ")}</div>
-                <RoundClock size="phone" timer={posted!.timer} minutes={roundMinutes(s.league)} serverNow={live?.serverNow ?? Date.now()} />
+                <RoundClock size="phone" timer={posted!.timer} minutes={roundMinutes(s.season)} serverNow={live?.serverNow ?? Date.now()} />
                 {myRow && myRow.games > 0 && <div className="pill" style={{ alignSelf: "flex-start", fontSize: 15 }}>{L.standings.you(rankLabel(myRow), myRow.points)}</div>}
                 {entryLocked(posted!.timer) && <div className="notice">{L.timer.locked}</div>}
-                <TableGames orgSlug={org.slug} orgId={org.id} memberId={memberId} round={posted!} table={table.table} league={s.league} names={names} locked={entryLocked(posted!.timer)} />
+                <TableGames orgSlug={org.slug} orgId={org.id} memberId={memberId} round={posted!} table={table.table} season={s.season} names={names} locked={entryLocked(posted!.timer)} />
               </div>
             ) : <p className="muted" style={{ margin: 0 }}>{L.playerCheckin.waitTables}</p>)}
           </div>

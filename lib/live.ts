@@ -3,7 +3,7 @@ import "server-only";
 import { listMembers } from "./db";
 import { listGames, type GameRow } from "./db-games";
 import {
-  gamesCounted, getSession, listLeagueRounds, listRegistrations, listRounds, listSessions, roundMinutes, type Round,
+  gamesCounted, getSession, listSeasonRounds, listRegistrations, listRounds, listSessions, roundMinutes, type Round,
 } from "./db-league";
 import { WINDS } from "./seating";
 import { computeStandings, movement, type Standing } from "./standings";
@@ -17,10 +17,11 @@ const creditedIn = (rounds: Round[]) => rounds.flatMap((r) =>
 export async function loadLive(orgId: string, sessionId: string) {
   const session = await getSession(orgId, sessionId);
   if (!session) return null;
-  const league = session.league;
+  const { league, season: settings } = session;
+  // Season standings = the nights of this season only.
   const [members, regs, rounds, leagueRounds, sessions] = await Promise.all([
-    listMembers(orgId), listRegistrations(orgId, league.id), listRounds(orgId, sessionId),
-    listLeagueRounds(orgId, league.id), listSessions(orgId, league.id),
+    listMembers(orgId), listRegistrations(orgId, settings.id), listRounds(orgId, sessionId),
+    listSeasonRounds(orgId, settings.id), listSessions(orgId, settings.id),
   ]);
   let games: GameRow[] = [];
   try {
@@ -33,7 +34,7 @@ export async function loadLive(orgId: string, sessionId: string) {
   // TV shows first name + last initial.
   const shortNames = new Map(members.map((m) => [m.id, `${m.first_name}${m.last_name ? ` ${m.last_name[0]}.` : ""}`]));
   const registered = new Set(regs);
-  const counted = gamesCounted(league);
+  const counted = gamesCounted(settings);
   const opts = { counted, names, registered };
 
   const sessionOf = new Map(leagueRounds.map((r) => [r.id, r.session_id]));
@@ -61,7 +62,7 @@ export async function loadLive(orgId: string, sessionId: string) {
 
   return {
     session, league, rounds, current, names, shortNames, counted,
-    minutes: roundMinutes(league),
+    minutes: roundMinutes(settings),
     tonight, tonightMoves: movement(tonight, tonightBefore), tonightWaiting, waitingGames: waiting.length,
     season, seasonMoves: movement(season, seasonBefore),
     /** Server clock at load time. Screens count down from this so they all agree. */

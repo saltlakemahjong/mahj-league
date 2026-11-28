@@ -9,7 +9,6 @@ import {
   NMJL_DEFAULT, afterConfirmation, type AuditEntry, type Confirmation, type Game, type GameAnswers,
   type GameSeat, type GameStatus, type ScoringRules,
 } from "./games";
-import type { League } from "./db-league";
 import type { Wind } from "./seating";
 
 export type GameRow = Game & {
@@ -29,9 +28,10 @@ function must<T>(res: { data: T; error: { message: string } | null }): T {
   return res.data;
 }
 
-export const rulesFor = (league: Pick<League, "id"> & { scoring?: Partial<ScoringRules> | null }): ScoringRules =>
-  ({ ...NMJL_DEFAULT, ...(league.scoring ?? {}) });
-export const autoConfirmMinutes = (league: { auto_confirm_minutes?: number | null }) => league.auto_confirm_minutes ?? 5;
+/** Scoring rules for a season. Missing values use the NMJL default. */
+export const rulesFor = (season: { scoring?: Partial<ScoringRules> | null }): ScoringRules =>
+  ({ ...NMJL_DEFAULT, ...(season.scoring ?? {}) });
+export const autoConfirmMinutes = (season: { auto_confirm_minutes?: number | null }) => season.auto_confirm_minutes ?? 5;
 
 type Row = {
   id: string; round_id: string; table_number: number; game_number: number; status: GameStatus; answers: GameAnswers;

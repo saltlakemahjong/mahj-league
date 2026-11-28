@@ -9,7 +9,7 @@ import { L } from "@/lib/labels";
 import { leagueUrl } from "@/lib/league-url";
 import { getAdmin } from "@/lib/session";
 import { defaultMethod, fullName, loadTonight } from "@/lib/tonight";
-import { adminAttendance, adminUndo, buildRoundAction, checkInFromRoster, walkInAction } from "../../../../league-actions";
+import { adminAttendance, adminUndo, buildRoundAction, checkInFromRoster, openCheckInAction, walkInAction } from "../../../../league-actions";
 
 const STATUS_LABEL = { here: L.checkin.here, late: L.checkin.late, no_show: L.checkin.noShow, out: L.checkin.out } as const;
 
@@ -32,9 +32,16 @@ export default async function CheckInPage({ params, searchParams }: {
       <AutoRefresh seconds={8} />
       <div className="row" style={{ alignItems: "center" }}>
         <div style={{ flex: 1 }}>
-          <Link href={`/admin/leagues/${t.session.event_id}`} className="sub">← {t.session.league.name}</Link>
+          <Link href={`/admin/seasons/${t.session.season_id}`} className="sub">← {t.session.league.name} · {t.session.season.name}</Link>
           <h1>{L.checkin.title} · {L.league.sessionName(t.session.number)}</h1>
           <p className="muted" style={{ margin: "4px 0 0" }}>{fmtDate(t.session.date)}</p>
+          {t.session.status === "scheduled" && (
+            <form action={openCheckInAction} className="row" style={{ alignItems: "center", marginTop: 8 }}>
+              <input type="hidden" name="session" value={t.session.id} />
+              <span className="notice" style={{ margin: 0 }}>{L.checkin.plannedHelp}</span>
+              <button className="btn">{L.league.openCheckIn}</button>
+            </form>
+          )}
         </div>
         {t.rounds.length === 0 ? (
           <form action={buildRoundAction} className="stack" style={{ gap: 4, alignItems: "end" }}>

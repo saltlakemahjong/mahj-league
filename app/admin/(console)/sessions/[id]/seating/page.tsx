@@ -16,7 +16,7 @@ export default async function SeatingPage({ params, searchParams }: {
   const t = await loadTonight(org.id, (await params).id);
   if (!t) notFound();
   const sp = await searchParams;
-  const total = Math.max(t.session.league.rounds_per_session, t.rounds.length);
+  const total = Math.max(t.session.season.rounds_per_session, t.rounds.length);
   const n = Math.min(Math.max(1, Number(sp.round) || (t.rounds.at(-1)?.number ?? 1)), total);
   const round = t.rounds.find((r) => r.number === n);
   const canBuild = n === 1 || t.rounds.some((r) => r.number === n - 1);

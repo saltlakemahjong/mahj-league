@@ -3,6 +3,7 @@
 // organization_id explicitly. Tables: supabase/migrations/0003_scores_confirmations_audit.sql
 
 import "server-only";
+import { pingLive } from "./live-ping";
 import { serviceDb } from "./supabase";
 import {
   NMJL_DEFAULT, afterConfirmation, type AuditEntry, type Confirmation, type Game, type GameAnswers,
@@ -76,6 +77,7 @@ async function autoConfirmDue(orgId: string, roundIds: string[]) {
     must(await db().from("audit_log").insert(done.map((g) => ({
       organization_id: orgId, actor_role: "system", entity: "game", entity_id: g.id, action: "auto_confirmed",
     }))));
+    await pingLive(orgId);
   }
 }
 
@@ -156,6 +158,7 @@ export async function addAudit(orgId: string, e: {
     organization_id: orgId, actor_member_id: e.actor, actor_role: e.role, entity: "game", entity_id: e.gameId,
     action: e.action, reason: e.reason ?? null, before: e.before ?? null, after: e.after ?? null,
   }));
+  await pingLive(orgId); // every game change ends here, so every screen updates
 }
 
 export async function listAudit(orgId: string, gameIds: string[]): Promise<AuditRow[]> {
@@ -194,7 +197,7 @@ export async function roundHasGames(orgId: string, roundId: string): Promise<boo
 
 /** True if any session of this league has a game entered. */
 export async function leagueHasGames(orgId: string, eventId: string): Promise<boolean> {
-  const { count, error } = await db().from("games").select("id, rounds!inner(sessions!inner(event_id))", { count: "exact", head: true })
+  const { count, error } = await db().from("games").select("id, rounds!inner(sessions!rounds_session_id_fkey!inner(event_id))", { count: "exact", head: true })
     .eq("organization_id", orgId).eq("rounds.sessions.event_id", eventId);
   if (error) throw new Error(`Database error: ${error.message}`);
   return (count ?? 0) > 0;

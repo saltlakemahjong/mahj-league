@@ -1,0 +1,179 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-25T06:14:24Z"
+ },
+ "title": "Mahj League App",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 \u00b7 Check-in",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "MyTable.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 \u00b7 My Table",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "EnterScore.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 1460,
+   "title": "3a \u00b7 Enter Score",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "ConfirmScore.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3b \u00b7 Confirm Score",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "Standings.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 2900,
+   "title": "4 \u00b7 Standings",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "RequestSub.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 1180,
+   "title": "5a \u00b7 Request a Sub",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "SubSent.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 1200,
+   "title": "5b \u00b7 Sub Requested",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "AdminSetup.dc.html": {
+   "x": 0,
+   "y": 3420,
+   "w": 1280,
+   "h": 1640,
+   "title": "A1 \u00b7 Event setup",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminRoster.dc.html": {
+   "x": 1360,
+   "y": 3420,
+   "w": 1280,
+   "h": 1900,
+   "title": "A2 \u00b7 Roster",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminRound.dc.html": {
+   "x": 2720,
+   "y": 3420,
+   "w": 1280,
+   "h": 1180,
+   "title": "A3 \u00b7 Round control",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminTables.dc.html": {
+   "x": 4080,
+   "y": 3420,
+   "w": 1280,
+   "h": 1360,
+   "title": "A4 \u00b7 Table assignments",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminSubs.dc.html": {
+   "x": 5440,
+   "y": 3420,
+   "w": 1280,
+   "h": 1240,
+   "title": "A5 \u00b7 Sub requests",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminCorrections.dc.html": {
+   "x": 6800,
+   "y": 3420,
+   "w": 1280,
+   "h": 1400,
+   "title": "A6 \u00b7 Score corrections",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Display.dc.html": {
+   "x": 0,
+   "y": 5740,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV Display",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "MyTable.dc.html",
+  "EnterScore.dc.html",
+  "ConfirmScore.dc.html",
+  "Standings.dc.html",
+  "RequestSub.dc.html",
+  "SubSent.dc.html",
+  "AdminSetup.dc.html",
+  "AdminRoster.dc.html",
+  "AdminRound.dc.html",
+  "AdminTables.dc.html",
+  "AdminSubs.dc.html",
+  "AdminCorrections.dc.html",
+  "Display.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -300,
+   "text": "Mahj League App \u00b7 Player screens",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "adminTitle": {
+   "x": 0,
+   "y": 3120,
+   "text": "League Admin screens (laptop / tablet)",
+   "kind": "title1",
+   "maxW": 7960
+  },
+  "displayTitle": {
+   "x": 0,
+   "y": 5440,
+   "text": "Public Display (TV / projector)",
+   "kind": "title1",
+   "maxW": 1920
+  }
+ },
+ "designSystems": []
+}

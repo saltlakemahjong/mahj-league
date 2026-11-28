@@ -9,8 +9,10 @@ import { confirmGameAction, sendToAdminAction } from "./score-actions";
 const G = L.games;
 
 /** Phone: the games at my table this round, with Confirm / Flag, and East's buttons. */
-export async function TableGames({ orgSlug, orgId, memberId, round, table, league, names }: {
+export async function TableGames({ orgSlug, orgId, memberId, round, table, league, names, locked = false }: {
   orgSlug: string; orgId: string; memberId: string; round: Round; table: number; league: League; names: Map<string, string>;
+  /** Time has been called: no new games (East can still fix a flagged one). */
+  locked?: boolean;
 }) {
   let games: GameRow[];
   try {
@@ -26,7 +28,7 @@ export async function TableGames({ orgSlug, orgId, memberId, round, table, leagu
 
   return (
     <div className="stack" style={{ gap: 10, borderTop: "1px solid var(--c-line)", paddingTop: 14 }}>
-      {iAmEast && next && (
+      {iAmEast && next && !locked && (
         <Link className="btn big" href={`/l/${orgSlug}/score/${round.id}/${table}`}>{L.score.enter(next)}</Link>
       )}
       <div className="org-sub" style={{ color: "var(--c-muted)" }}>{G.title}</div>

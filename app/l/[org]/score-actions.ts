@@ -10,6 +10,7 @@ import {
 import { checkAnswers, nextGameNumber, seatsFromTable, withPoints, type GameAnswers } from "@/lib/games";
 import { L } from "@/lib/labels";
 import { getPlayer } from "@/lib/session";
+import { entryLocked } from "@/lib/timer";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -56,6 +57,8 @@ export async function submitGameAction(form: FormData) {
     redirect(`${home}?scored=1`);
   }
 
+  // Time called: the game in progress can't be entered (it scores 0).
+  if (entryLocked(ctx.round.timer)) redirect(`${home}?locked=1`);
   const seats = seatsFromTable(ctx.round.layout, ctx.round.credited, table);
   const ok = answers && checkAnswers(answers, seats.map((s) => s.wind));
   if (!answers || !ok || !ok.ok) redirect(`${back}?error=${encodeURIComponent(ok && !ok.ok ? ok.error : "Try again.")}`);

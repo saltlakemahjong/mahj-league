@@ -3,8 +3,10 @@
 // organization_id explicitly. Tables: supabase/migrations/0002_leagues_checkin_seating.sql
 
 import "server-only";
+import { pingLive } from "./live-ping";
 import { serviceDb } from "./supabase";
 import type { Layout, Method, Wind } from "./seating";
+import type { TimerState } from "./timer";
 
 export type League = {
   id: string; organization_id: string; name: string;
@@ -12,6 +14,8 @@ export type League = {
   avoid_repeats: boolean; rounds_per_session: number; status: "active" | "archived";
   /** Scoring rules (lib/games.ts ScoringRules). Missing values use the NMJL default. */
   scoring?: Record<string, number> | null; auto_confirm_minutes?: number | null;
+  /** Round length and best-N games counted (migration 0004). Missing = 60 minutes, best 3. */
+  round_minutes?: number | null; games_counted?: number | null;
 };
 export type Session = {
   id: string; organization_id: string; event_id: string; number: number; date: string;
@@ -27,7 +31,14 @@ export type Round = {
   status: "draft" | "published"; notes: string[]; layout: Layout;
   /** seat key `${table}${wind}` -> credited member, when different from who played */
   credited: Record<string, string>;
+  /** Server-authoritative timer (lib/timer.ts). */
+  timer: TimerState;
+  /** Session opened by calling time on this (last) round, so Undo can remove it. */
+  opened_session_id: string | null;
 };
+
+export const roundMinutes = (l: Pick<League, "round_minutes">) => l.round_minutes ?? 60;
+export const gamesCounted = (l: Pick<League, "games_counted">) => l.games_counted ?? 3;
 
 const db = () => serviceDb();
 const now = () => new Date().toISOString();
@@ -103,6 +114,7 @@ export async function createSession(orgId: string, eventId: string, date: string
 
 export async function setSessionStatus(orgId: string, id: string, status: Session["status"]) {
   must(await db().from("sessions").update({ status, updated_at: now() }).eq("organization_id", orgId).eq("id", id));
+  await pingLive(orgId);
 }
 
 /** Sessions that are open (not closed) in any of these leagues. */
@@ -137,6 +149,7 @@ export async function setAttendance(orgId: string, sessionId: string, memberId: 
     checked_in_at: status === "here" ? (cur?.checked_in_at ?? now()) : (cur?.checked_in_at ?? null),
     updated_via: by.via, updated_by: by.memberId, updated_at: now(),
   }, { onConflict: "session_id,member_id" }));
+  await pingLive(orgId);
 }
 
 /** Admin "Undo": back to the previous status (or to not checked in). */
@@ -151,17 +164,30 @@ export async function undoAttendance(orgId: string, sessionId: string, memberId:
     must(await q().update({ status: cur.previous_status, previous_status: null, updated_via: "admin", updated_at: now() })
       .eq("organization_id", orgId).eq("session_id", sessionId).eq("member_id", memberId));
   }
+  await pingLive(orgId);
 }
 
 // ---------- Rounds and seating ----------
 type SeatRow = { wind: Wind; credited_member_id: string; played_by_member_id: string };
-type RoundRow = Omit<Round, "layout" | "credited"> & { round_tables: { table_number: number; size: 3 | 4; seats: SeatRow[] }[] };
+type RoundRow = Omit<Round, "layout" | "credited" | "timer" | "opened_session_id"> & Partial<TimerState> & {
+  opened_session_id?: string | null;
+  round_tables: { table_number: number; size: 3 | 4; seats: SeatRow[] }[];
+};
 
 export async function listRounds(orgId: string, sessionId: string): Promise<Round[]> {
   const rows = must(await db().from("rounds")
-    .select("id,session_id,number,seating_method,status,notes, round_tables(table_number,size, seats(wind,credited_member_id,played_by_member_id))")
+    // "*" so this still works before migration 0004 adds the timer columns.
+    .select("*, round_tables(table_number,size, seats(wind,credited_member_id,played_by_member_id))")
     .eq("organization_id", orgId).eq("session_id", sessionId).order("number")) as RoundRow[];
-  return rows.map(({ round_tables, ...r }) => {
+  return rows.map(({ round_tables, ...row }) => {
+    const r = {
+      id: row.id, session_id: row.session_id, number: row.number, seating_method: row.seating_method,
+      status: row.status, notes: row.notes, opened_session_id: row.opened_session_id ?? null,
+    };
+    const timer: TimerState = {
+      started_at: row.started_at ?? null, paused_at: row.paused_at ?? null, paused_seconds: row.paused_seconds ?? 0,
+      extra_minutes: row.extra_minutes ?? 0, time_called_at: row.time_called_at ?? null,
+    };
     const credited: Record<string, string> = {};
     const layout: Layout = [...round_tables].sort((a, b) => a.table_number - b.table_number).map((t) => ({
       table: t.table_number, size: t.size,
@@ -170,8 +196,40 @@ export async function listRounds(orgId: string, sessionId: string): Promise<Roun
         return [s.wind, s.played_by_member_id];
       })),
     }));
-    return { ...r, layout, credited };
+    return { ...r, layout, credited, timer };
   });
+}
+
+/** Every round of every session in a league (for season standings). */
+export async function listLeagueRounds(orgId: string, eventId: string): Promise<{ id: string; session_id: string; number: number }[]> {
+  const rows = must(await db().from("rounds").select("id,session_id,number, sessions!rounds_session_id_fkey!inner(event_id)")
+    .eq("organization_id", orgId).eq("sessions.event_id", eventId)) as { id: string; session_id: string; number: number }[];
+  return rows.map(({ id, session_id, number }) => ({ id, session_id, number }));
+}
+
+/** Saves the timer (start, pause, +5, call time...). Needs migration 0004. */
+export async function saveRoundTimer(orgId: string, roundId: string, t: TimerState, openedSessionId?: string | null) {
+  const patch: Record<string, unknown> = { ...t, updated_at: now() };
+  if (openedSessionId !== undefined) patch.opened_session_id = openedSessionId;
+  const { error } = await db().from("rounds").update(patch).eq("organization_id", orgId).eq("id", roundId);
+  if (error) {
+    if (/started_at|opened_session_id|column/.test(error.message)) {
+      throw new Error("The timer isn't set up in the database yet. Run supabase/migrations/0004_round_timer.sql in Supabase.");
+    }
+    throw new Error(`Database error: ${error.message}`);
+  }
+  await pingLive(orgId);
+}
+
+/** Removes a session nobody has used yet (Undo after calling time on the last round). */
+export async function deleteEmptySession(orgId: string, id: string): Promise<boolean> {
+  const [att, rounds] = await Promise.all([
+    db().from("attendance").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("session_id", id),
+    db().from("rounds").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("session_id", id),
+  ]);
+  if ((att.count ?? 0) > 0 || (rounds.count ?? 0) > 0) return false;
+  must(await db().from("sessions").delete().eq("organization_id", orgId).eq("id", id));
+  return true;
 }
 
 /** Saves (or replaces) a round's tables. Replacing is how "Regenerate" works. */
@@ -182,6 +240,7 @@ export async function saveRound(orgId: string, sessionId: string, number: number
     organization_id: orgId, session_id: sessionId, number, seating_method: method, notes,
   }).select("id").single()) as { id: string };
   await insertSeats(orgId, round.id, layout, credited);
+  await pingLive(orgId);
   return round.id;
 }
 
@@ -190,6 +249,7 @@ export async function rewriteRoundSeats(orgId: string, roundId: string, layout: 
   must(await db().from("round_tables").delete().eq("organization_id", orgId).eq("round_id", roundId));
   await insertSeats(orgId, roundId, layout, credited);
   must(await db().from("rounds").update({ updated_at: now() }).eq("organization_id", orgId).eq("id", roundId));
+  await pingLive(orgId);
 }
 
 async function insertSeats(orgId: string, roundId: string, layout: Layout, credited: Record<string, string>) {
@@ -206,6 +266,7 @@ async function insertSeats(orgId: string, roundId: string, layout: Layout, credi
 
 export async function publishRound(orgId: string, roundId: string) {
   must(await db().from("rounds").update({ status: "published", updated_at: now() }).eq("organization_id", orgId).eq("id", roundId));
+  await pingLive(orgId);
 }
 
 export async function deleteRound(orgId: string, roundId: string) {

@@ -8,6 +8,7 @@ import { nextGameNumber } from "@/lib/games";
 import { L } from "@/lib/labels";
 import { WINDS } from "@/lib/seating";
 import { getPlayer } from "@/lib/session";
+import { entryLocked } from "@/lib/timer";
 import { submitGameAction } from "../../../score-actions";
 
 /** Phone: East's guided score entry for their table. */
@@ -42,7 +43,8 @@ export default async function ScorePage({ params, searchParams }: {
       {back}
       {sp.error && <div className="error" role="alert">{sp.error}</div>}
       {fixing?.flag_note && <div className="notice"><b>{L.games.flaggedBy(names.get(fixing.flagged_by ?? "") ?? "?")}:</b> “{fixing.flag_note}”</div>}
-      {!n ? <div className="notice">{L.score.tableDone}</div> : (
+      {!fixing && entryLocked(ctx.round.timer) ? <div className="notice">{L.timer.locked}</div>
+        : !n ? <div className="notice">{L.score.tableDone}</div> : (
         <ScoreEntry
           seats={seats} rules={rules} table={table} gameNumber={n} initial={fixing?.answers} resubmit={!!fixing}
           hidden={{ org: org.slug, round: ctx.round.id, table: String(table), number: String(n), ...(fixing ? { game: fixing.id } : {}) }}

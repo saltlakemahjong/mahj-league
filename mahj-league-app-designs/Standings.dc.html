@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Standings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F5EE}
+a{color:#5E6C8F}a:hover{color:#1C2333}
+.stripes{background:repeating-linear-gradient(90deg,#E3E6D8 0 18px,#FBFAF5 18px 36px)}
+.scallop{height:14px;background:radial-gradient(circle at 12px 14px,#5E6C8F 11px,transparent 12px) 0 0/24px 14px repeat-x}
+</style>
+</helmet>
+<div style="width: 390px; height: 2900px; box-sizing: border-box; display: flex; flex-direction: column; background: #F7F5EE; font-family: Montserrat, system-ui, sans-serif; color: #1C2333; overflow: hidden">
+<div class="stripes" style="padding: 14px 20px 16px; display: flex; align-items: center; gap: 12px">
+<div aria-label="Club logo placeholder" role="img" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 2px dashed #4E6148; background: #FBFAF5; display: flex; align-items: center; justify-content: center; text-align: center; font: 800 9px/1.1 Montserrat, system-ui, sans-serif; letter-spacing: 0.06em; color: #4E6148">YOUR<br>LOGO</div>
+<div style="flex: 1; min-width: 0">
+<div style="font: 700 21px/1.1 Fraunces, Georgia, serif; color: #1C2333">Mahj League</div>
+<div style="font: 600 13px/1.3 Montserrat, system-ui, sans-serif; color: #4E6148">Winter Season · Session 2</div>
+</div>
+<button aria-label="Menu" style="width: 48px; height: 48px; border-radius: 12px; border: 1.5px solid #C9CDBE; background: #FBFAF5; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C2333" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+</div>
+<div class="scallop" style="background-color: #FBFAF5"></div>
+<div style="background: #5E6C8F; color: #FFFFFF; padding: 8px 20px 14px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div>
+<div style="font: 700 12px/1.2 Montserrat, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #E8ECF5">Round</div>
+<div style="font: 700 26px/1.15 Fraunces, Georgia, serif">1 of 2</div>
+</div>
+<div style="text-align: right">
+<div style="font: 700 12px/1.2 Montserrat, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #E8ECF5">Time left</div>
+<div style="font: 700 26px/1.15 Montserrat, system-ui, sans-serif; font-variant-numeric: tabular-nums">38:12</div>
+</div>
+</div>
+<main style="flex: 1; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+<div role="tablist" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #E6E8DE; border-radius: 14px; padding: 4px">
+<button role="tab" aria-selected="true" style="min-height: 48px; border: none; border-radius: 11px; background: #FFFFFF; font: 800 16px/1 Montserrat, system-ui, sans-serif; color: #1C2333; box-shadow: 0 1px 2px rgba(28,35,51,0.15)">This session</button>
+<button role="tab" aria-selected="false" style="min-height: 48px; border: none; border-radius: 11px; background: transparent; font: 700 16px/1 Montserrat, system-ui, sans-serif; color: #535B6B">Season</button>
+</div>
+<div style="background: #1C2333; color: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="font: 700 64px/0.9 Fraunces, Georgia, serif">#4</div>
+<div style="flex: 1">
+<div style="font: 700 13px/1.2 Montserrat, system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: #D7DCE8">Your rank · of 36</div>
+<div style="font: 800 20px/1.25 Montserrat, system-ui, sans-serif">Alicia Moreno</div>
+<div style="display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font: 800 13px/1 Montserrat, system-ui, sans-serif; color: #1C2333; background: #CFE0C8; border-radius: 999px; padding: 5px 9px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>Up 3 since last session</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 10px; text-align: center"><div style="font: 800 24px/1 Montserrat, system-ui, sans-serif">112</div><div style="font: 600 12px/1.3 Montserrat, system-ui, sans-serif; color: #D7DCE8; margin-top: 4px">Points</div></div>
+<div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 10px; text-align: center"><div style="font: 800 24px/1 Montserrat, system-ui, sans-serif">3</div><div style="font: 600 12px/1.3 Montserrat, system-ui, sans-serif; color: #D7DCE8; margin-top: 4px">Mahjongs</div></div>
+<div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 10px; text-align: center"><div style="font: 800 24px/1 Montserrat, system-ui, sans-serif">1</div><div style="font: 600 12px/1.3 Montserrat, system-ui, sans-serif; color: #D7DCE8; margin-top: 4px">Throw-ins</div></div>
+</div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px">
+<h2 style="margin: 0; font: 700 22px/1.2 Fraunces, Georgia, serif">Leaderboard</h2>
+<span style="display: inline-flex; align-items: center; gap: 6px; font: 700 13px/1 Montserrat, system-ui, sans-serif; color: #4E6148"><span style="width: 8px; height: 8px; border-radius: 50%; background: #4E6148"></span>Live</span>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border: 1px solid #D6D9CC; border-radius: 18px; overflow: hidden">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="12">
+<sc-if value="{{ r.me }}" hint-placeholder-val="{{ false }}">
+<li aria-current="true" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; background: #E4EADF; border-top: 1px solid #D6D9CC; border-left: 6px solid {{primary}}; box-sizing: border-box">
+<span style="width: 42px; font: 800 17px/1 Montserrat, system-ui, sans-serif; font-variant-numeric: tabular-nums">{{ r.rank }}</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font: 800 16px/1.2 Montserrat, system-ui, sans-serif">{{ r.name }} <span style="font: 800 11px/1 Montserrat, system-ui, sans-serif; letter-spacing: 0.1em; color: #FFFFFF; background: #1C2333; padding: 3px 6px; border-radius: 5px; vertical-align: 2px">YOU</span></span><span style="font: 600 13px/1.2 Montserrat, system-ui, sans-serif; color: #535B6B">{{ r.meta }}</span></span>
+<span style="font: 800 20px/1 Montserrat, system-ui, sans-serif; font-variant-numeric: tabular-nums">{{ r.pts }}</span>
+</li>
+</sc-if>
+<sc-if value="{{ r.notMe }}" hint-placeholder-val="{{ true }}">
+<li style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px 8px 20px; border-top: 1px solid #D6D9CC; box-sizing: border-box">
+<span style="width: 42px; font: 800 17px/1 Montserrat, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #535B6B">{{ r.rank }}</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font: 700 16px/1.2 Montserrat, system-ui, sans-serif">{{ r.name }}</span><span style="font: 600 13px/1.2 Montserrat, system-ui, sans-serif; color: #535B6B">{{ r.meta }}</span></span>
+<span style="font: 800 20px/1 Montserrat, system-ui, sans-serif; font-variant-numeric: tabular-nums">{{ r.pts }}</span>
+</li>
+</sc-if>
+</sc-for>
+</ol>
+<div style="font: 500 13px/1.45 Montserrat, system-ui, sans-serif; color: #535B6B">Ties break on most mahjongs, then fewest throw-ins. Updates as each game is confirmed.</div>
+</main>
+<nav aria-label="Main" style="margin-top: auto; flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #D6D9CC; padding: 8px 10px 14px; display: flex; gap: 6px">
+<a href="MyTable.dc.html" style="flex: 1; min-height: 60px; border-radius: 14px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #535B6B; font: 700 13px/1 Montserrat, system-ui, sans-serif"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M4 12h16M12 4v16"></path></svg>My Table</a>
+<a href="EnterScore.dc.html" style="flex: 1; min-height: 60px; border-radius: 14px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #535B6B; font: 700 13px/1 Montserrat, system-ui, sans-serif"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M13 7l4 4"></path></svg>Score</a>
+<a href="Standings.dc.html" aria-current="page" style="flex: 1; min-height: 60px; border-radius: 14px; background: #E4EADF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: {{primary}}; font: 700 13px/1 Montserrat, system-ui, sans-serif"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"></path></svg>Standings</a>
+<a href="RequestSub.dc.html" style="flex: 1; min-height: 60px; border-radius: 14px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #535B6B; font: 700 13px/1 Montserrat, system-ui, sans-serif"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"></path><path d="M17 8h5M19.5 5.5v5"></path></svg>Sub</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"primary": {"editor": "color", "default": "#4E6148", "options": ["#4E6148", "#3F4D6E", "#8A3B3B", "#2F5D62"], "section": "Brand"}, "$preview": {"width": 390, "height": 2900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { primary: this.props.primary ?? '#4E6148', rows: [{"rank": "1", "name": "Joan Whitaker", "meta": "Table 3 \u00b7 4 mahjongs", "pts": 148, "me": false, "notMe": true}, {"rank": "2", "name": "Priya Shah", "meta": "Table 1 \u00b7 3 mahjongs", "pts": 136, "me": false, "notMe": true}, {"rank": "3", "name": "Lauren Ostler", "meta": "Table 5 \u00b7 3 mahjongs", "pts": 129, "me": false, "notMe": true}, {"rank": "4", "name": "Alicia Moreno", "meta": "Table 7 \u00b7 3 mahjongs", "pts": 112, "me": true, "notMe": false}, {"rank": "5", "name": "Dana Kim", "meta": "Table 7 \u00b7 3 mahjongs", "pts": 108, "me": false, "notMe": true}, {"rank": "6", "name": "Shelley Barnes", "meta": "Table 2 \u00b7 2 mahjongs", "pts": 104, "me": false, "notMe": true}, {"rank": "7", "name": "Mei Chen", "meta": "Table 9 \u00b7 2 mahjongs", "pts": 101, "me": false, "notMe": true}, {"rank": "8", "name": "Rachel Ford", "meta": "Table 4 \u00b7 2 mahjongs", "pts": 97, "me": false, "notMe": true}, {"rank": "T-9", "name": "Kristen Hale", "meta": "Table 6 \u00b7 2 mahjongs", "pts": 95, "me": false, "notMe": true}, {"rank": "T-9", "name": "Tami Nguyen", "meta": "Table 1 \u00b7 2 mahjongs", "pts": 95, "me": false, "notMe": true}, {"rank": "11", "name": "Gwen Larsen", "meta": "Table 8 \u00b7 2 mahjongs", "pts": 92, "me": false, "notMe": true}, {"rank": "12", "name": "Beth Rowe", "meta": "Table 7 \u00b7 2 mahjongs", "pts": 88, "me": false, "notMe": true}, {"rank": "13", "name": "Marcy Lund", "meta": "Table 7 \u00b7 2 mahjongs", "pts": 85, "me": false, "notMe": true}, {"rank": "14", "name": "Carol Jensen", "meta": "Table 3 \u00b7 2 mahjongs", "pts": 82, "me": false, "notMe": true}, {"rank": "15", "name": "Nora Patel", "meta": "Table 5 \u00b7 1 mahjong", "pts": 80, "me": false, "notMe": true}, {"rank": "16", "name": "Heather Young", "meta": "Table 2 \u00b7 1 mahjong", "pts": 77, "me": false, "notMe": true}, {"rank": "17", "name": "Amy Sorensen", "meta": "Table 9 \u00b7 1 mahjong", "pts": 75, "me": false, "notMe": true}, {"rank": "18", "name": "Lisa Draper", "meta": "Table 6 \u00b7 1 mahjong", "pts": 72, "me": false, "notMe": true}, {"rank": "19", "name": "Jill Mortensen", "meta": "Table 4 \u00b7 1 mahjong", "pts": 70, "me": false, "notMe": true}, {"rank": "20", "name": "Sara Benson", "meta": "Table 8 \u00b7 1 mahjong", "pts": 68, "me": false, "notMe": true}, {"rank": "21", "name": "Kim Taylor", "meta": "Table 1 \u00b7 1 mahjong", "pts": 65, "me": false, "notMe": true}, {"rank": "22", "name": "Denise Allred", "meta": "Table 3 \u00b7 1 mahjong", "pts": 63, "me": false, "notMe": true}, {"rank": "23", "name": "Paula Ruiz", "meta": "Table 2 \u00b7 1 mahjong", "pts": 60, "me": false, "notMe": true}, {"rank": "24", "name": "Wendy Clark", "meta": "Table 5 \u00b7 1 mahjong", "pts": 58, "me": false, "notMe": true}, {"rank": "25", "name": "Holly Peterson", "meta": "Table 9 \u00b7 1 mahjong", "pts": 55, "me": false, "notMe": true}, {"rank": "26", "name": "Cindy Walsh", "meta": "Table 6 \u00b7 1 mahjong", "pts": 52, "me": false, "notMe": true}, {"rank": "27", "name": "Megan Pratt", "meta": "Table 8 \u00b7 1 mahjong", "pts": 50, "me": false, "notMe": true}, {"rank": "28", "name": "Erin Howe", "meta": "Table 4 \u00b7 1 mahjong", "pts": 47, "me": false, "notMe": true}, {"rank": "29", "name": "Tracy Burke", "meta": "Table 3 \u00b7 0 mahjongs", "pts": 45, "me": false, "notMe": true}, {"rank": "30", "name": "Janet Olsen", "meta": "Table 2 \u00b7 0 mahjongs", "pts": 40, "me": false, "notMe": true}, {"rank": "31", "name": "Laura Gibbs", "meta": "Table 6 \u00b7 0 mahjongs", "pts": 37, "me": false, "notMe": true}, {"rank": "32", "name": "Kathy Moss", "meta": "Table 5 \u00b7 0 mahjongs", "pts": 35, "me": false, "notMe": true}, {"rank": "33", "name": "Robin Steele", "meta": "Table 9 \u00b7 0 mahjongs", "pts": 30, "me": false, "notMe": true}, {"rank": "34", "name": "Anne Fisher", "meta": "Table 8 \u00b7 0 mahjongs", "pts": 25, "me": false, "notMe": true}, {"rank": "35", "name": "Leslie Grant", "meta": "Table 4 \u00b7 0 mahjongs", "pts": 20, "me": false, "notMe": true}, {"rank": "36", "name": "Brenda Cole", "meta": "Table 1 \u00b7 0 mahjongs", "pts": 10, "me": false, "notMe": true}] };
+}
+}
+</script>
+</body>
+</html>

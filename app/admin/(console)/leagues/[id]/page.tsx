@@ -40,6 +40,7 @@ export default async function LeaguePage({ params, searchParams }: {
               </div>
               <Link className="btn secondary small" href={`/admin/sessions/${s.id}/check-in`}>{L.league.checkIn}</Link>
               <Link className="btn small" href={`/admin/sessions/${s.id}/seating`}>{L.league.seating}</Link>
+              <Link className="btn small" href={`/admin/sessions/${s.id}/live`}>{L.live.nav}</Link>
               <Link className="btn secondary small" href={`/admin/sessions/${s.id}/scores`}>{L.corrections.nav}</Link>
             </div>
           ))}

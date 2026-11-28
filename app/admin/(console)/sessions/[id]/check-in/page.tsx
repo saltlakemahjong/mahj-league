@@ -66,7 +66,7 @@ export default async function CheckInPage({ params, searchParams }: {
           <div className="card stack" style={{ alignItems: "center", textAlign: "center" }}>
             <div className="qr-box" style={{ padding: 10 }} dangerouslySetInnerHTML={{ __html: svg }} role="img" aria-label={`QR code for ${url}`} />
             <p className="muted" style={{ margin: 0, fontSize: 14 }}>{L.checkin.qrHelp}</p>
-            <Link className="btn secondary small" href={`/admin/tv/${t.session.id}`} target="_blank">{L.checkin.tv}</Link>
+            <Link className="btn secondary small" href={`/admin/tv/${t.session.id}?view=checkin`} target="_blank">{L.checkin.tv}</Link>
           </div>
 
           <form action={walkInAction} className="card stack">

@@ -39,6 +39,7 @@ export default async function SeatingPage({ params, searchParams }: {
           </p>
         </div>
         <Link className="btn secondary" href={`/admin/sessions/${t.session.id}/scores`}>{L.corrections.title}</Link>
+        <Link className="btn" href={`/admin/sessions/${t.session.id}/live`}>{L.live.nav} →</Link>
       </div>
 
       <nav className="row" aria-label="Rounds">

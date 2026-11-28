@@ -33,11 +33,43 @@ A multi-tenant American Mahjong league and tournament web app.
 
 ## Non-negotiables
 - Multi-tenant from day one: organization_id on every record, enforced with Row Level Security
-- Roles: Owner, Admin, Player, Sub
+- Roles: Platform Owner (Katie only), Club Owner, Club Admin, Player, Sub
 - Mobile-first for Player screens; desktop Admin console; TV Display screen
 - Server-authoritative round timer; realtime sync across phones, Admin and TV
 - Every Admin change to a game is written to an audit log with a required reason
 - No secrets in code. Keys live in environment variables.
+
+## Structure (decided; the database must follow this exactly)
+- Platform (the product, owned by Katie)
+  - Club (an organization that bought the app, e.g. SLMC). Many clubs.
+    - Leagues: a club can run several at the same time (e.g. Monday Mahj Night, Wednesday League)
+      - Seasons: each league has seasons (e.g. Jan to Mar)
+        - Nights: weekly sessions in a season
+          - Rounds: rounds within a night
+    - Tournaments: one-day events, separate from leagues
+- Players and the sub pool belong to the Club, so one person can play in several leagues and seasons.
+- Standings are per season (and per night). A player's history spans all seasons.
+
+## Plans and access (manual billing for now)
+- Season Pass (lower price, [PRICE]): one league, one season. Access while that season is open.
+- Unlimited (higher price, [PRICE]): unlimited leagues, seasons and tournaments, ongoing access.
+- When a Season Pass season ends: the club is locked (no viewing, no new nights). Data is kept 90 days, then deleted unless they renew or upgrade. Show the club admin a clear notice with dates before and after.
+- No Stripe checkout yet. Katie invoices in Stripe and turns plans on, off or extends them in the Platform Owner console. Build so automatic checkout can be added later.
+
+## Club Admin settings (for each club that buys)
+- Club name, logo, contact email, colors and fonts shown in the top bar and on every screen
+- Add and remove their own admins
+- Create and manage their leagues, seasons, tournaments, roster and sub pool
+- See their plan, what it includes, and when access ends
+
+## Platform Owner console (Katie only, separate from any club)
+- List of all clubs with plan, status, end date, number of leagues and players
+- Create a club and its first admin
+- Reset a club admin's login or password
+- Reset a club's branding to default
+- Change, extend, lock or unlock a club's plan
+- "View as club" to see exactly what a club admin sees, for support. Every view-as and change is written to the audit log.
+- Platform Owner is a separate role above Owner. It can never be granted from a club's own settings.
 
 ## White-label and theming (build this into the database and code from day one)
 - Never hardcode a club's colors, fonts, logo, name or wording in components. Everything brand-related comes from the organization's settings.

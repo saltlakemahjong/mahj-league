@@ -41,13 +41,14 @@ export function defaultMethod(t: Tonight, roundNumber: number): Method {
   return roundNumber === 1 ? t.session.league.round1_method : t.session.league.seating_method;
 }
 
-export function seatRound(t: Tonight, roundNumber: number, method: Method): SeatingResult {
+/** `ranking` = best first (from lib/standings.ts), used by ranked and seeded seating. */
+export function seatRound(t: Tonight, roundNumber: number, method: Method, ranking: string[] = []): SeatingResult {
   const { players, subs } = hereIds(t);
   const before = t.rounds.filter((r) => r.number < roundNumber);
   const previous = before.at(-1)?.layout;
   const r = buildSeating({
     method, players, subs, previous,
-    ranking: [], // filled from standings once scoring is built
+    ranking,
     metBefore: pairsFrom(before.map((x) => x.layout)),
     avoidRepeats: t.session.league.avoid_repeats,
   });

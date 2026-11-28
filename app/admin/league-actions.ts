@@ -15,6 +15,8 @@ import {
 } from "@/lib/seat-edits";
 import { leagueHasGames, roundHasGames } from "@/lib/db-games";
 import { getAdmin } from "@/lib/session";
+import { loadLive } from "@/lib/live";
+import { rankingFrom } from "@/lib/standings";
 import { loadTonight, seatRound } from "@/lib/tonight";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -132,10 +134,17 @@ export async function buildRoundAction(form: FormData) {
   if (existing && await roundHasGames(org.id, existing.id)) {
     redirect(`${back}?round=${number}&error=${encodeURIComponent(L.seating.hasGames)}`);
   }
-  const result = seatRound(t, number, method);
+  // Ranked uses tonight's standings (season if tonight has none yet); seeded uses the season.
+  let ranking: string[] = [];
+  if (method === "ranked" || method === "seeded") {
+    const live = await loadLive(org.id, session.id);
+    const tonight = method === "ranked" && live ? rankingFrom(live.tonight) : [];
+    ranking = tonight.length ? tonight : live ? rankingFrom(live.season) : [];
+  }
+  const result = seatRound(t, number, method, ranking);
   if (!result.ok) redirect(`${back}?round=${number}&error=${encodeURIComponent(result.error)}`);
   const notes = [...result.notes];
-  if (method === "ranked" || method === "seeded") notes.push(L.seating.noScores);
+  if ((method === "ranked" || method === "seeded") && !ranking.length) notes.push(L.seating.noScores);
   // A sub who took over someone's seat keeps scoring for that player for the rest of the session.
   const subFor = new Map<string, string>();
   for (const r of t.rounds.filter((x) => x.number < number)) {

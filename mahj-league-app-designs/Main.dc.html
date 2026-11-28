@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check-in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F5EE}
+a{color:#5E6C8F}a:hover{color:#1C2333}
+.stripes{background:repeating-linear-gradient(90deg,#E3E6D8 0 18px,#FBFAF5 18px 36px)}
+.scallop{height:14px;background:radial-gradient(circle at 12px 14px,#5E6C8F 11px,transparent 12px) 0 0/24px 14px repeat-x}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F7F5EE; font-family: Montserrat, system-ui, sans-serif; color: #1C2333; overflow: hidden">
+<div class="stripes" style="padding: 28px 24px 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+<div aria-label="Club logo placeholder" role="img" style="width: 76px; height: 76px; flex-shrink: 0; border-radius: 50%; border: 2px dashed #4E6148; background: #FBFAF5; display: flex; align-items: center; justify-content: center; text-align: center; font: 800 12px/1.1 Montserrat, system-ui, sans-serif; letter-spacing: 0.06em; color: #4E6148">YOUR<br>LOGO</div>
+<div style="font: 700 16px/1.2 Fraunces, Georgia, serif; color: #1C2333; margin-top: 4px">Mahj League</div>
+<h1 style="margin: 0; font: 800 30px/1.1 Montserrat, system-ui, sans-serif; color: #1C2333">Utah Mahjong League</h1>
+<div style="font: italic 800 24px/1.1 Montserrat, system-ui, sans-serif; color: #4E6148">Winter Season</div>
+</div>
+<div class="scallop" style="background-color: #FBFAF5"></div>
+<div style="background: #5E6C8F; color: #FFFFFF; padding: 8px 24px 16px; text-align: center">
+<div style="font: 700 24px/1.2 Fraunces, Georgia, serif">Session 2 · Tue, Dec 1</div>
+<div style="font: 600 16px/1.4 Montserrat, system-ui, sans-serif; color: #E8ECF5">Doors 6:15 PM · Play starts 6:30 PM</div>
+</div>
+<main style="flex: 1; padding: 22px 20px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="background: #FFFFFF; border: 1px solid #D6D9CC; border-radius: 18px; padding: 16px; display: flex; align-items: center; gap: 14px">
+<div style="width: 56px; height: 56px; border-radius: 50%; background: #E4EADF; color: #4E6148; display: flex; align-items: center; justify-content: center; font: 800 20px/1 Montserrat, system-ui, sans-serif; flex-shrink: 0">AM</div>
+<div style="flex: 1; min-width: 0">
+<div style="font: 700 13px/1.2 Montserrat, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #535B6B">Checking in as</div>
+<div style="font: 800 22px/1.25 Montserrat, system-ui, sans-serif">Alicia Moreno</div>
+</div>
+<a href="#" style="font: 700 15px/1 Montserrat, system-ui, sans-serif; color: #5E6C8F; padding: 14px 4px">Not you?</a>
+</div>
+<a href="MyTable.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 68px; border-radius: 16px; background: {{primary}}; color: #FFFFFF; text-decoration: none; font: 800 19px/1.2 Montserrat, system-ui, sans-serif; letter-spacing: 0.01em; text-align: center; padding: 0 20px">I'm here! Check me in</a>
+<a href="#" style="display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1C2333; color: #1C2333; text-decoration: none; font: 700 17px/1.2 Montserrat, system-ui, sans-serif; text-align: center; padding: 0 20px; box-sizing: border-box">Running late? Tell the League Admin</a>
+<div style="margin-top: auto; background: #FFFFFF; border: 1px solid #D6D9CC; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="font: 700 16px/1.2 Montserrat, system-ui, sans-serif">Players checked in</span>
+<span style="font: 800 20px/1 Montserrat, system-ui, sans-serif; font-variant-numeric: tabular-nums">27 <span style="font-weight: 600; font-size: 15px; color: #535B6B">of 36</span></span>
+</div>
+<div style="height: 12px; border-radius: 6px; background: #E6E8DE; overflow: hidden"><div style="width: 75%; height: 100%; background: {{primary}}; border-radius: 6px"></div></div>
+<div style="font: 500 14px/1.4 Montserrat, system-ui, sans-serif; color: #535B6B">Your table and seat appear here and on the big screen when Round 1 is posted.</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"primary": {"editor": "color", "default": "#4E6148", "options": ["#4E6148", "#3F4D6E", "#8A3B3B", "#2F5D62"], "section": "Brand"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { primary: this.props.primary ?? '#4E6148' };
+}
+}
+</script>
+</body>
+</html>

@@ -112,3 +112,39 @@ select { min-height: 44px; border-radius: 10px; font: 600 15px var(--f-body); }
   .console { flex-direction: column; } .side { flex: none; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--c-line); }
   .content { padding: 20px 16px; }
 }
+
+/* Round timer */
+.clock { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.clock-label { font-weight: 700; font-size: 13px; color: var(--c-primary); text-transform: uppercase; letter-spacing: .06em; }
+.clock-time { font: 700 64px/1 var(--f-heading); font-variant-numeric: tabular-nums; color: var(--c-text); }
+.clock-phase { font-weight: 800; font-size: 14px; color: var(--c-primary); }
+.clock-phase.stopped, .clock.low .clock-time { color: var(--c-alert); }
+.clock.clock-phone { flex-direction: row; align-items: baseline; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--c-soft); }
+.clock.clock-phone .clock-time { font-size: 40px; }
+.clock.clock-tv { align-items: center; text-align: center; }
+.clock.clock-tv .clock-label { font-size: 3vh; }
+.clock.clock-tv .clock-time { font-size: 22vh; }
+.clock.clock-tv .clock-phase { font-size: 3.4vh; }
+
+/* Standings */
+.move { font-weight: 800; font-size: 13px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.move.up { color: var(--c-primary); }
+.move.down { color: var(--c-alert); }
+
+/* TV */
+.tv { min-height: 100vh; display: flex; flex-direction: column; }
+.tv-live { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 4vw; align-items: center; padding: 3vh 4vw; }
+.board { background: #fff; border: 1px solid var(--c-line); border-radius: 24px; padding: 2.4vh 2vw; }
+.board-tabs { display: flex; gap: 12px; margin-bottom: 1.4vh; }
+.board-tabs span { font: 800 2.3vh/1 var(--f-body); padding: 1vh 1.4vw; border-radius: 999px; color: var(--c-muted); background: color-mix(in srgb, var(--c-text) 5%, white); transition: all .4s; }
+.board-tabs span.on { background: var(--c-primary); color: #fff; }
+.board-list { list-style: none; margin: 0; padding: 0; }
+.board-list li { display: flex; align-items: center; gap: 1.4vw; padding: 1vh .6vw; border-top: 1px solid var(--c-line); font-size: 3.4vh; }
+.board-list li:first-child { border-top: 0; }
+.board-rank { width: 4.2em; font-weight: 800; color: var(--c-primary); font-size: .8em; }
+.board-name { flex: 1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-pts { font: 700 1.05em/1 var(--f-heading); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
+.board .move { font-size: .62em; min-width: 3ch; text-align: center; }
+.board-empty { font-size: 3vh; color: var(--c-muted); padding: 4vh 0; text-align: center; }
+@media (max-width: 900px) { .tv-live { grid-template-columns: 1fr; } }
+.board-waiting { font-size: 2.2vh; font-weight: 700; color: var(--c-muted); padding: 1vh .6vw 1.4vh; }

@@ -1,0 +1,87 @@
+"use server";
+
+// Club Settings: club details, branding, Admins.
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { isHex } from "@/lib/contrast";
+import { addAdmin, removeAdmin, saveTheme, updateClubDetails, uploadClubImage, type ThemeInput } from "@/lib/db-club";
+import { getTheme } from "@/lib/db";
+import { getAdmin } from "@/lib/session";
+import { DEFAULT_THEME, FONTS } from "@/lib/theme";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const BACK = "/admin/settings";
+const COLORS = ["primary", "secondary", "accent", "background", "text", "alert"] as const;
+const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
+async function requireAdmin() {
+  const a = await getAdmin();
+  if (!a) redirect("/admin/login");
+  return a;
+}
+
+const done = (section: string, msg: string) => {
+  revalidatePath("/", "layout"); // every screen picks up the new name/colors
+  redirect(`${BACK}?${section}=${encodeURIComponent(msg)}#${section}`);
+};
+
+export async function saveDetailsAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const name = str(form, "name");
+  const email = str(form, "contact_email").toLowerCase();
+  if (!name) redirect(`${BACK}?details_error=name#details`);
+  if (email && !looksLikeEmail(email)) redirect(`${BACK}?details_error=email#details`);
+  try {
+    await updateClubDetails(org.id, { name, contact_email: email || null });
+  } catch (e) {
+    redirect(`${BACK}?details_error=${encodeURIComponent(e instanceof Error ? e.message : "Try again.")}#details`);
+  }
+  done("details", "saved");
+}
+
+export async function saveBrandingAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const current = { ...DEFAULT_THEME, ...((await getTheme(org.id)) ?? {}) };
+  if (form.get("reset") === "yes") {
+    // Product default look; keeps the club's logo and icon.
+    await saveTheme(org.id, { ...DEFAULT_THEME, logo_url: current.logo_url, favicon_url: current.favicon_url ?? null });
+    done("branding", "saved");
+  }
+  const theme: ThemeInput = {
+    ...COLORS.reduce((t, k) => ({ ...t, [k]: str(form, k) }), {} as Pick<ThemeInput, (typeof COLORS)[number]>),
+    heading_font: FONTS[str(form, "heading_font")] ? str(form, "heading_font") : current.heading_font,
+    body_font: FONTS[str(form, "body_font")] ? str(form, "body_font") : current.body_font,
+    header_style: str(form, "header_style") === "striped" ? "striped" : "plain",
+    logo_url: form.get("remove_logo") === "on" ? null : current.logo_url,
+    favicon_url: form.get("remove_favicon") === "on" ? null : current.favicon_url ?? null,
+  };
+  if (COLORS.some((k) => !isHex(theme[k]))) redirect(`${BACK}?branding_error=color#branding`);
+  try {
+    for (const kind of ["logo", "favicon"] as const) {
+      const file = form.get(kind);
+      if (file instanceof File && file.size > 0) theme[`${kind}_url`] = await uploadClubImage(org.id, kind, file);
+    }
+  } catch (e) {
+    const m = e instanceof Error ? e.message : "";
+    redirect(`${BACK}?branding_error=${m === "type" ? "type" : m === "size" ? "size" : encodeURIComponent(m)}#branding`);
+  }
+  await saveTheme(org.id, theme);
+  done("branding", "saved");
+}
+
+export async function addAdminAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const p = { first_name: str(form, "first_name"), last_name: str(form, "last_name"), email: str(form, "email"), password: String(form.get("password") ?? "") };
+  if (!p.first_name || !looksLikeEmail(p.email)) redirect(`${BACK}?admins_error=missing#admins`);
+  if (p.password.length < 8) redirect(`${BACK}?admins_error=password#admins`);
+  const r = await addAdmin(org.id, p);
+  if (!r.ok) redirect(`${BACK}?admins_error=${r.error === "email_taken" ? "taken" : encodeURIComponent(r.message ?? "Try again.")}#admins`);
+  redirect(`${BACK}?admins=${encodeURIComponent(`added:${p.first_name}`)}#admins`);
+}
+
+export async function removeAdminAction(form: FormData) {
+  const { org, member } = await requireAdmin();
+  const r = await removeAdmin(org.id, str(form, "member"), member.id);
+  if (r !== "ok") redirect(`${BACK}?admins_error=${r}#admins`);
+  redirect(`${BACK}?admins=removed#admins`);
+}

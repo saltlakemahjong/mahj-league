@@ -30,8 +30,8 @@ export function ThemeStyle({ theme }: { theme: Omit<OrgTheme, "organization_id">
   );
 }
 
-export function OrgHeader({ name, subtitle, theme, compact, children }: {
-  name: string; subtitle?: string; theme: OrgTheme | null; compact?: boolean; children?: React.ReactNode;
+export function OrgHeader({ name, subtitle, email, theme, compact, children }: {
+  name: string; subtitle?: string; email?: string | null; theme: OrgTheme | null; compact?: boolean; children?: React.ReactNode;
 }) {
   const striped = (theme ?? DEFAULT_THEME).header_style === "striped";
   const logo = theme?.logo_url;
@@ -42,6 +42,7 @@ export function OrgHeader({ name, subtitle, theme, compact, children }: {
         <div>
           <div className="org-name">{name}</div>
           {subtitle && <div className="org-sub">{subtitle}</div>}
+          {email && <a className="sub" href={`mailto:${email}`}>{email}</a>}
         </div>
         {children}
       </div>

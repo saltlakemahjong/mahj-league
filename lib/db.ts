@@ -12,13 +12,15 @@ export type Role = "owner" | "admin" | "player" | "sub";
 export type Organization = {
   id: string; name: string; slug: string; timezone: string;
   season_ends_on: string; // players stay signed in until this date
+  contact_email?: string | null; // shown to players (migration 0006)
   created_at: string; updated_at: string;
 };
 
 export type OrgTheme = {
   organization_id: string;
   primary: string; secondary: string; accent: string; background: string; text: string; alert: string;
-  heading_font: string; body_font: string; logo_url: string | null; header_style: "striped" | "plain";
+  heading_font: string; body_font: string; logo_url: string | null; favicon_url?: string | null;
+  header_style: "striped" | "plain";
 };
 
 export type Member = {

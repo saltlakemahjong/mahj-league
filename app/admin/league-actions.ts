@@ -13,6 +13,7 @@ import { seatedIds, type Method } from "@/lib/seating";
 import {
   addToTable, parseSeat, putInSub, removeFromSeat, swapSeats, type EditResult, type SeatRef,
 } from "@/lib/seat-edits";
+import { roundHasGames } from "@/lib/db-games";
 import { getAdmin } from "@/lib/session";
 import { loadTonight, seatRound } from "@/lib/tonight";
 
@@ -111,6 +112,10 @@ export async function buildRoundAction(form: FormData) {
   const method = str(form, "method") as Method;
   if (!METHODS.includes(method)) redirect(back);
   const t = (await loadTonight(org.id, session.id))!;
+  const existing = t.rounds.find((r) => r.number === number);
+  if (existing && await roundHasGames(org.id, existing.id)) {
+    redirect(`${back}?round=${number}&error=${encodeURIComponent(L.seating.hasGames)}`);
+  }
   const result = seatRound(t, number, method);
   if (!result.ok) redirect(`${back}?round=${number}&error=${encodeURIComponent(result.error)}`);
   const notes = [...result.notes];

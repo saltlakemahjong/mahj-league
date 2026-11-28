@@ -10,6 +10,8 @@ export type League = {
   id: string; organization_id: string; name: string;
   round1_method: "random" | "seeded"; seating_method: "rotation" | "ranked";
   avoid_repeats: boolean; rounds_per_session: number; status: "active" | "archived";
+  /** Scoring rules (lib/games.ts ScoringRules). Missing values use the NMJL default. */
+  scoring?: Record<string, number> | null; auto_confirm_minutes?: number | null;
 };
 export type Session = {
   id: string; organization_id: string; event_id: string; number: number; date: string;
@@ -207,4 +209,15 @@ export async function publishRound(orgId: string, roundId: string) {
 
 export async function deleteRound(orgId: string, roundId: string) {
   must(await db().from("rounds").delete().eq("organization_id", orgId).eq("id", roundId));
+}
+
+/** One round with its session (and league). */
+export async function getRound(orgId: string, roundId: string): Promise<{ round: Round; session: Session & { league: League } } | null> {
+  if (!isId(roundId)) return null;
+  const row = must(await db().from("rounds").select("session_id").eq("organization_id", orgId).eq("id", roundId).maybeSingle()) as
+    { session_id: string } | null;
+  if (!row) return null;
+  const [session, rounds] = await Promise.all([getSession(orgId, row.session_id), listRounds(orgId, row.session_id)]);
+  const round = rounds.find((r) => r.id === roundId);
+  return session && round ? { round, session } : null;
 }

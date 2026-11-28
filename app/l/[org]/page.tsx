@@ -10,17 +10,18 @@ import { TonightCard } from "./tonight-card";
 const initials = (f: string, l: string) => `${f[0] ?? ""}${l[0] ?? ""}`.toUpperCase();
 
 export default async function LeagueLink({ params, searchParams }: {
-  params: Promise<{ org: string }>; searchParams: Promise<{ welcome?: string }>;
+  params: Promise<{ org: string }>; searchParams: Promise<{ welcome?: string; scored?: string }>;
 }) {
   const org = await getOrgBySlug((await params).org);
   if (!org) notFound();
-  const { welcome } = await searchParams;
+  const { welcome, scored } = await searchParams;
   const me = await getPlayer(org);
 
   if (me) {
     return (
       <main>
         {welcome && <div className="notice" role="status">You&apos;re all set! Your PIN is saved.</div>}
+        {scored && <div className="notice" role="status">✓ {L.score.submitted}</div>}
         <div className="card" style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <div className="avatar lg">{initials(me.first_name, me.last_name)}</div>
           <div style={{ flex: 1 }}>

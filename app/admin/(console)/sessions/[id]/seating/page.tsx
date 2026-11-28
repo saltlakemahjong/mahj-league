@@ -38,6 +38,7 @@ export default async function SeatingPage({ params, searchParams }: {
             {here.players.length} {L.league.players} {L.checkin.here.toLowerCase()} · {here.subs.length} {L.checkin.subs.toLowerCase()} {L.checkin.here.toLowerCase()}
           </p>
         </div>
+        <Link className="btn secondary" href={`/admin/sessions/${t.session.id}/scores`}>{L.corrections.title}</Link>
       </div>
 
       <nav className="row" aria-label="Rounds">

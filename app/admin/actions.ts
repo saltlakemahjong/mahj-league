@@ -6,6 +6,7 @@ import {
   addMembers, createRosterImport, deleteMember, getRosterImport, listMembers,
   resetMemberPin, setRosterImportStatus, updateMember, type Role,
 } from "@/lib/db";
+import { hasGameHistory } from "@/lib/db-games";
 import { endAdminSession, getAdmin, signInAdmin } from "@/lib/session";
 import { formatPhone, normalizeEmail, planImport, rowsFromCsv, type PlanItem } from "@/lib/roster-import";
 
@@ -63,6 +64,7 @@ export async function savePlayer(form: FormData) {
 export async function removePlayer(form: FormData) {
   const { org } = await requireAdmin();
   if (form.get("confirm") !== "yes") redirect(`/admin/roster/${str(form, "id")}?error=confirm`);
+  if (await hasGameHistory(org.id, str(form, "id"))) redirect(`/admin/roster/${str(form, "id")}?error=history`);
   await deleteMember(org.id, str(form, "id"));
   redirect("/admin/roster?deleted=1");
 }

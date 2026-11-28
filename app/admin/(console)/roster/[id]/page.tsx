@@ -60,6 +60,7 @@ export default async function EditPlayer({ params, searchParams }: {
           <input type="hidden" name="id" value={m.id} />
           <h2>{L.roster.delete}</h2>
           {sp.error === "confirm" && <div className="error" role="alert">Tick the box to confirm.</div>}
+          {sp.error === "history" && <div className="error" role="alert">This player has scores on record, so they can&apos;t be deleted. Their games would lose a seat.</div>}
           <label style={{ flexDirection: "row", alignItems: "center" }}>
             <input type="checkbox" name="confirm" value="yes" /> {L.roster.deleteConfirm}
           </label>

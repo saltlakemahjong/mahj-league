@@ -37,6 +37,7 @@ export default async function LeaguePage({ params, searchParams }: {
               </div>
               <Link className="btn secondary small" href={`/admin/sessions/${s.id}/check-in`}>{L.league.checkIn}</Link>
               <Link className="btn small" href={`/admin/sessions/${s.id}/seating`}>{L.league.seating}</Link>
+              <Link className="btn secondary small" href={`/admin/sessions/${s.id}/scores`}>{L.corrections.nav}</Link>
             </div>
           ))}
           <form action={openSessionAction} className="row" style={{ borderTop: "1px solid var(--c-line)", paddingTop: 16 }}>

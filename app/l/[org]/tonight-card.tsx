@@ -5,6 +5,7 @@ import { L } from "@/lib/labels";
 import { WINDS } from "@/lib/seating";
 import { listMembers } from "@/lib/db";
 import { playerCheckIn } from "./actions";
+import { TableGames } from "./table-games";
 
 /** Phone: "I'm here" / "Running late", then the player's table once posted. */
 export async function TonightCard({ org, memberId, isSub }: { org: Organization; memberId: string; isSub: boolean }) {
@@ -45,6 +46,7 @@ export async function TonightCard({ org, memberId, isSub }: { org: Organization;
                   {L.seating.table(table.table)} · {L.seating.winds[myWind]}
                 </div>
                 <div className="sub">{L.playerCheckin.seatedWith}: {WINDS.filter((w) => w !== myWind && table.seats[w]).map((w) => `${names.get(table.seats[w]!)} (${L.seating.winds[w]})`).join(", ")}</div>
+                <TableGames orgSlug={org.slug} orgId={org.id} memberId={memberId} round={posted!} table={table.table} league={s.league} names={names} />
               </div>
             ) : <p className="muted" style={{ margin: 0 }}>{L.playerCheckin.waitTables}</p>)}
           </div>

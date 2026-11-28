@@ -173,7 +173,12 @@ export async function hasGameHistory(orgId: string, memberId: string): Promise<b
     if (/game_seats/.test(error.message)) return false;
     throw new Error(`Database error: ${error.message}`);
   }
-  return (count ?? 0) > 0;
+  if ((count ?? 0) > 0) return true;
+  // Also anyone named in the audit log (it can't be changed, so their record must stay).
+  const audit = await db().from("audit_log").select("id", { count: "exact", head: true })
+    .eq("organization_id", orgId).eq("actor_member_id", memberId);
+  if (audit.error) throw new Error(`Database error: ${audit.error.message}`);
+  return (audit.count ?? 0) > 0;
 }
 
 /** True if a round has any games (Regenerate would wipe them, so it's blocked). */

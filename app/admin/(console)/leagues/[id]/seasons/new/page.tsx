@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getLeague, getSeason, listAllSeasons } from "@/lib/db-league";
+import { countLeaguesAndSeasons, getLeague, getSeason, listAllSeasons } from "@/lib/db-league";
+import { canAdd } from "@/lib/plan";
 import { todayIn } from "@/lib/format";
 import { L } from "@/lib/labels";
 import { copySettings, defaultSettings, nextStartAfter } from "@/lib/season-plan";
@@ -13,9 +14,17 @@ const S = L.season;
 export default async function NewSeasonPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ from?: string; error?: string }>;
 }) {
-  const { org } = (await getAdmin())!;
+  const { org, access } = (await getAdmin())!;
   const league = await getLeague(org.id, (await params).id);
   if (!league) notFound();
+  if (!canAdd(access.plan, "seasons", (await countLeaguesAndSeasons(org.id)).seasons)) {
+    return (
+      <>
+        <Link href={`/admin/leagues/${league.id}`} className="sub">← {league.name}</Link>
+        <div className="notice" style={{ maxWidth: 560 }}>{L.plan.limitSeason}</div>
+      </>
+    );
+  }
   const sp = await searchParams;
   const all = await listAllSeasons(org.id);
   // Default: copy this league's latest season, if it has one.

@@ -1,6 +1,9 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { newToken, sha256 } from "./crypto";
+import { todayIn } from "./format";
+import { accessFor } from "./plan";
 import {
   createDeviceSession, getAdminForAuthUser, getPlayerBySession, revokeDeviceSession, type Organization,
 } from "./db";
@@ -9,11 +12,23 @@ import { authClient } from "./supabase";
 const secure = process.env.NODE_ENV === "production";
 
 // ----- Admin (Supabase Auth, email + password) -----
+/** The signed-in Admin, their club, and the club's access today (lib/plan.ts). */
 export async function getAdmin() {
   const supabase = await authClient();
   const { data } = await supabase.auth.getUser();
-  return data.user ? getAdminForAuthUser(data.user.id) : null;
+  const admin = data.user ? await getAdminForAuthUser(data.user.id) : null;
+  return admin ? { ...admin, access: clubAccess(admin.org) } : null;
 }
+
+/** For server actions: a signed-in Admin of a club that isn't locked. */
+export async function requireOpenAdmin() {
+  const admin = await getAdmin();
+  if (!admin) redirect("/admin/login");
+  if (admin.access.state === "locked") redirect("/admin"); // shows the locked notice
+  return admin;
+}
+
+export const clubAccess = (org: Organization) => accessFor(org, todayIn(org.timezone));
 
 /** Returns true when the email/password are correct. */
 export async function signInAdmin(email: string, password: string): Promise<boolean> {
@@ -36,7 +51,9 @@ export function seasonExpiry(org: Organization): Date {
   return end > new Date() ? end : new Date(Date.now() + 180 * 86_400_000);
 }
 
+/** The signed-in player. Nobody is signed in while the club is locked. */
 export async function getPlayer(org: Organization) {
+  if (clubAccess(org).state === "locked") return null;
   const token = (await cookies()).get(playerCookie(org))?.value;
   return token ? getPlayerBySession(org.id, sha256(token)) : null;
 }

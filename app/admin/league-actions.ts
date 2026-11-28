@@ -4,11 +4,12 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { addMembers, getMember, listMembers, type Role } from "@/lib/db";
 import {
-  archiveLeague, createLeague, createSeason, createSession, deleteLeague, getLeague, getSeason, getSession, listRegistrations,
+  archiveLeague, countLeaguesAndSeasons, createLeague, createSeason, createSession, deleteLeague, getLeague, getSeason, getSession, listRegistrations,
   listRounds, publishRound, registerMembers, rewriteRoundSeats, saveRound, setAttendance, setSessionStatus, undoAttendance,
   updateSeason, type AttendanceStatus,
 } from "@/lib/db-league";
 import { defaultSettings, settingsFromForm, settingsOf } from "@/lib/season-plan";
+import { canAdd } from "@/lib/plan";
 import { formatPhone } from "@/lib/roster-import";
 import { L } from "@/lib/labels";
 import { seatedIds, type Method } from "@/lib/seating";
@@ -16,7 +17,7 @@ import {
   addToTable, parseSeat, putInSub, removeFromSeat, swapSeats, type EditResult, type SeatRef,
 } from "@/lib/seat-edits";
 import { leagueHasGames, roundHasGames } from "@/lib/db-games";
-import { getAdmin } from "@/lib/session";
+import { requireOpenAdmin } from "@/lib/session";
 import { loadLive } from "@/lib/live";
 import { rankingFrom } from "@/lib/standings";
 import { loadTonight, seatRound } from "@/lib/tonight";
@@ -25,18 +26,16 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const STATUSES: AttendanceStatus[] = ["here", "late", "no_show", "out"];
 const METHODS: Method[] = ["random", "seeded", "rotation", "ranked"];
 
-async function requireAdmin() {
-  const a = await getAdmin();
-  if (!a) redirect("/admin/login");
-  return a;
-}
+/** Signed-in Admin of a club that isn't locked (lib/plan.ts). */
+const requireAdmin = requireOpenAdmin;
 
 // ---------- Leagues ----------
 /** Creates a league, then goes straight to setting up its first season. */
 export async function createLeagueAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org, access } = await requireAdmin();
   const name = str(form, "name");
   if (!name) redirect("/admin/leagues?error=name");
+  if (!canAdd(access.plan, "leagues", (await countLeaguesAndSeasons(org.id)).leagues)) redirect("/admin/leagues?error=limit");
   const ev = await createLeague(org.id, name);
   redirect(`/admin/leagues/${ev.id}/seasons/new`);
 }
@@ -44,9 +43,10 @@ export async function createLeagueAction(form: FormData) {
 // ---------- Seasons ----------
 /** New season: settings from the form (maybe copied from an earlier season), its nights, its players. */
 export async function createSeasonAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org, access } = await requireAdmin();
   const league = await getLeague(org.id, str(form, "league"));
   if (!league) redirect("/admin/leagues");
+  if (!canAdd(access.plan, "seasons", (await countLeaguesAndSeasons(org.id)).seasons)) redirect(`/admin/leagues/${league.id}`);
   const from = str(form, "from") ? await getSeason(org.id, str(form, "from")) : null;
   const back = `/admin/leagues/${league.id}/seasons/new${from ? `?from=${from.id}` : ""}`;
   const sep = from ? "&" : "?";

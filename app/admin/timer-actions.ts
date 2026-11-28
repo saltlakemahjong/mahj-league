@@ -7,15 +7,14 @@ import {
   getSession, listRounds, openNextNight, saveRoundTimer, setSessionStatus, unopenNight,
 } from "@/lib/db-league";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/session";
+import { requireOpenAdmin } from "@/lib/session";
 import { applyTimer, type TimerAction } from "@/lib/timer";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const ACTIONS: TimerAction[] = ["start", "pause", "resume", "add", "call", "undo_call"];
 
 export async function timerAction(form: FormData) {
-  const admin = await getAdmin();
-  if (!admin) redirect("/admin/login");
+  const admin = await requireOpenAdmin(); // signed in, club not locked
   const { org } = admin;
   const session = await getSession(org.id, str(form, "session"));
   if (!session) redirect("/admin/leagues");

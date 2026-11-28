@@ -1,3 +1,4 @@
+import { PlanSummary } from "@/app/components/plan-notice";
 import { getTheme } from "@/lib/db";
 import { listAdmins } from "@/lib/db-club";
 import { L } from "@/lib/labels";
@@ -17,7 +18,7 @@ const errorText = (e?: string) => (e ? ERRORS[e] ?? e : null);
 export default async function SettingsPage({ searchParams }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const { org, member } = (await getAdmin())!;
+  const { org, member, access } = (await getAdmin())!;
   const sp = await searchParams;
   const [theme, admins] = await Promise.all([getTheme(org.id), listAdmins(org.id)]);
   const t = { ...DEFAULT_THEME, ...(theme ?? {}) };
@@ -102,7 +103,7 @@ export default async function SettingsPage({ searchParams }: {
 
       <section className="card stack" style={{ maxWidth: 720 }}>
         <h2>{S.plan}</h2>
-        <p className="muted" style={{ margin: 0 }}>{S.planSoon}</p>
+        <PlanSummary access={access} />
       </section>
     </>
   );

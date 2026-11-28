@@ -20,6 +20,7 @@ export default async function TvScreen({ params, searchParams }: {
 }) {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
+  if (admin.access.state === "locked") redirect("/admin"); // locked club: no viewing
   const id = (await params).id;
   const theme = await getTheme(admin.org.id);
   const live = (await searchParams).view === "checkin" ? null : await loadLive(admin.org.id, id);

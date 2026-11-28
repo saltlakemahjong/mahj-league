@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { isHex } from "@/lib/contrast";
 import { addAdmin, removeAdmin, saveTheme, updateClubDetails, uploadClubImage, type ThemeInput } from "@/lib/db-club";
 import { getTheme } from "@/lib/db";
-import { getAdmin } from "@/lib/session";
+import { requireOpenAdmin } from "@/lib/session";
 import { DEFAULT_THEME, FONTS } from "@/lib/theme";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -14,11 +14,8 @@ const BACK = "/admin/settings";
 const COLORS = ["primary", "secondary", "accent", "background", "text", "alert"] as const;
 const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
-async function requireAdmin() {
-  const a = await getAdmin();
-  if (!a) redirect("/admin/login");
-  return a;
-}
+/** Signed-in Admin of a club that isn't locked (lib/plan.ts). */
+const requireAdmin = requireOpenAdmin;
 
 const done = (section: string, msg: string) => {
   revalidatePath("/", "layout"); // every screen picks up the new name/colors

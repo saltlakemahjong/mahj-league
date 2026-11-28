@@ -79,7 +79,36 @@ export const L = {
     cantRemoveSelf: "You can't remove yourself.",
     cantRemoveOwner: "The club's Owner can't be removed here.",
     plan: "Your plan",
-    planSoon: "Plan details and access dates appear here in the next update.",
+  },
+  plan: {
+    names: { season_pass: "Season Pass", unlimited: "Unlimited" } as Record<string, string>,
+    includes: {
+      season_pass: ["One league", "One season", "Access while that season is open"],
+      unlimited: ["Unlimited leagues", "Unlimited seasons", "Tournaments (when they're added)", "Ongoing access"],
+    } as Record<string, string[]>,
+    status: "Status",
+    open: "Active",
+    endingSoon: "Ending soon",
+    locked: "Locked",
+    accessEnds: "Access ends",
+    noEnd: "No end date",
+    keptUntil: "Data kept until",
+    whatHappens: (ends: string, kept: string) =>
+      `After ${ends}, the club is locked: Admins and players can't view anything and no new nights can be opened. Your data is kept until ${kept}, then deleted unless you renew or upgrade.`,
+    banner: (days: number, ends: string, kept: string) =>
+      `Your Season Pass ends ${ends} (${days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`}). After that the club is locked. Your data is kept until ${kept}, then deleted unless you renew or upgrade.`,
+    lockedTitle: "Your club is locked",
+    lockedEnded: (ends: string, kept: string) =>
+      `Your Season Pass ended on ${ends}. Nobody can view the club or open new nights. Your leagues, players and scores are kept until ${kept}. Renew or upgrade before then to keep everything.`,
+    lockedEndedLong: (ends: string) => `Your Season Pass ended on ${ends}. Nobody can view the club or open new nights.`,
+    lockedPaused: "Access to your club is paused. Your leagues, players and scores are all kept.",
+    deletionDue: (kept: string) => `Your data was kept until ${kept} and may now be deleted. Get in touch right away if you'd like to keep it.`,
+    contact: "To renew or upgrade, email",
+    contactNoEmail: "To renew or upgrade, contact the company that set up your club.",
+    playersLocked: (club: string) => `${club} isn't open in the app right now.`,
+    playersAsk: "Questions? Email",
+    limitLeague: "Your Season Pass includes one league. Upgrade to Unlimited for more.",
+    limitSeason: "Your Season Pass includes one season. Upgrade to Unlimited for more.",
   },
   roster: {
     title: "Roster",

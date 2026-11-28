@@ -8,6 +8,7 @@ import { getAdmin } from "@/lib/session";
 export default async function ThreeScreens({ searchParams }: { searchParams: Promise<{ session?: string }> }) {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
+  if (admin.access.state === "locked") redirect("/admin"); // locked club: no viewing
   const id = (await searchParams).session ?? (await openSessions(admin.org.id)).at(-1)?.id;
   if (!id) return <p style={{ padding: 24 }}>Open a session first.</p>;
   const frame = (src: string, w: number, h: number, scale: number, label: string) => (

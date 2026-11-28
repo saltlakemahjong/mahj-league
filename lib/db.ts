@@ -6,6 +6,7 @@
 import "server-only";
 import { serviceDb } from "./supabase";
 import { FIRST_ORG } from "./first-org";
+import type { PlanId, PlanStatus } from "./plan";
 
 export type Role = "owner" | "admin" | "player" | "sub";
 
@@ -13,6 +14,8 @@ export type Organization = {
   id: string; name: string; slug: string; timezone: string;
   season_ends_on: string; // players stay signed in until this date
   contact_email?: string | null; // shown to players (migration 0006)
+  /** Plan and access (migration 0007, rules in lib/plan.ts). */
+  plan?: PlanId; plan_status?: PlanStatus; access_ends_on?: string | null;
   created_at: string; updated_at: string;
 };
 

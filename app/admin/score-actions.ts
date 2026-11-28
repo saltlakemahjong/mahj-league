@@ -7,13 +7,12 @@ import { getGame, listGames, rulesFor, saveCorrection } from "@/lib/db-games";
 import { correctGame, type Correction, type GameAnswers } from "@/lib/games";
 import { L } from "@/lib/labels";
 import type { Wind } from "@/lib/seating";
-import { getAdmin } from "@/lib/session";
+import { requireOpenAdmin } from "@/lib/session";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export async function correctGameAction(form: FormData) {
-  const admin = await getAdmin();
-  if (!admin) redirect("/admin/login");
+  const admin = await requireOpenAdmin(); // signed in, club not locked
   const { org, member } = admin;
   const game = await getGame(org.id, str(form, "game"));
   const ctx = game && await getRound(org.id, game.round_id);

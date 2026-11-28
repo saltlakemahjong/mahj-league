@@ -7,17 +7,14 @@ import {
   resetMemberPin, setRosterImportStatus, updateMember, type Role,
 } from "@/lib/db";
 import { hasGameHistory } from "@/lib/db-games";
-import { endAdminSession, getAdmin, signInAdmin } from "@/lib/session";
+import { endAdminSession, getAdmin, signInAdmin, requireOpenAdmin } from "@/lib/session";
 import { formatPhone, normalizeEmail, planImport, rowsFromCsv, type PlanItem } from "@/lib/roster-import";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const orNull = (s: string) => (s === "" ? null : s);
 
-async function requireAdmin() {
-  const a = await getAdmin();
-  if (!a) redirect("/admin/login");
-  return a;
-}
+/** Signed-in Admin of a club that isn't locked (lib/plan.ts). */
+const requireAdmin = requireOpenAdmin;
 
 // ---------- Sign in / out ----------
 export async function adminSignIn(form: FormData) {

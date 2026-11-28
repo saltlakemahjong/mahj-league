@@ -67,6 +67,16 @@ export async function createLeague(orgId: string, name: string): Promise<League>
   return must(await db().from("events").insert({ organization_id: orgId, name }).select(LEAGUE_COLS).single()) as League;
 }
 
+/** How many leagues and seasons the club has ever made (archived ones count), for plan limits. */
+export async function countLeaguesAndSeasons(orgId: string): Promise<{ leagues: number; seasons: number }> {
+  const [l, s] = await Promise.all([
+    db().from("events").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("type", "league"),
+    db().from("seasons").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
+  ]);
+  if (l.error || s.error) throw new Error(`Database error: ${(l.error ?? s.error)!.message}`);
+  return { leagues: l.count ?? 0, seasons: s.count ?? 0 };
+}
+
 // ---------- Seasons ----------
 const toSeason = (r: Season) => ({ ...r, scoring: r.scoring ?? {} }) as Season;
 

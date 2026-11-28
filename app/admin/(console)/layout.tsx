@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTheme } from "@/lib/db";
 import { L } from "@/lib/labels";
 import { getAdmin } from "@/lib/session";
+import { EndingBanner, LockedScreen } from "@/app/components/plan-notice";
 import { OrgHeader, ThemeStyle } from "@/lib/theme";
 import { adminSignOut } from "../actions";
 import { AdminNav } from "./nav";
@@ -28,10 +29,18 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
           <button className="btn secondary small">{L.admin.signOut}</button>
         </form>
       </OrgHeader>
-      <div className="console">
-        <AdminNav />
-        <div className="content">{children}</div>
-      </div>
+      {admin.access.state === "locked" ? (
+        // Locked: no viewing (CLAUDE.md "Plans and access"). Only the notice and Sign out.
+        <LockedScreen access={admin.access} />
+      ) : (
+        <>
+          <EndingBanner access={admin.access} />
+          <div className="console">
+            <AdminNav />
+            <div className="content">{children}</div>
+          </div>
+        </>
+      )}
     </>
   );
 }

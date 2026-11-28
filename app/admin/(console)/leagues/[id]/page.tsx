@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getLeague, listRegistrations, listSeasons } from "@/lib/db-league";
+import { countLeaguesAndSeasons, getLeague, listRegistrations, listSeasons } from "@/lib/db-league";
+import { canAdd } from "@/lib/plan";
 import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
 import { getAdmin } from "@/lib/session";
@@ -12,7 +13,8 @@ const S = L.season;
 export default async function LeaguePage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }>;
 }) {
-  const { org } = (await getAdmin())!;
+  const { org, access } = (await getAdmin())!;
+  const canAddSeason = canAdd(access.plan, "seasons", (await countLeaguesAndSeasons(org.id)).seasons);
   const league = await getLeague(org.id, (await params).id);
   if (!league) notFound();
   const seasons = await listSeasons(org.id, league.id);
@@ -31,8 +33,9 @@ export default async function LeaguePage({ params, searchParams }: {
       <div className="card stack" style={{ maxWidth: 720 }}>
         <div className="row" style={{ alignItems: "center" }}>
           <h2 style={{ flex: 1, margin: 0 }}>{L.league.seasons}</h2>
-          <Link className="btn" href={`/admin/leagues/${league.id}/seasons/new`}>{S.newTitle}</Link>
+          {canAddSeason && <Link className="btn" href={`/admin/leagues/${league.id}/seasons/new`}>{S.newTitle}</Link>}
         </div>
+        {!canAddSeason && <div className="notice">{L.plan.limitSeason}</div>}
         {seasons.length === 0 && <p className="muted" style={{ margin: 0 }}>{L.league.noSeasons}</p>}
         {[...seasons].reverse().map((s) => (
           <div key={s.id} className="row" style={{ alignItems: "center" }}>

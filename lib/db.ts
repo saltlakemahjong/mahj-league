@@ -117,11 +117,12 @@ export async function getMember(orgId: string, id: string): Promise<MemberWithRo
 type MemberInput = { first_name: string; last_name: string; email: string | null; phone: string | null };
 
 /** Adds one or many members with a role each. */
-export async function addMembers(orgId: string, people: MemberInput[], role: Role = "player") {
-  if (people.length === 0) return;
+export async function addMembers(orgId: string, people: MemberInput[], role: Role = "player"): Promise<string[]> {
+  if (people.length === 0) return [];
   const rows = must(await db().from("members")
     .insert(people.map((p) => ({ ...p, organization_id: orgId }))).select("id")) as { id: string }[];
   must(await db().from("member_roles").insert(rows.map((r) => ({ organization_id: orgId, member_id: r.id, role }))));
+  return rows.map((r) => r.id);
 }
 
 export async function updateMember(orgId: string, id: string, patch: Partial<MemberInput>, roles?: Role[]) {

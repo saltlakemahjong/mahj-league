@@ -1,0 +1,168 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { addMembers, getMember, listMembers, type Role } from "@/lib/db";
+import {
+  createLeague, createSession, getLeague, getSession, listRounds, publishRound, registerMembers,
+  rewriteRoundSeats, saveRound, setAttendance, setSessionStatus, undoAttendance, updateLeague, type AttendanceStatus,
+} from "@/lib/db-league";
+import { formatPhone } from "@/lib/roster-import";
+import { L } from "@/lib/labels";
+import { seatedIds, type Method } from "@/lib/seating";
+import {
+  addToTable, parseSeat, putInSub, removeFromSeat, swapSeats, type EditResult, type SeatRef,
+} from "@/lib/seat-edits";
+import { getAdmin } from "@/lib/session";
+import { loadTonight, seatRound } from "@/lib/tonight";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const STATUSES: AttendanceStatus[] = ["here", "late", "no_show", "out"];
+const METHODS: Method[] = ["random", "seeded", "rotation", "ranked"];
+
+async function requireAdmin() {
+  const a = await getAdmin();
+  if (!a) redirect("/admin/login");
+  return a;
+}
+
+// ---------- Leagues ----------
+export async function createLeagueAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const name = str(form, "name");
+  if (!name) redirect("/admin/leagues?error=name");
+  const players = (await listMembers(org.id)).filter((m) => m.is_active && m.roles.includes("player")).map((m) => m.id);
+  const ev = await createLeague(org.id, {
+    name, seating_method: str(form, "seating_method") === "ranked" ? "ranked" : "rotation",
+    avoid_repeats: form.get("avoid_repeats") === "on",
+  }, players);
+  redirect(`/admin/leagues/${ev.id}`);
+}
+
+export async function saveLeagueAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const id = str(form, "id");
+  await updateLeague(org.id, id, {
+    seating_method: str(form, "seating_method") === "ranked" ? "ranked" : "rotation",
+    avoid_repeats: form.get("avoid_repeats") === "on",
+  });
+  redirect(`/admin/leagues/${id}?saved=1`);
+}
+
+export async function openSessionAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const league = await getLeague(org.id, str(form, "league"));
+  if (!league) redirect("/admin/leagues");
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(str(form, "date")) ? str(form, "date") : new Date().toISOString().slice(0, 10);
+  const s = await createSession(org.id, league.id, date);
+  redirect(`/admin/sessions/${s.id}/check-in`);
+}
+
+// ---------- Check-in ----------
+async function sessionFor(form: FormData) {
+  const admin = await requireAdmin();
+  const session = await getSession(admin.org.id, str(form, "session"));
+  if (!session) redirect("/admin/leagues");
+  return { ...admin, session, back: `/admin/sessions/${session.id}/check-in` };
+}
+
+export async function adminAttendance(form: FormData) {
+  const { org, member, session, back } = await sessionFor(form);
+  const status = str(form, "status") as AttendanceStatus;
+  if (!STATUSES.includes(status)) redirect(back);
+  await setAttendance(org.id, session.id, str(form, "member"), status, { via: "admin", memberId: member.id });
+  revalidatePath(back);
+}
+
+export async function adminUndo(form: FormData) {
+  const { org, session, back } = await sessionFor(form);
+  await undoAttendance(org.id, session.id, str(form, "member"));
+  revalidatePath(back);
+}
+
+export async function walkInAction(form: FormData) {
+  const { org, member, session, back } = await sessionFor(form);
+  const first = str(form, "first_name");
+  if (!first) redirect(`${back}?error=name`);
+  const role: Role = str(form, "role") === "sub" ? "sub" : "player";
+  const [id] = await addMembers(org.id, [{
+    first_name: first, last_name: str(form, "last_name"), email: null, phone: str(form, "phone") ? formatPhone(str(form, "phone")) : null,
+  }], role);
+  if (role === "player") await registerMembers(org.id, session.event_id, [id]);
+  await setAttendance(org.id, session.id, id, "here", { via: "admin", memberId: member.id, walkIn: true });
+  redirect(`${back}?walkin=${encodeURIComponent(first)}`);
+}
+
+/** Someone already on the roster but not in this league tonight. */
+export async function checkInFromRoster(form: FormData) {
+  const { org, member, session, back } = await sessionFor(form);
+  const m = await getMember(org.id, str(form, "member"));
+  if (!m) redirect(back);
+  if (str(form, "as") === "player") await registerMembers(org.id, session.event_id, [m.id]);
+  await setAttendance(org.id, session.id, m.id, "here", { via: "admin", memberId: member.id, walkIn: true });
+  redirect(`${back}?walkin=${encodeURIComponent(m.first_name)}`);
+}
+
+// ---------- Seating ----------
+export async function buildRoundAction(form: FormData) {
+  const { org, session } = await sessionFor(form);
+  const back = `/admin/sessions/${session.id}/seating`;
+  const number = Math.max(1, Number(str(form, "round")) || 1);
+  const method = str(form, "method") as Method;
+  if (!METHODS.includes(method)) redirect(back);
+  const t = (await loadTonight(org.id, session.id))!;
+  const result = seatRound(t, number, method);
+  if (!result.ok) redirect(`${back}?round=${number}&error=${encodeURIComponent(result.error)}`);
+  const notes = [...result.notes];
+  if (method === "ranked" || method === "seeded") notes.push(L.seating.noScores);
+  // A sub who took over someone's seat keeps scoring for that player for the rest of the session.
+  const subFor = new Map<string, string>();
+  for (const r of t.rounds.filter((x) => x.number < number)) {
+    for (const tb of r.layout) for (const [w, id] of Object.entries(tb.seats)) {
+      const credit = r.credited[`${tb.table}${w}`];
+      if (id && credit) subFor.set(id, credit);
+    }
+  }
+  const credited: Record<string, string> = {};
+  for (const tb of result.layout) for (const [w, id] of Object.entries(tb.seats)) {
+    // Only while that player isn't playing themselves this round.
+    if (id && subFor.has(id) && !seatedIds(result.layout).includes(subFor.get(id)!)) credited[`${tb.table}${w}`] = subFor.get(id)!;
+  }
+  await saveRound(org.id, session.id, number, method, result.layout, notes, credited);
+  if (session.status === "check_in") await setSessionStatus(org.id, session.id, "live");
+  redirect(`${back}?round=${number}`);
+}
+
+export async function publishRoundAction(form: FormData) {
+  const { org, session } = await sessionFor(form);
+  const round = (await listRounds(org.id, session.id)).find((r) => r.id === str(form, "round_id"));
+  if (round) await publishRound(org.id, round.id);
+  redirect(`/admin/sessions/${session.id}/seating?round=${round?.number ?? 1}`);
+}
+
+export async function seatEditAction(form: FormData) {
+  const { org, member, session } = await sessionFor(form);
+  const round = (await listRounds(org.id, session.id)).find((r) => r.id === str(form, "round_id"));
+  if (!round) redirect(`/admin/sessions/${session.id}/seating`);
+  const back = `/admin/sessions/${session.id}/seating?round=${round.number}`;
+  const state = { layout: round.layout, credited: round.credited };
+  const kind = str(form, "kind");
+  const a = parseSeat(str(form, "a")), b = parseSeat(str(form, "b"));
+  const markOut = form.get("mark_out") === "on";
+  const by = { via: "admin" as const, memberId: member.id };
+  const personAt = (s: SeatRef) => round.layout.find((t) => t.table === s.table)?.seats[s.wind];
+
+  let result: EditResult;
+  let leaving: string | undefined;
+  if (kind === "swap" && a && b) result = swapSeats(state, a, b);
+  else if (kind === "sub" && a) { leaving = personAt(a); result = putInSub(state, a, str(form, "member")); }
+  else if (kind === "remove" && a) { leaving = personAt(a); result = removeFromSeat(state, a); }
+  else if (kind === "add") result = addToTable(state, Number(str(form, "table")), str(form, "member"));
+  else result = { ok: false, error: "Pick the seats first." };
+  if (!result.ok) redirect(`${back}&error=${encodeURIComponent(result.error)}`);
+
+  await rewriteRoundSeats(org.id, round.id, result.seats.layout, result.seats.credited);
+  if (kind === "sub") await setAttendance(org.id, session.id, str(form, "member"), "here", by);
+  if (leaving && markOut) await setAttendance(org.id, session.id, leaving, "out", by);
+  redirect(`${back}&done=1`);
+}

@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
-import { getOrgBySlug, listMembers } from "@/lib/db";
+import { AutoRefresh } from "@/app/components/auto-refresh";
+import { getMember, getOrgBySlug, listMembers } from "@/lib/db";
 import { L } from "@/lib/labels";
 import { getPlayer } from "@/lib/session";
 import { playerSignOut } from "./actions";
 import { NamePicker } from "./name-picker";
+import { TonightCard } from "./tonight-card";
 
 const initials = (f: string, l: string) => `${f[0] ?? ""}${l[0] ?? ""}`.toUpperCase();
 
@@ -29,7 +31,8 @@ export default async function LeagueLink({ params, searchParams }: {
         <p className="muted" style={{ margin: 0 }}>
           {L.player.signedInNote} (until {new Date(`${org.season_ends_on}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })})
         </p>
-        <div className="notice">Check-in and your table will show here when the session opens.</div>
+        <AutoRefresh seconds={15} />
+        <TonightCard org={org} memberId={me.id} isSub={!!(await getMember(org.id, me.id))?.roles.includes("sub")} />
         <form action={playerSignOut} style={{ marginTop: 24 }}>
           <input type="hidden" name="org" value={org.slug} />
           <button className="btn secondary big">{L.player.notYou} {L.player.signOut}</button>

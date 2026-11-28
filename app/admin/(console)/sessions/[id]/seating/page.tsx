@@ -1,0 +1,111 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AutoRefresh } from "@/app/components/auto-refresh";
+import { L } from "@/lib/labels";
+import { WINDS, seatedIds, type Method } from "@/lib/seating";
+import { getAdmin } from "@/lib/session";
+import { defaultMethod, fullName, hereIds, loadTonight, roundWarnings } from "@/lib/tonight";
+import { buildRoundAction, publishRoundAction } from "../../../../league-actions";
+import { SeatEditor } from "./seat-editor";
+import { TablesGrid } from "./tables-grid";
+
+export default async function SeatingPage({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ round?: string; error?: string; done?: string }>;
+}) {
+  const { org } = (await getAdmin())!;
+  const t = await loadTonight(org.id, (await params).id);
+  if (!t) notFound();
+  const sp = await searchParams;
+  const total = Math.max(t.session.league.rounds_per_session, t.rounds.length);
+  const n = Math.min(Math.max(1, Number(sp.round) || (t.rounds.at(-1)?.number ?? 1)), total);
+  const round = t.rounds.find((r) => r.number === n);
+  const canBuild = n === 1 || t.rounds.some((r) => r.number === n - 1);
+  const here = hereIds(t);
+  const name = (id: string) => fullName(t.byId.get(id));
+  const isSub = (id: string) => !t.registered.has(id);
+  const warn = round ? roundWarnings(t, round) : null;
+  const method: Method = round?.seating_method ?? defaultMethod(t, n);
+  const methods: Method[] = n === 1 ? ["random", "seeded"] : ["rotation", "ranked", "random"];
+
+  return (
+    <>
+      <AutoRefresh seconds={15} />
+      <div className="row" style={{ alignItems: "center" }}>
+        <div style={{ flex: 1 }}>
+          <Link href={`/admin/sessions/${t.session.id}/check-in`} className="sub">← {L.checkin.title}</Link>
+          <h1>{L.seating.title} · {t.session.league.name} · {L.league.sessionName(t.session.number)}</h1>
+          <p className="muted" style={{ margin: "4px 0 0" }}>
+            {here.players.length} {L.league.players} {L.checkin.here.toLowerCase()} · {here.subs.length} {L.checkin.subs.toLowerCase()} {L.checkin.here.toLowerCase()}
+          </p>
+        </div>
+      </div>
+
+      <nav className="row" aria-label="Rounds">
+        {Array.from({ length: total }, (_, i) => i + 1).map((k) => (
+          <Link key={k} href={`?round=${k}`} className={`btn small ${k === n ? "" : "secondary"}`}>
+            {L.seating.round(k)}{t.rounds.some((r) => r.number === k) ? "" : " ·  —"}
+          </Link>
+        ))}
+      </nav>
+
+      {sp.error && <div className="error" role="alert">{sp.error}</div>}
+      {sp.done && <div className="notice" role="status">{L.seating.edit.done}</div>}
+
+      {canBuild && (
+        <form action={buildRoundAction} className="card row" style={{ alignItems: "end" }}>
+          <input type="hidden" name="session" value={t.session.id} />
+          <input type="hidden" name="round" value={n} />
+          <label style={{ flex: "0 1 260px" }}>{L.seating.method}
+            <select name="method" defaultValue={method} style={{ minHeight: 48, borderRadius: 10, font: "600 16px var(--f-body)" }}>
+              {methods.map((m) => <option key={m} value={m}>{L.seating.methods[m]}</option>)}
+            </select>
+          </label>
+          <button className={`btn ${round ? "secondary" : ""}`}>{round ? L.seating.regenerate : L.seating.build(n)}</button>
+          {round && (
+            <span style={{ marginLeft: "auto" }}>
+              {round.status === "published"
+                ? <span className="pill">{L.seating.published}</span>
+                : <button className="btn" formAction={publishRoundAction} name="round_id" value={round.id}>{L.seating.publish}</button>}
+            </span>
+          )}
+        </form>
+      )}
+      {!canBuild && <div className="notice">Build {L.seating.round(n - 1)} first.</div>}
+
+      {round && warn && (warn.absent.length > 0 || warn.unseated.length > 0) && (
+        <div className="error" role="alert">
+          {warn.absent.length > 0 && <div>{L.seating.absent} {warn.absent.map(name).join(", ")}</div>}
+          {warn.unseated.length > 0 && <div>{L.seating.unseated} {warn.unseated.map(name).join(", ")}</div>}
+          <div style={{ fontWeight: 600 }}>{L.seating.regenHint}</div>
+        </div>
+      )}
+
+      {round ? (
+        <>
+          <div className="row" style={{ gap: 8 }}>
+            <span className="pill grey">{L.seating.methods[round.seating_method]}</span>
+            {round.status === "draft" && <span className="pill grey">{L.seating.draft}</span>}
+            {round.notes.map((note) => <span key={note} className="pill">{note}</span>)}
+            {warn && warn.unseatedSubs.length > 0 && <span className="pill grey">{L.seating.subsBench}: {warn.unseatedSubs.map(name).join(", ")}</span>}
+          </div>
+          <TablesGrid
+            tables={round.layout.map((tb) => ({
+              table: tb.table, size: tb.size,
+              seats: WINDS.filter((w) => tb.seats[w]).map((w) => {
+                const credit = round.credited[`${tb.table}${w}`];
+                return { wind: w, name: name(tb.seats[w]!), sub: isSub(tb.seats[w]!), note: credit ? L.seating.forPlayer(name(credit)) : undefined };
+              }),
+            }))}
+          />
+          <SeatEditor
+            sessionId={t.session.id} roundId={round.id} layout={round.layout} name={name}
+            subs={t.subs.filter((m) => !seatedIds(round.layout).includes(m.id)).map((m) => ({
+              id: m.id, name: fullName(m), note: t.att.get(m.id)?.status === "here" ? undefined : L.seating.edit.notHere,
+            }))}
+            waiting={[...(warn?.unseated ?? []), ...(warn?.unseatedSubs ?? [])].map((id) => ({ id, name: name(id) }))}
+          />
+        </>
+      ) : canBuild && <div className="notice">{L.seating.empty}</div>}
+    </>
+  );
+}

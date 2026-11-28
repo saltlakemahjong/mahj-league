@@ -1,15 +1,12 @@
-import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { L } from "@/lib/labels";
+import { leagueUrl } from "@/lib/league-url";
 import { getAdmin } from "@/lib/session";
 import { PrintButton } from "./print-button";
 
 export default async function QrPage() {
   const admin = (await getAdmin())!;
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  const url = `${proto}://${host}/l/${admin.org.slug}`;
+  const url = await leagueUrl(admin.org.slug);
   const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
 
   return (

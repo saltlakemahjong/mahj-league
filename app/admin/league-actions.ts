@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { addMembers, getMember, listMembers, type Role } from "@/lib/db";
 import {
-  createLeague, createSession, getLeague, getSession, listRounds, publishRound, registerMembers,
+  archiveLeague, createLeague, createSession, deleteLeague, getLeague, getSession, listRounds, publishRound, registerMembers,
   rewriteRoundSeats, saveRound, setAttendance, setSessionStatus, undoAttendance, updateLeague, type AttendanceStatus,
 } from "@/lib/db-league";
 import { formatPhone } from "@/lib/roster-import";
@@ -13,7 +13,7 @@ import { seatedIds, type Method } from "@/lib/seating";
 import {
   addToTable, parseSeat, putInSub, removeFromSeat, swapSeats, type EditResult, type SeatRef,
 } from "@/lib/seat-edits";
-import { roundHasGames } from "@/lib/db-games";
+import { leagueHasGames, roundHasGames } from "@/lib/db-games";
 import { getAdmin } from "@/lib/session";
 import { loadTonight, seatRound } from "@/lib/tonight";
 
@@ -48,6 +48,22 @@ export async function saveLeagueAction(form: FormData) {
     avoid_repeats: form.get("avoid_repeats") === "on",
   });
   redirect(`/admin/leagues/${id}?saved=1`);
+}
+
+/** Delete a league with no scores, or archive (hide) one that has scores. */
+export async function removeLeagueAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const league = await getLeague(org.id, str(form, "id"));
+  if (!league) redirect("/admin/leagues");
+  const back = `/admin/leagues/${league.id}`;
+  if (form.get("confirm") !== "yes") redirect(`${back}?error=confirm`);
+  if (str(form, "kind") === "archive") {
+    await archiveLeague(org.id, league.id);
+  } else {
+    if (await leagueHasGames(org.id, league.id)) redirect(`${back}?error=scores`);
+    await deleteLeague(org.id, league.id);
+  }
+  redirect(`/admin/leagues?removed=${encodeURIComponent(league.name)}`);
 }
 
 export async function openSessionAction(form: FormData) {

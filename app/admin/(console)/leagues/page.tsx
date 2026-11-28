@@ -6,7 +6,7 @@ import { getAdmin } from "@/lib/session";
 import { createLeagueAction } from "../../league-actions";
 import { SeatingFields } from "./seating-fields";
 
-export default async function LeaguesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function LeaguesPage({ searchParams }: { searchParams: Promise<{ error?: string; removed?: string }> }) {
   const { org } = (await getAdmin())!;
   const sp = await searchParams;
   const leagues = await listLeagues(org.id);
@@ -17,6 +17,7 @@ export default async function LeaguesPage({ searchParams }: { searchParams: Prom
     <>
       <h1>{L.league.title}</h1>
       {sp.error === "name" && <div className="error" role="alert">Give the league a name.</div>}
+      {sp.removed && <div className="notice" role="status">{L.league.remove.done(sp.removed)}</div>}
 
       {open.length > 0 && (
         <div className="stack">

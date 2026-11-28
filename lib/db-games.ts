@@ -191,3 +191,11 @@ export async function roundHasGames(orgId: string, roundId: string): Promise<boo
   }
   return (count ?? 0) > 0;
 }
+
+/** True if any session of this league has a game entered. */
+export async function leagueHasGames(orgId: string, eventId: string): Promise<boolean> {
+  const { count, error } = await db().from("games").select("id, rounds!inner(sessions!inner(event_id))", { count: "exact", head: true })
+    .eq("organization_id", orgId).eq("rounds.sessions.event_id", eventId);
+  if (error) throw new Error(`Database error: ${error.message}`);
+  return (count ?? 0) > 0;
+}

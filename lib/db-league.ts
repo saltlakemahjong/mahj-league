@@ -107,7 +107,8 @@ export async function setSessionStatus(orgId: string, id: string, status: Sessio
 
 /** Sessions that are open (not closed) in any of these leagues. */
 export async function openSessions(orgId: string, eventIds?: string[]): Promise<(Session & { league: League })[]> {
-  let q = db().from("sessions").select("*, events(*)").eq("organization_id", orgId).neq("status", "closed");
+  let q = db().from("sessions").select("*, events!inner(*)").eq("organization_id", orgId).neq("status", "closed")
+    .eq("events.status", "active"); // archived leagues are hidden
   if (eventIds) {
     if (!eventIds.length) return [];
     q = q.in("event_id", eventIds);
@@ -220,4 +221,15 @@ export async function getRound(orgId: string, roundId: string): Promise<{ round:
   const [session, rounds] = await Promise.all([getSession(orgId, row.session_id), listRounds(orgId, row.session_id)]);
   const round = rounds.find((r) => r.id === roundId);
   return session && round ? { round, session } : null;
+}
+
+/** Permanently deletes a league with its sessions, check-ins and tables. Players stay on the roster.
+ *  The database refuses if any round has scores (games keep their rounds). */
+export async function deleteLeague(orgId: string, id: string) {
+  must(await db().from("events").delete().eq("organization_id", orgId).eq("id", id));
+}
+
+/** Hides a league (and its sessions) without losing any scores. */
+export async function archiveLeague(orgId: string, id: string) {
+  must(await db().from("events").update({ status: "archived", updated_at: now() }).eq("organization_id", orgId).eq("id", id));
 }

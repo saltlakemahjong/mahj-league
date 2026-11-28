@@ -4,17 +4,20 @@ import { getLeague, listRegistrations, listSessions } from "@/lib/db-league";
 import { fmtDate, todayIn } from "@/lib/format";
 import { L } from "@/lib/labels";
 import { getAdmin } from "@/lib/session";
-import { openSessionAction, saveLeagueAction } from "../../../league-actions";
+import { leagueHasGames } from "@/lib/db-games";
+import { openSessionAction, removeLeagueAction, saveLeagueAction } from "../../../league-actions";
 import { SeatingFields } from "../seating-fields";
 
 export default async function LeaguePage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; error?: string }>;
 }) {
   const { org } = (await getAdmin())!;
   const league = await getLeague(org.id, (await params).id);
   if (!league) notFound();
   const [sessions, regs] = await Promise.all([listSessions(org.id, league.id), listRegistrations(org.id, league.id)]);
   const sp = await searchParams;
+  const hasScores = await leagueHasGames(org.id, league.id);
+  const R = L.league.remove;
 
   return (
     <>
@@ -54,6 +57,17 @@ export default async function LeaguePage({ params, searchParams }: {
           <div><button className="btn secondary">{L.league.save}</button></div>
         </form>
       </div>
+
+      <form action={removeLeagueAction} className="card stack" style={{ maxWidth: 560, borderColor: "var(--c-alert)" }}>
+        <input type="hidden" name="id" value={league.id} />
+        <input type="hidden" name="kind" value={hasScores ? "archive" : "delete"} />
+        <h2>{hasScores ? R.archiveTitle : R.deleteTitle}</h2>
+        <p className="muted" style={{ margin: 0, fontSize: 14 }}>{hasScores ? R.archiveHelp : R.deleteHelp}</p>
+        {sp.error === "confirm" && <div className="error" role="alert">{R.tickFirst}</div>}
+        {sp.error === "scores" && <div className="error" role="alert">{R.hasScores}</div>}
+        <label style={{ flexDirection: "row", alignItems: "center", fontWeight: 700 }}><input type="checkbox" name="confirm" value="yes" /> {R.confirm}</label>
+        <div><button className="btn danger">{hasScores ? R.archive : R.delete}</button></div>
+      </form>
     </>
   );
 }

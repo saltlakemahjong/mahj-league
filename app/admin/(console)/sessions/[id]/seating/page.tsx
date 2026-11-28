@@ -57,6 +57,7 @@ export default async function SeatingPage({ params, searchParams }: {
         <form action={buildRoundAction} className="card row" style={{ alignItems: "end" }}>
           <input type="hidden" name="session" value={t.session.id} />
           <input type="hidden" name="round" value={n} />
+          {round && <input type="hidden" name="round_id" value={round.id} />}
           <label style={{ flex: "0 1 260px" }}>{L.seating.method}
             <select name="method" defaultValue={method} style={{ minHeight: 48, borderRadius: 10, font: "600 16px var(--f-body)" }}>
               {methods.map((m) => <option key={m} value={m}>{L.seating.methods[m]}</option>)}
@@ -68,7 +69,7 @@ export default async function SeatingPage({ params, searchParams }: {
             <span style={{ marginLeft: "auto" }}>
               {round.status === "published"
                 ? <span className="pill">{L.seating.published}</span>
-                : <button className="btn" formAction={publishRoundAction} name="round_id" value={round.id}>{L.seating.publish}</button>}
+                : <button className="btn" formAction={publishRoundAction}>{L.seating.publish}</button>}
             </span>
           )}
         </form>

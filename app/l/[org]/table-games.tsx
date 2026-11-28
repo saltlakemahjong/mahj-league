@@ -53,18 +53,24 @@ export async function TableGames({ orgSlug, orgId, memberId, round, table, leagu
             <div className="sub">{g.seats.map((s) => `${s.wind} ${name(s.played_by)} ${s.points > 0 ? "+" : ""}${s.points}`).join(" · ")}</div>
 
             {canConfirm && (
-              <form action={confirmGameAction} className="stack" style={{ gap: 8 }}>
-                {hidden(g)}
-                <button className="btn big" name="action" value="confirm">{G.confirm}</button>
+              <div className="stack" style={{ gap: 8 }}>
+                {/* Two separate forms: the flag note is required, and must not block "Looks right". */}
+                <form action={confirmGameAction}>
+                  {hidden(g)}
+                  <input type="hidden" name="action" value="confirm" />
+                  <button className="btn big">{G.confirm}</button>
+                </form>
                 <details>
                   <summary className="btn secondary" style={{ width: "100%", listStyle: "none" }}>{G.flag}</summary>
-                  <div className="stack" style={{ gap: 8, marginTop: 10 }}>
+                  <form action={confirmGameAction} className="stack" style={{ gap: 8, marginTop: 10 }}>
+                    {hidden(g)}
+                    <input type="hidden" name="action" value="flag" />
                     <label>{G.flagNote}<textarea name="note" required maxLength={500} /></label>
                     <span className="sub">{G.flagHelp}</span>
-                    <button className="btn danger" name="action" value="flag">{G.sendFlag}</button>
-                  </div>
+                    <button className="btn danger">{G.sendFlag}</button>
+                  </form>
                 </details>
-              </form>
+              </div>
             )}
 
             {g.status === "review" && (

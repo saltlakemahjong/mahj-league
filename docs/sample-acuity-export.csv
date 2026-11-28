@@ -1,0 +1,8 @@
+"First Name","Last Name","Phone","Email","Notes","Days Since Last Appointment"
+"Alicia","Moreno","(801) 555-0119","alicia.m@example.com","",12
+"Joan","Whitaker","801-555-0110","joan.w@example.com","prefers table near door",3
+"Priya","Shah","+1 801 555 0113","PRIYA.S@example.com","",40
+"Dana","Kim","8015550122","dana.k@example.com","",7
+"Mei","Chen","801-555-0128","","",
+"Joan","Whitaker","801.555.0110","","duplicate row",3
+"","","801-555-0999","nobody@example.com","no name",

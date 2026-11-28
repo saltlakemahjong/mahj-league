@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getMember, isLocked } from "@/lib/db";
+import { L } from "@/lib/labels";
+import { getAdmin } from "@/lib/session";
+import { removePlayer, resetPin, savePlayer } from "../../../actions";
+
+export default async function EditPlayer({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; pinReset?: string }>;
+}) {
+  const admin = (await getAdmin())!;
+  const { id } = await params;
+  const sp = await searchParams;
+  const m = await getMember(admin.org.id, id);
+  if (!m) notFound();
+  const isAdminLogin = !!m.auth_user_id;
+
+  return (
+    <>
+      <Link href="/admin/roster">← {L.roster.back}</Link>
+      <h1>{m.first_name} {m.last_name}</h1>
+      {sp.pinReset && <div className="notice" role="status">PIN reset. They&apos;ll choose a new one next time they scan the QR code.</div>}
+
+      <form action={savePlayer} className="card stack" style={{ maxWidth: 640 }}>
+        <input type="hidden" name="id" value={m.id} />
+        <div className="row">
+          <label>{L.roster.firstName}<input name="first_name" defaultValue={m.first_name} required /></label>
+          <label>{L.roster.lastName}<input name="last_name" defaultValue={m.last_name} /></label>
+        </div>
+        <div className="row">
+          <label>{L.roster.phone}<input type="tel" name="phone" defaultValue={m.phone ?? ""} /></label>
+          <label>{L.roster.email}<input type="email" name="email" defaultValue={m.email ?? ""} /></label>
+        </div>
+        <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", gap: 20 }}>
+          <legend style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>{L.roster.role}</legend>
+          {(["player", "sub"] as const).map((r) => (
+            <label key={r} style={{ flexDirection: "row", alignItems: "center" }}>
+              <input type="checkbox" name={`role_${r}`} defaultChecked={m.roles.includes(r)} /> {L.roles[r]}
+            </label>
+          ))}
+          {m.roles.filter((r) => r === "admin" || r === "owner").map((r) => <span key={r} className="pill">{L.roles[r]}</span>)}
+        </fieldset>
+        <div><button className="btn">{L.roster.save}</button></div>
+      </form>
+
+      <div className="card stack" style={{ maxWidth: 640 }}>
+        <h2>{L.roster.pin}</h2>
+        <p style={{ margin: 0 }}>
+          {isLocked(m) ? L.roster.pinLocked : m.pin_hash ? `${L.roster.pinSet} on ${new Date(m.pin_set_at!).toLocaleDateString()}.` : L.roster.pinNotSet + "."}
+        </p>
+        <form action={resetPin}>
+          <input type="hidden" name="id" value={m.id} />
+          <input type="hidden" name="back" value={`/admin/roster/${m.id}`} />
+          <button className="btn secondary">{L.roster.resetPin} and sign out their phone</button>
+        </form>
+      </div>
+
+      {!isAdminLogin && (
+        <form action={removePlayer} className="card stack" style={{ maxWidth: 640 }}>
+          <input type="hidden" name="id" value={m.id} />
+          <h2>{L.roster.delete}</h2>
+          {sp.error === "confirm" && <div className="error" role="alert">Tick the box to confirm.</div>}
+          <label style={{ flexDirection: "row", alignItems: "center" }}>
+            <input type="checkbox" name="confirm" value="yes" /> {L.roster.deleteConfirm}
+          </label>
+          <div><button className="btn danger">{L.roster.delete}</button></div>
+        </form>
+      )}
+    </>
+  );
+}

@@ -10,3 +10,6 @@ next-env.d.ts
 # Source material kept out of the code repo
 *.pdf
 *.zip
+
+# Local dev data (stand-in for Supabase until it is connected)
+.data/

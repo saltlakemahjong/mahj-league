@@ -25,6 +25,34 @@ export function standInsFor(bookings: Booking[], round: number, isHere: (id: str
 }
 
 /**
+ * Subs the Admin put in a player's seat earlier tonight keep playing for that player
+ * in later rounds, while the player is away (marked out). player -> sub.
+ * Bookings win: a sub booked for someone else this round isn't carried over.
+ */
+export function carriedOver(rounds: { number: number; layout: Layout; credited: Record<string, string> }[],
+  round: number, isHere: (id: string) => boolean, booked: Map<string, string> = new Map()): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const r of [...rounds].filter((x) => x.number < round).sort((a, b) => a.number - b.number)) {
+    for (const t of r.layout) for (const w of WINDS) {
+      const sub = t.seats[w], player = r.credited[`${t.table}${w}`];
+      if (sub && player) map.set(player, sub);
+    }
+  }
+  const bookedSubs = new Set(booked.values());
+  for (const [player, sub] of map) {
+    if (!isHere(sub) || isHere(player) || booked.has(player) || bookedSubs.has(sub)) map.delete(player);
+  }
+  return map;
+}
+
+/** Everyone who plays in a player's place this round: bookings, then subs carried over from earlier rounds. */
+export function allStandIns(bookings: Booking[], rounds: Parameters<typeof carriedOver>[0], round: number,
+  isHere: (id: string) => boolean): Map<string, string> {
+  const booked = standInsFor(bookings, round, isHere);
+  return new Map([...booked, ...carriedOver(rounds, round, isHere, booked)]);
+}
+
+/**
  * Puts each booked sub in their player's place before seating:
  * - the sub joins the players (taking the player's spot in the order), the player doesn't play;
  * - the sub leaves the spare-subs list;

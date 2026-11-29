@@ -1,8 +1,8 @@
 // Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyStandIns, rankSubs, roundsLeft, standInsFor, type Booking } from "./subs.ts";
-import { buildSeating } from "./seating.ts";
+import { allStandIns, applyStandIns, carriedOver, rankSubs, roundsLeft, standInsFor, type Booking } from "./subs.ts";
+import { buildSeating, seatedIds } from "./seating.ts";
 import { csvCell, standingsCsv } from "./export-csv.ts";
 
 const here = (ids: string[]) => (id: string) => ids.includes(id);
@@ -70,4 +70,33 @@ test("standings CSV has season, nights and this night's rounds", () => {
   assert.equal(lines[1], "1,Ann,90,1,0,40,50,30,20,50");
   assert.equal(lines[2], "T-2,Bea,40,1,0,40,0,0,0,0");
   assert.equal(lines[3], "T-2,Cy,40,1,0,0,0,0,-10,-10");
+});
+
+test("a sub put in mid-round keeps playing for that player next round, even if it makes 3-player tables", () => {
+  // Round 1: 8 players. p1 leaves after a few games; Admin puts s1 in her seat.
+  const r1 = {
+    number: 1, credited: { "1S": "p1" },
+    layout: [
+      { table: 1, size: 4 as const, seats: { E: "p0", S: "s1", W: "p2", N: "p3" } },
+      { table: 2, size: 4 as const, seats: { E: "p4", S: "p5", W: "p6", N: "p7" } },
+    ],
+  };
+  // Round 2: a late player (p8) arrived, so the 8 players alone would split evenly.
+  const isHere = here(["p0", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "s1"]);
+  const standIns = allStandIns([], [r1], 2, isHere);
+  assert.deepEqual([...standIns], [["p1", "s1"]]);
+  const a = applyStandIns({ players: ["p0", "p2", "p3", "p4", "p5", "p6", "p7", "p8"], subs: ["s1"], previous: r1.layout, ranking: [] }, standIns);
+  const r2 = buildSeating({ method: "rotation", ...a });
+  assert.ok(r2.ok);
+  assert.ok(seatedIds(r2.layout).includes("s1"));
+  assert.deepEqual(r2.layout.map((t) => t.size), [3, 3, 3]);
+});
+
+test("carry-over stops when the player comes back, or the sub is booked for someone else", () => {
+  const r1 = { number: 1, credited: { "1S": "p1" }, layout: [{ table: 1, size: 4 as const, seats: { E: "p0", S: "s1", W: "p2", N: "p3" } }] };
+  assert.equal(carriedOver([r1], 2, here(["s1", "p1"])).size, 0); // p1 is back
+  assert.equal(carriedOver([r1], 2, here(["p0"])).size, 0);       // s1 went home
+  assert.equal(carriedOver([r1], 1, here(["s1"])).size, 0);       // only earlier rounds count
+  const booked = allStandIns([{ player: "p9", sub: "s1", from_round: 2 }], [r1], 2, here(["s1"]));
+  assert.deepEqual([...booked], [["p9", "s1"]]);
 });

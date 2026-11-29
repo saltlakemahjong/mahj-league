@@ -6,7 +6,7 @@ import {
 } from "./db-league";
 import { listAssignments } from "./db-subs";
 import { buildSeating, pairsFrom, seatedIds, type Method, type SeatingResult } from "./seating";
-import { applyStandIns, standInsFor } from "./subs";
+import { allStandIns, applyStandIns } from "./subs";
 
 export type Tonight = NonNullable<Awaited<ReturnType<typeof loadTonight>>>;
 
@@ -44,9 +44,12 @@ export function defaultMethod(t: Tonight, roundNumber: number): Method {
   return roundNumber === 1 ? t.session.season.round1_method : t.session.season.seating_method;
 }
 
-/** Booked subs who play in a player's place this round: player -> sub (lib/subs.ts). */
+/**
+ * Subs who play in a player's place this round: player -> sub (lib/subs.ts).
+ * Booked subs, plus a sub the Admin put in a seat earlier tonight while that player is still out.
+ */
 export const standIns = (t: Tonight, roundNumber: number) =>
-  standInsFor(t.bookings, roundNumber, (id) => t.att.get(id)?.status === "here");
+  allStandIns(t.bookings, t.rounds, roundNumber, (id) => t.att.get(id)?.status === "here");
 
 /** `ranking` = best first (from lib/standings.ts), used by ranked and seeded seating. */
 export function seatRound(t: Tonight, roundNumber: number, method: Method, ranking: string[] = []): SeatingResult {

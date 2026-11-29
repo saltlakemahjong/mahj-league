@@ -68,7 +68,8 @@ export async function signInAdmin(email: string, password: string): Promise<bool
 
 export async function endAdminSession() {
   const supabase = await authClient();
-  await supabase.auth.signOut();
+  // "local" = only this browser. The default signs the Admin out on every device.
+  await supabase.auth.signOut({ scope: "local" });
 }
 
 // ----- Player (stays signed in until the season ends) -----

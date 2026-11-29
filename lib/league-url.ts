@@ -8,6 +8,11 @@ import { headers } from "next/headers";
  * QR code uses the laptop's Wi-Fi address instead (phones must be on the same Wi-Fi).
  */
 export async function leagueUrl(slug: string) {
+  return siteUrl(`/l/${slug}`);
+}
+
+/** Full link to any page of the app, e.g. siteUrl("/tv/abc") for the private TV link. */
+export async function siteUrl(path: string) {
   const h = await headers();
   let host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (/^(localhost|127\.|192\.168\.|10\.)/.test(host) ? "http" : "https");
@@ -15,7 +20,7 @@ export async function leagueUrl(slug: string) {
     const ip = wifiAddress();
     if (ip) host = host.replace(/^(localhost|127\.0\.0\.1)/, ip);
   }
-  return `${proto}://${host}/l/${slug}`;
+  return `${proto}://${host}${path}`;
 }
 
 function wifiAddress(): string | null {

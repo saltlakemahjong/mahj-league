@@ -97,7 +97,7 @@ Fixed so far: TV table assignments, and (2026-11-28) the 7 items marked "Built 2
 - [x] Built · round timer, tonight top 10 ↔ season top 10, movement arrows, T-ranks, check-in QR before tables are posted.
 - [x] **MUST** · Built 2026-11-28 · Table assignments on the TV ("Find your name": Table 1 E/S/W/N…).
 - [ ] **SHOULD** · Partly · Rotate check-in QR / tables / standings during the night (QR disappears once tables post).
-- [ ] **MUST** · Missing · TV link that works without an Admin login (private link), so any screen can show it.
+- [x] **MUST** · Built 2026-11-28 · Private TV link with no login (Admin → Player sign-in QR → TV screen link): Copy, Open TV, Make a new link (old one stops working). Shows tonight's night by itself every week; asks which league if several are open. View only.
 
 ---
 
@@ -174,10 +174,10 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 
 | Group | Open | Done |
 |---|---|---|
-| MUST for Night 1 | 1 | 8 |
+| MUST for Night 1 | 0 | 9 |
 | KATIE (Branding, no code) | 2 | 0 |
 | SHOULD before selling | 14 | 0 |
 | LATER | 17 | 0 |
-| **Total** | **34** | **8** |
+| **Total** | **33** | **9** |
 
 Open questions in CLAUDE.md (jokerless +10/+20, penalties, auto-confirm length, dead hand, sub history, best N of M) are Katie's calls, not gaps.

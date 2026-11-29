@@ -6,7 +6,7 @@ Sources: the 14 design boards in `mahj-league-app-designs/`, `PROTOTYPE-HANDOFF.
 **Groups:** **MUST** = used by an Admin, player or the TV on a league night · **SHOULD** = before selling (club/owner features, polish) · **LATER** = nice to have · **KATIE** = Katie does it in Club settings → Branding (no code)
 **Status:** Missing = not in the app · Partly = some of it is there
 
-Fixed so far: TV table assignments, and (2026-11-28) the 4 items marked "Built 2026-11-28" below.
+Fixed so far: TV table assignments, and (2026-11-28) the 7 items marked "Built 2026-11-28" below.
 
 ---
 
@@ -32,7 +32,7 @@ Fixed so far: TV table assignments, and (2026-11-28) the 4 items marked "Built 2
 - [x] Built · "Look right?" review, Submit / Go back, tablemates Confirm or Flag with a note, auto-confirm, East fixes or sends to Admin.
 
 ## Phone · 4 Standings
-- [ ] **MUST** · Missing · Player standings screen: This night / Season toggle, "your rank" card (points, mahjongs, throw-ins, up/down since last night), full leaderboard with your row highlighted. Phone only shows a small "#3 · 45 pts" pill.
+- [x] **MUST** · Built 2026-11-28 · Player standings screen ("See standings" on the phone): This night / Season toggle, "your rank" card (points, mahjongs, throw-ins, up/down since last round / last night), full leaderboard with your row highlighted and a YOU tag. Sample: /demo/standings.
 - [ ] **SHOULD** · Missing · My game history (games, points, wins, throw-ins) across seasons.
 
 ## Phone · 5a Request a Sub / 5b Sub Requested
@@ -51,8 +51,8 @@ Fixed so far: TV table assignments, and (2026-11-28) the 4 items marked "Built 2
 
 ## Admin · A Round control (AdminRound)
 - [x] Built · timer, Pause, +5 min, Call time (voids games in play), Undo, closes night and opens the next.
-- [ ] **MUST** · Missing · Table status grid: games done per table (2 of 4), in play, waiting on confirm, disputed, Done.
-- [ ] **MUST** · Missing · "Needs you" list: disputes, games waiting on a confirm, new sub requests. Each disputed game links straight to that game in Score corrections, with the flag note (who flagged, what they said) shown first.
+- [x] **MUST** · Built 2026-11-28 · Table status grid: games done per table (2 of 4), In play, Waiting on confirm, East checking, Disputed, Done. Tap a table with a problem to open that game. Sample: /demo/round-control.
+- [x] **MUST** · Built 2026-11-28 · "Needs you" list: disputes (with who flagged and what they said), games waiting on a confirm (with who hasn't confirmed), tonight's sub requests. Each links straight to that game in Score corrections, or the request on Subs.
 - [x] **MUST** · Built 2026-11-28 · Admin confirms a game tablemates haven't: Score corrections → "Waiting for tablemates" → Confirm this game (reason required, audit log).
 - [x] **MUST** · Built 2026-11-28 · Start timer warns and blocks when a seated player isn't checked in (names shown, links to Check-in and Seating).
 
@@ -138,7 +138,7 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 | Sub into any seat, remove (not below 3), late arrival | Built |
 | Warning: seated players absent | Built (Seating, and Start timer blocks) |
 | Warning: standings changed after tables built | Missing (SHOULD, listed above) |
-| Session and season standings, live | Partly (Admin + TV yes; no player screen) |
+| Session and season standings, live | Built (Admin, TV and phone) |
 | Tie-breakers and "T-2" | Built |
 | TV arrows, tonight ↔ season top 10 | Built |
 | Phone "I'm here" / "Running late" | Built |
@@ -174,10 +174,10 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 
 | Group | Open | Done |
 |---|---|---|
-| MUST for Night 1 | 4 | 5 |
+| MUST for Night 1 | 1 | 8 |
 | KATIE (Branding, no code) | 2 | 0 |
 | SHOULD before selling | 14 | 0 |
 | LATER | 17 | 0 |
-| **Total** | **37** | **5** |
+| **Total** | **34** | **8** |
 
 Open questions in CLAUDE.md (jokerless +10/+20, penalties, auto-confirm length, dead hand, sub history, best N of M) are Katie's calls, not gaps.

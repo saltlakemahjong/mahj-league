@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Live } from "@/app/components/live";
 import { getMember, getOrgBySlug, listMembers } from "@/lib/db";
@@ -36,6 +37,7 @@ export default async function LeagueLink({ params, searchParams }: {
         </p>
         <Live orgId={org.id} seconds={15} />
         <TonightCard org={org} memberId={me.id} isSub={!!(await getMember(org.id, me.id))?.roles.includes("sub")} />
+        <Link className="btn secondary big" href={`/l/${org.slug}/standings`}>{L.standings.seeAll}</Link>
         <MySubs org={org} memberId={me.id} flash={{ sent: !!subSent, cancelled: !!subCancelled, error: subError }} />
         <form action={playerSignOut} style={{ marginTop: 24 }}>
           <input type="hidden" name="org" value={org.slug} />

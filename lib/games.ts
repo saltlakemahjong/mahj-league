@@ -202,3 +202,14 @@ export function totalsByPlayer(games: Game[]): Map<string, number> {
   }
   return out;
 }
+
+// ---------- Round control ----------
+export type TableState = "playing" | "waiting" | "review" | "disputed" | "done";
+
+/** One table's state this round. Worst problem wins, so the Admin sees it first. */
+export function tableState(games: Pick<Game, "status">[], allPlayed: boolean, called: boolean): TableState {
+  if (games.some((g) => g.status === "disputed")) return "disputed";
+  if (games.some((g) => g.status === "review")) return "review";
+  if (games.some((g) => g.status === "submitted")) return "waiting";
+  return allPlayed || called ? "done" : "playing";
+}

@@ -64,7 +64,7 @@ export default async function SubsPage({ searchParams }: {
             const pick = r.requested_sub_id;
             const pickAvail = pick ? choices(r.session_id, r.member_id).find((c) => c.id === pick) : null;
             return (
-              <div key={r.id} className="card stack">
+              <div key={r.id} id={`req-${r.id}`} className="card stack">
                 <div className="row" style={{ alignItems: "baseline" }}>
                   <h3 style={{ flex: 1, margin: 0 }}>{name(r.member_id)}</h3>
                   <span className="sub">{S.sent(new Date(r.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</span>

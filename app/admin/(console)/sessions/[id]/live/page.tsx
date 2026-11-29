@@ -9,6 +9,7 @@ import { getAdmin } from "@/lib/session";
 import { clockAt } from "@/lib/timer";
 import { fullName, loadTonight, roundWarnings } from "@/lib/tonight";
 import { timerAction } from "../../../../timer-actions";
+import { RoundStatus } from "./round-status";
 
 const T = L.timer;
 
@@ -92,6 +93,10 @@ export default async function LivePage({ params, searchParams }: {
             {phase === "called" && <span className="sub">{T.locked}</span>}
           </div>
         </form>
+      )}
+
+      {round && round.status === "published" && (
+        <RoundStatus orgId={org.id} session={session} round={round} rounds={rounds} names={live.names} called={phase === "called"} />
       )}
 
       <p className="sub" style={{ margin: 0 }}>{L.standings.tieHelp(live.counted)}</p>

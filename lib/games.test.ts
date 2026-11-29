@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  NMJL_DEFAULT as R, afterConfirmation, checkAnswers, correctGame, gameCounter, scoreGame, seatedAt, seatsFromTable, totalsByPlayer, withPoints,
+  NMJL_DEFAULT as R, afterConfirmation, checkAnswers, correctGame, gameCounter, scoreGame, seatedAt, seatsFromTable, tableState, totalsByPlayer, withPoints,
   type CorrectionContext, type Game, type GameAnswers,
 } from "./games.ts";
 import type { Layout } from "./seating.ts";
@@ -182,4 +182,16 @@ test("a backup scorer's game is confirmed by the other tablemates, including Eas
   const g = { status: "submitted" as const, seats: (["E", "S", "W", "N"] as const).map((w, i) => ({ wind: w, credited: "abcd"[i], played_by: "abcd"[i], points: 0 })) };
   assert.equal(afterConfirmation(g, "b", [{ member: "c", action: "confirm" }, { member: "d", action: "confirm" }]), "submitted");
   assert.equal(afterConfirmation(g, "b", [{ member: "a", action: "confirm" }, { member: "c", action: "confirm" }, { member: "d", action: "confirm" }]), "confirmed");
+});
+
+test("Round control: table state, worst problem first", () => {
+  const g = (status: Game["status"]) => ({ status });
+  assert.equal(tableState([], false, false), "playing");
+  assert.equal(tableState([g("confirmed")], false, false), "playing");
+  assert.equal(tableState([g("confirmed"), g("submitted")], false, false), "waiting");
+  assert.equal(tableState([g("submitted"), g("review")], false, false), "review");
+  assert.equal(tableState([g("review"), g("disputed")], true, false), "disputed");
+  assert.equal(tableState([g("confirmed")], true, false), "done");
+  assert.equal(tableState([g("confirmed")], false, true), "done"); // time called
+  assert.equal(tableState([g("submitted")], true, true), "waiting"); // still needs a confirm
 });

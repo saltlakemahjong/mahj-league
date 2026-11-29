@@ -382,3 +382,16 @@ export async function deleteLeague(orgId: string, id: string) {
 export async function archiveLeague(orgId: string, id: string) {
   must(await db().from("events").update({ status: "archived", updated_at: now() }).eq("organization_id", orgId).eq("id", id));
 }
+
+/** Nights not closed yet (planned, check-in or playing), soonest first, optionally only in these seasons.
+ *  Archived leagues and ended seasons are left out. Used by the Subs screens. */
+export async function upcomingSessions(orgId: string, seasonIds?: string[]): Promise<SessionFull[]> {
+  let q = db().from("sessions").select(FULL).eq("organization_id", orgId).in("status", ["scheduled", "check_in", "live"])
+    .eq("events.status", "active").eq("seasons.status", "active");
+  if (seasonIds) {
+    if (!seasonIds.length) return [];
+    q = q.in("season_id", seasonIds);
+  }
+  const rows = must(await q.order("date").order("number")) as FullRow[];
+  return rows.map(toFull);
+}

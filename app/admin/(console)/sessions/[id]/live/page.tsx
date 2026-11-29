@@ -36,6 +36,7 @@ export default async function LivePage({ params, searchParams }: {
           <h1>{L.live.nav} · {session.league.name} · {L.league.sessionName(session.number)}</h1>
           <p className="muted" style={{ margin: "4px 0 0" }}>{L.league.status[session.status]}</p>
         </div>
+        <a className="btn secondary" href={`/admin/export/${session.id}`} download title={L.export.help}>{L.export.button}</a>
         <Link className="btn" href={`/admin/tv/${session.id}`} target="_blank">{L.live.tv} ↗</Link>
       </div>
 

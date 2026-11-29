@@ -5,16 +5,17 @@ import { L } from "@/lib/labels";
 import { getPlayer } from "@/lib/session";
 import { playerSignOut } from "./actions";
 import { NamePicker } from "./name-picker";
+import { SubsCard } from "./subs-card";
 import { TonightCard } from "./tonight-card";
 
 const initials = (f: string, l: string) => `${f[0] ?? ""}${l[0] ?? ""}`.toUpperCase();
 
 export default async function LeagueLink({ params, searchParams }: {
-  params: Promise<{ org: string }>; searchParams: Promise<{ welcome?: string; scored?: string; locked?: string }>;
+  params: Promise<{ org: string }>; searchParams: Promise<{ welcome?: string; scored?: string; locked?: string; subSent?: string; subCancelled?: string; subError?: string }>;
 }) {
   const org = await getOrgBySlug((await params).org);
   if (!org) notFound();
-  const { welcome, scored, locked } = await searchParams;
+  const { welcome, scored, locked, subSent, subCancelled, subError } = await searchParams;
   const me = await getPlayer(org);
 
   if (me) {
@@ -35,6 +36,7 @@ export default async function LeagueLink({ params, searchParams }: {
         </p>
         <Live orgId={org.id} seconds={15} />
         <TonightCard org={org} memberId={me.id} isSub={!!(await getMember(org.id, me.id))?.roles.includes("sub")} />
+        <MySubs org={org} memberId={me.id} flash={{ sent: !!subSent, cancelled: !!subCancelled, error: subError }} />
         <form action={playerSignOut} style={{ marginTop: 24 }}>
           <input type="hidden" name="org" value={org.slug} />
           <button className="btn secondary big">{L.player.notYou} {L.player.signOut}</button>
@@ -53,4 +55,11 @@ export default async function LeagueLink({ params, searchParams }: {
       <NamePicker org={org.slug} people={people} />
     </main>
   );
+}
+
+/** Sub requests (players) and nights they can sub (subs). */
+async function MySubs({ org, memberId, flash }: { org: NonNullable<Awaited<ReturnType<typeof getOrgBySlug>>>; memberId: string; flash: { sent: boolean; cancelled: boolean; error?: string } }) {
+  const members = await listMembers(org.id);
+  const me = members.find((m) => m.id === memberId);
+  return me ? <SubsCard org={org} me={me} members={members} flash={flash} /> : null;
 }

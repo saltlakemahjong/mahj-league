@@ -1,0 +1,67 @@
+// Sub rules. Pure functions, no database (tested in lib/subs.test.ts).
+//
+// Rules (from CLAUDE.md):
+// - The sub pool belongs to the club (members with the Sub role).
+// - A player asks for a sub for a night (whole night, or the rest of it from a round),
+//   optionally naming one. The Admin approves, declines, or assigns someone else.
+// - A booked sub plays in the player's place; scores credit the registered player,
+//   and each seat records who actually played.
+import type { Layout } from "./seating.ts";
+import { WINDS } from "./seating.ts";
+
+/** subFor[session][player] = { sub, fromRound }, for one night. */
+export type Booking = { player: string; sub: string; from_round: number };
+
+/**
+ * Bookings that apply to this round: player -> sub.
+ * Only when the sub is checked in (an absent sub can't be seated).
+ */
+export function standInsFor(bookings: Booking[], round: number, isHere: (id: string) => boolean): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const b of bookings) {
+    if (b.from_round <= round && isHere(b.sub)) map.set(b.player, b.sub);
+  }
+  return map;
+}
+
+/**
+ * Puts each booked sub in their player's place before seating:
+ * - the sub joins the players (taking the player's spot in the order), the player doesn't play;
+ * - the sub leaves the spare-subs list;
+ * - in last round's tables and the ranking, the player is swapped for the sub,
+ *   so rotation and ranked seating move the sub exactly as the player would have moved.
+ */
+export function applyStandIns(input: { players: string[]; subs: string[]; previous?: Layout; ranking: string[] },
+  standIns: Map<string, string>) {
+  if (!standIns.size) return input;
+  const swap = (id: string) => standIns.get(id) ?? id;
+  const bookedSubs = new Set(standIns.values());
+  const players = input.players.filter((id) => !bookedSubs.has(id)).map(swap);
+  for (const [player, sub] of standIns) if (!players.includes(sub) && !input.players.includes(player)) players.push(sub);
+  return {
+    players,
+    subs: input.subs.filter((id) => !bookedSubs.has(id)),
+    previous: input.previous?.map((t) => ({
+      ...t,
+      seats: Object.fromEntries(WINDS.filter((w) => t.seats[w]).map((w) => [w, swap(t.seats[w]!)])),
+    })),
+    ranking: input.ranking.map(swap),
+  };
+}
+
+export type Availability = "yes" | "no" | "none";
+
+/** How a sub shows in the Admin's "choose a sub" list for one night. Can play first, then not answered, then can't. */
+export function rankSubs<T extends { id: string; name: string }>(subs: T[], avail: Map<string, boolean>, booked: Set<string>) {
+  const state = (id: string): Availability => (avail.has(id) ? (avail.get(id) ? "yes" : "no") : "none");
+  const order: Record<Availability, number> = { yes: 0, none: 1, no: 2 };
+  return subs
+    .map((s) => ({ ...s, availability: state(s.id), booked: booked.has(s.id) }))
+    .sort((a, b) => Number(a.booked) - Number(b.booked) || order[a.availability] - order[b.availability] || a.name.localeCompare(b.name));
+}
+
+/** Rounds a player can still ask a sub for tonight: from the round after the latest one built, up to the last. */
+export function roundsLeft(roundsPerNight: number, roundsBuilt: number): number[] {
+  const first = Math.max(1, roundsBuilt + 1);
+  return Array.from({ length: Math.max(0, roundsPerNight - first + 1) }, (_, i) => first + i);
+}

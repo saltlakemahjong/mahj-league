@@ -124,6 +124,8 @@ function People({ title, people, t }: { title: string; people: MemberWithRoles[]
                 <div className="sub">
                   {a?.is_walk_in && <span className="pill" style={{ marginRight: 6 }}>{L.checkin.walkInPill}</span>}
                   {a?.updated_via === "phone" && L.checkin.phonePill}
+                  {t.bookings.filter((b) => b.sub === m.id).map((b) => <span key={b.id} className="pill" style={{ marginLeft: 6 }}>{L.subs.subFor(fullName(t.byId.get(b.player)))}</span>)}
+                  {t.bookings.filter((b) => b.player === m.id).map((b) => <span key={b.id} className="pill grey" style={{ marginLeft: 6 }}>{L.subs.subComing(fullName(t.byId.get(b.sub)))}{b.from_round > 1 ? ` · ${L.subs.fromRoundN(b.from_round)}` : ""}</span>)}
                 </div>
               </td>
               <td>

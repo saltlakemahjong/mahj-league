@@ -20,7 +20,7 @@ import { leagueHasGames, roundHasGames } from "@/lib/db-games";
 import { requireOpenAdmin } from "@/lib/session";
 import { loadLive } from "@/lib/live";
 import { rankingFrom } from "@/lib/standings";
-import { loadTonight, seatRound } from "@/lib/tonight";
+import { loadTonight, seatRound, standIns } from "@/lib/tonight";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const STATUSES: AttendanceStatus[] = ["here", "late", "no_show", "out"];
@@ -183,6 +183,8 @@ export async function buildRoundAction(form: FormData) {
       if (id && credit) subFor.set(id, credit);
     }
   }
+  // A booked sub (Subs page) scores for the player they're booked for.
+  for (const [player, sub] of standIns(t, number)) subFor.set(sub, player);
   const credited: Record<string, string> = {};
   for (const tb of result.layout) for (const [w, id] of Object.entries(tb.seats)) {
     // Only while that player isn't playing themselves this round.

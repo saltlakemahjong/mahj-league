@@ -529,6 +529,11 @@ export const L = {
     you: (rank: string, pts: number) => `You're ${rank} tonight · ${pts} pts`,
     moved: { up: (n: number) => `up ${n}`, down: (n: number) => `down ${n}`, same: "no change" },
   },
+  tvTables: {
+    title: (round: number) => `Round ${round} tables`,
+    findYourName: "Find your name",
+    subFor: (name: string) => `Sub for ${name}`,
+  },
   live: {
     title: "Live",
     nav: "Timer & standings",

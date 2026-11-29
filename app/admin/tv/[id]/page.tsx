@@ -7,6 +7,7 @@ import { AutoRefresh } from "@/app/components/auto-refresh";
 import { Live } from "@/app/components/live";
 import { RoundClock } from "@/app/components/round-clock";
 import { StandingsBoard } from "@/app/components/standings-board";
+import { TvTables } from "@/app/components/tv-tables";
 import { boardRows, loadLive } from "@/lib/live";
 import { getTheme } from "@/lib/db";
 import { L } from "@/lib/labels";
@@ -31,12 +32,15 @@ export default async function TvScreen({ params, searchParams }: {
         <Live orgId={admin.org.id} seconds={15} />
         <ThemeStyle theme={theme} />
         <OrgHeader name={admin.org.name} subtitle={`${live.league.name} · ${L.league.sessionName(live.session.number)}`} theme={theme} />
-        <main className="tv-live">
-          <RoundClock size="tv" timer={r.timer} minutes={live.minutes} serverNow={live.serverNow} label={L.seating.round(r.number)} />
-          <StandingsBoard
-            tonight={boardRows(live.tonight, live.tonightMoves, live.shortNames)} waitingGames={live.waitingGames}
-            season={boardRows(live.season, live.seasonMoves, live.shortNames)}
-          />
+        <main className="tv-live with-tables">
+          <div className="tv-left">
+            <RoundClock size="tv" timer={r.timer} minutes={live.minutes} serverNow={live.serverNow} label={L.seating.round(r.number)} />
+            <StandingsBoard
+              tonight={boardRows(live.tonight, live.tonightMoves, live.shortNames)} waitingGames={live.waitingGames}
+              season={boardRows(live.season, live.seasonMoves, live.shortNames)}
+            />
+          </div>
+          <TvTables round={r.number} layout={r.layout} credited={r.credited} names={Object.fromEntries(live.names)} shortNames={Object.fromEntries(live.shortNames)} />
         </main>
       </div>
     );

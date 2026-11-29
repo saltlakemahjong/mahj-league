@@ -147,4 +147,21 @@ select { min-height: 44px; border-radius: 10px; font: 600 15px var(--f-body); }
 .board .move { font-size: .62em; min-width: 3ch; text-align: center; }
 .board-empty { font-size: 3vh; color: var(--c-muted); padding: 4vh 0; text-align: center; }
 @media (max-width: 900px) { .tv-live { grid-template-columns: 1fr; } }
+/* TV with the table list: clock + standings on the left, tables on the right */
+.tv-live.with-tables { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.5fr); gap: 2.4vw; align-items: stretch; }
+.tv-left { display: flex; flex-direction: column; gap: 2vh; min-width: 0; }
+.with-tables .clock.clock-tv .clock-time { font-size: 13vh; }
+.with-tables .board-list li { font-size: 3vh; padding: .7vh .6vw; }
+.with-tables .board-tabs span { white-space: nowrap; font-size: 2vh; padding: .9vh 1vw; }
+.tv-tables { background: var(--c-secondary); color: #fff; border-radius: 24px; padding: 2.4vh 1.6vw; display: flex; flex-direction: column; gap: 1.6vh; min-width: 0; }
+.tv-tables h2 { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 1vw; font: 700 4vh/1 var(--f-heading); color: #fff; }
+.tv-tables h2 span { font: 700 2.2vh/1 var(--f-body); opacity: .85; }
+.tv-tables-grid { display: grid; gap: 1.2vh 1vw; align-content: start; }
+.tv-table { background: #fff; color: var(--c-text); border-radius: 16px; padding: 1.2vh 1vw; display: flex; flex-direction: column; gap: .6vh; min-width: 0; }
+.tv-table-num { font: 700 3.2vh/1.1 var(--f-heading); }
+.tv-seat { display: flex; align-items: center; gap: .6vw; min-width: 0; }
+.tv-wind { width: 3vh; height: 3vh; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--c-text); display: inline-flex; align-items: center; justify-content: center; font: 800 1.5vh/1 var(--f-body); box-sizing: border-box; }
+.tv-seat-name { font: 700 2.5vh/1.15 var(--f-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tv-sub-for { display: block; font-size: .75em; font-weight: 600; color: var(--c-muted); overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 900px) { .tv-live.with-tables { grid-template-columns: 1fr; } }
 .board-waiting { font-size: 2.2vh; font-weight: 700; color: var(--c-muted); padding: 1vh .6vw 1.4vh; }

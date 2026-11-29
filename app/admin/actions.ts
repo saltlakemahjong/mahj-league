@@ -7,7 +7,8 @@ import {
   resetMemberPin, setRosterImportStatus, updateMember, type Role,
 } from "@/lib/db";
 import { hasGameHistory } from "@/lib/db-games";
-import { endAdminSession, getAdmin, signInAdmin, requireOpenAdmin } from "@/lib/session";
+import { cookies } from "next/headers";
+import { endAdminSession, getAdmin, getPlatformOwner, signInAdmin, requireOpenAdmin, VIEW_AS_COOKIE } from "@/lib/session";
 import { formatPhone, normalizeEmail, planImport, rowsFromCsv, type PlanItem } from "@/lib/roster-import";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -21,6 +22,7 @@ export async function adminSignIn(form: FormData) {
   const ok = await signInAdmin(str(form, "email"), String(form.get("password") ?? ""));
   if (!ok) redirect("/admin/login?error=1");
   if (!(await getAdmin())) {
+    if (await getPlatformOwner()) redirect("/platform");
     // Correct password, but this login isn't an Admin of any club.
     await endAdminSession();
     redirect("/admin/login?error=notadmin");
@@ -29,6 +31,7 @@ export async function adminSignIn(form: FormData) {
 }
 
 export async function adminSignOut() {
+  (await cookies()).delete(VIEW_AS_COOKIE); // signing out also ends any "View as club"
   await endAdminSession();
   redirect("/admin/login");
 }

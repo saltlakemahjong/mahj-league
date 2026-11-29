@@ -5,28 +5,57 @@ import { newToken, sha256 } from "./crypto";
 import { todayIn } from "./format";
 import { accessFor } from "./plan";
 import {
-  createDeviceSession, getAdminForAuthUser, getPlayerBySession, revokeDeviceSession, type Organization,
+  createDeviceSession, getAdminForAuthUser, getPlayerBySession, revokeDeviceSession, type Member, type Organization,
 } from "./db";
+import { getOrgById, isPlatformOwner } from "./db-platform";
 import { authClient } from "./supabase";
 
 const secure = process.env.NODE_ENV === "production";
 
 // ----- Admin (Supabase Auth, email + password) -----
-/** The signed-in Admin, their club, and the club's access today (lib/plan.ts). */
+/**
+ * The signed-in Admin, their club, and the club's access today (lib/plan.ts).
+ * A Platform Owner using "View as club" gets that club instead, with viewAs set (read-only).
+ */
 export async function getAdmin() {
   const supabase = await authClient();
   const { data } = await supabase.auth.getUser();
-  const admin = data.user ? await getAdminForAuthUser(data.user.id) : null;
-  return admin ? { ...admin, access: clubAccess(admin.org) } : null;
+  if (!data.user) return null;
+  const viewAsId = (await cookies()).get(VIEW_AS_COOKIE)?.value;
+  if (viewAsId && await isPlatformOwner(data.user.id)) {
+    const org = await getOrgById(viewAsId);
+    if (org) return { member: viewer(org.id, data.user.email ?? null), org, access: clubAccess(org), viewAs: true as const };
+  }
+  const admin = await getAdminForAuthUser(data.user.id);
+  return admin ? { ...admin, access: clubAccess(admin.org), viewAs: false as const } : null;
 }
 
-/** For server actions: a signed-in Admin of a club that isn't locked. */
+/** For server actions: a signed-in Admin of a club that isn't locked. View as club can't change anything. */
 export async function requireOpenAdmin() {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
+  if (admin.viewAs) redirect("/admin?readonly=1");
   if (admin.access.state === "locked") redirect("/admin"); // shows the locked notice
   return admin;
 }
+
+// ----- Platform Owner (above every club; never granted from a club's settings) -----
+export const VIEW_AS_COOKIE = "ml_view_as";
+
+/** The signed-in Platform Owner, or null. */
+export async function getPlatformOwner(): Promise<{ authUserId: string; email: string | null } | null> {
+  const supabase = await authClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user || !(await isPlatformOwner(data.user.id))) return null;
+  return { authUserId: data.user.id, email: data.user.email ?? null };
+}
+
+/** Stand-in "member" for a Platform Owner viewing a club. It owns nothing and can't act. */
+const viewer = (orgId: string, email: string | null): Member => ({
+  id: "platform-owner", organization_id: orgId, first_name: "Platform", last_name: "Owner", email, phone: null,
+  auth_user_id: null, pin_hash: null, pin_set_at: null, pin_failed_attempts: 0, pin_locked_until: null,
+  is_active: true, created_at: "", updated_at: "",
+});
 
 export const clubAccess = (org: Organization) => accessFor(org, todayIn(org.timezone));
 

@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/session";
+import { getAdmin, getPlatformOwner } from "@/lib/session";
 import { ThemeStyle } from "@/lib/theme";
 import { adminSignIn } from "../actions";
 
 export default async function AdminLogin({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (await getAdmin()) redirect("/admin/roster");
+  if (await getPlatformOwner()) redirect("/platform");
   const { error } = await searchParams;
   return (
     <main style={{ minHeight: "80vh", display: "grid", placeItems: "center", padding: 24 }}>

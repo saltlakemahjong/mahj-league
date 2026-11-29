@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  NMJL_DEFAULT as R, afterConfirmation, checkAnswers, correctGame, scoreGame, seatsFromTable, totalsByPlayer, withPoints,
+  NMJL_DEFAULT as R, afterConfirmation, checkAnswers, correctGame, gameCounter, scoreGame, seatedAt, seatsFromTable, totalsByPlayer, withPoints,
   type CorrectionContext, type Game, type GameAnswers,
 } from "./games.ts";
 import type { Layout } from "./seating.ts";
@@ -160,4 +160,26 @@ test("Admin void: game counts for nobody, audit keeps the old score", () => {
   assert.equal(totalsByPlayer([r.game]).size, 0);
   assert.equal(r.audit.action, "voided");
   assert.equal(r.audit.before.status, "confirmed");
+});
+
+// ---------- Game counter and who can enter ----------
+test("game counter: Game 1 of 4, then 3 of 4, then done", () => {
+  assert.deepEqual(gameCounter([], 1, R), { current: 1, total: 4 });
+  const g = (n: number, status: Game["status"] = "confirmed") => ({ table: 1, game_number: n, status });
+  assert.deepEqual(gameCounter([g(1), g(2, "voided"), { ...g(1), table: 2 }], 1, R), { current: 3, total: 4 });
+  assert.deepEqual(gameCounter([g(1), g(2), g(3), g(4)], 1, R), { current: null, total: 4 });
+});
+
+test("any seated player can enter a game, nobody from another table", () => {
+  const layout: Layout = [{ table: 1, size: 4, seats: { E: "a", S: "b", W: "c", N: "d" } }, { table: 2, size: 3, seats: { E: "e", S: "f", W: "g" } }];
+  assert.equal(seatedAt(layout, 1, "a"), true);
+  assert.equal(seatedAt(layout, 1, "c"), true);
+  assert.equal(seatedAt(layout, 1, "e"), false);
+  assert.equal(seatedAt(layout, 3, "a"), false);
+});
+
+test("a backup scorer's game is confirmed by the other tablemates, including East", () => {
+  const g = { status: "submitted" as const, seats: (["E", "S", "W", "N"] as const).map((w, i) => ({ wind: w, credited: "abcd"[i], played_by: "abcd"[i], points: 0 })) };
+  assert.equal(afterConfirmation(g, "b", [{ member: "c", action: "confirm" }, { member: "d", action: "confirm" }]), "submitted");
+  assert.equal(afterConfirmation(g, "b", [{ member: "a", action: "confirm" }, { member: "c", action: "confirm" }, { member: "d", action: "confirm" }]), "confirmed");
 });

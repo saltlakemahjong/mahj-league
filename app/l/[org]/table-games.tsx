@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Points } from "@/app/components/score-entry";
 import type { Round, Season } from "@/lib/db-league";
 import { listGames, rulesFor, type GameRow } from "@/lib/db-games";
-import { nextGameNumber } from "@/lib/games";
+import { gameCounter, seatedAt } from "@/lib/games";
 import { L } from "@/lib/labels";
 import { confirmGameAction, sendToAdminAction } from "./score-actions";
 
@@ -22,14 +22,28 @@ export async function TableGames({ orgSlug, orgId, memberId, round, table, seaso
   }
   const tb = round.layout.find((t) => t.table === table);
   const iAmEast = tb?.seats.E === memberId;
-  const next = nextGameNumber(games, table, rulesFor(season));
+  // Any seated player can enter a game if East can't (East keeps the big button).
+  const iAmSeated = seatedAt(round.layout, table, memberId);
+  const { current: next, total } = gameCounter(games, table, rulesFor(season));
   const name = (id: string) => names.get(id) ?? "?";
   const hidden = (g: GameRow) => <><input type="hidden" name="org" value={orgSlug} /><input type="hidden" name="game" value={g.id} /></>;
 
   return (
     <div className="stack" style={{ gap: 10, borderTop: "1px solid var(--c-line)", paddingTop: 14 }}>
+      <span className={`pill ${next ? "" : "grey"}`} style={{ alignSelf: "flex-start", fontSize: 15 }}>
+        {next ? G.counter(next, total) : G.allPlayed(total)}
+      </span>
       {iAmEast && next && !locked && (
         <Link className="btn big" href={`/l/${orgSlug}/score/${round.id}/${table}`}>{L.score.enter(next)}</Link>
+      )}
+      {!iAmEast && iAmSeated && next && !locked && (
+        <details>
+          <summary className="btn link" style={{ listStyle: "none", padding: 0 }}>{L.score.backup}</summary>
+          <div className="stack" style={{ gap: 6, marginTop: 8 }}>
+            <span className="sub">{L.score.backupHelp}</span>
+            <Link className="btn secondary" href={`/l/${orgSlug}/score/${round.id}/${table}`}>{L.score.enter(next)}</Link>
+          </div>
+        </details>
       )}
       <div className="org-sub" style={{ color: "var(--c-muted)" }}>{G.title}</div>
       {games.length === 0 && <p className="muted" style={{ margin: 0 }}>{G.none}</p>}

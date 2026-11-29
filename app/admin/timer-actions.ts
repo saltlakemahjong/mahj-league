@@ -9,6 +9,7 @@ import {
 import { L } from "@/lib/labels";
 import { requireOpenAdmin } from "@/lib/session";
 import { applyTimer, type TimerAction } from "@/lib/timer";
+import { fullName, loadTonight, roundWarnings } from "@/lib/tonight";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const ACTIONS: TimerAction[] = ["start", "pause", "resume", "add", "call", "undo_call"];
@@ -22,6 +23,13 @@ export async function timerAction(form: FormData) {
   const back = `/admin/sessions/${session.id}/live?round=${round?.number ?? 1}`;
   const action = str(form, "action") as TimerAction;
   if (!round || !ACTIONS.includes(action)) redirect(back);
+
+  // Start is blocked while anyone seated hasn't checked in (handoff stress test 2).
+  if (action === "start") {
+    const t = await loadTonight(org.id, session.id);
+    const absent = t ? roundWarnings(t, round).absent : [];
+    if (absent.length) redirect(`${back}&error=${encodeURIComponent(`${L.timer.absentBlock} ${absent.map((id) => fullName(t!.byId.get(id))).join(", ")}. ${L.timer.absentFix}`)}`);
+  }
 
   const r = applyTimer(round.timer, action, Date.now());
   if (!r.ok) redirect(`${back}&error=${encodeURIComponent(r.error)}`);

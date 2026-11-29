@@ -99,6 +99,15 @@ export function nextGameNumber(games: Pick<Game, "table" | "game_number" | "stat
   return null;
 }
 
+/** "Game 2 of 4" at a table: the game being played now (null once every game is entered). */
+export function gameCounter(games: Pick<Game, "table" | "game_number" | "status">[], table: number, r: ScoringRules) {
+  return { current: nextGameNumber(games, table, r), total: r.max_games };
+}
+
+/** True if this person sits at this table. Any of them can enter a game if East can't. */
+export const seatedAt = (layout: Layout, table: number, memberId: string) =>
+  !!layout.find((t) => t.table === table && WINDS.some((w) => t.seats[w] === memberId));
+
 // ---------- Confirmations ----------
 export type Confirmation = { member: string; action: "confirm" | "flag"; note?: string };
 

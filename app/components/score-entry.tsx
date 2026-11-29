@@ -11,9 +11,11 @@ export type EntrySeat = { wind: Wind; name: string; isMe?: boolean };
 const VALUES = [25, 30, 35, 40, 45, 50, 55];
 const S = L.score;
 
-export function ScoreEntry({ seats, rules, table, gameNumber, initial, hidden, action, resubmit }: {
+export function ScoreEntry({ seats, rules, table, gameNumber, initial, hidden, action, resubmit, confirmNote }: {
   seats: EntrySeat[]; rules: ScoringRules; table: number; gameNumber: number; initial?: GameAnswers;
   hidden: Record<string, string>; action?: (fd: FormData) => void | Promise<void>; resubmit?: boolean;
+  /** Replaces "X will confirm on their phones" (the Admin's entry needs no confirm). */
+  confirmNote?: string;
 }) {
   const mj = initial?.outcome === "mahjong" ? initial : null;
   const [winner, setWinner] = useState<Wind | "wall" | null>(initial ? (mj ? mj.winner : "wall") : null);
@@ -79,7 +81,7 @@ export function ScoreEntry({ seats, rules, table, gameNumber, initial, hidden, a
             </div>
           ))}
         </div>
-        <p className="muted" style={{ margin: 0 }}>{S.willConfirm(others.join(", "))}</p>
+        <p className="muted" style={{ margin: 0 }}>{confirmNote ?? S.willConfirm(others.join(", "))}</p>
         <button className="btn big">{resubmit ? S.resubmit : S.submit(gameNumber)}</button>
         <button type="button" className="btn secondary big" onClick={() => setStep("ask")}>{S.goBack}</button>
       </form>

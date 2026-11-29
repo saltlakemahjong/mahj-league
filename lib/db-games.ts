@@ -89,14 +89,30 @@ const seatRows = (orgId: string, gameId: string, seats: GameSeat[]) => seats.map
 export async function insertGame(orgId: string, g: {
   round_id: string; table: number; game_number: number; answers: GameAnswers; seats: GameSeat[];
   by: string; autoMinutes: number;
+  /** The Admin entered it for the table (East couldn't): saved as confirmed, with the reason. */
+  admin?: { reason: string };
 }): Promise<string> {
   const row = must(await db().from("games").insert({
     organization_id: orgId, round_id: g.round_id, table_number: g.table, game_number: g.game_number,
-    answers: g.answers, submitted_by: g.by, auto_confirm_at: new Date(Date.now() + g.autoMinutes * 60_000).toISOString(),
+    answers: g.answers, submitted_by: g.by,
+    ...(g.admin
+      ? { status: "confirmed", confirmed_at: now(), auto_confirm_at: null }
+      : { auto_confirm_at: new Date(Date.now() + g.autoMinutes * 60_000).toISOString() }),
   }).select("id").single()) as { id: string };
   must(await db().from("game_seats").insert(seatRows(orgId, row.id, g.seats)));
-  await addAudit(orgId, { actor: g.by, role: "player", gameId: row.id, action: "submitted" });
+  await addAudit(orgId, g.admin
+    ? { actor: g.by, role: "admin", gameId: row.id, action: "admin_entered", reason: g.admin.reason }
+    : { actor: g.by, role: "player", gameId: row.id, action: "submitted" });
   return row.id;
+}
+
+/** The Admin confirms a game tablemates haven't confirmed yet. Only a game still waiting on them. */
+export async function adminConfirmGame(orgId: string, adminId: string, g: GameRow, reason: string): Promise<boolean> {
+  const done = must(await db().from("games").update({ status: "confirmed", confirmed_at: now(), auto_confirm_at: null, updated_at: now() })
+    .eq("organization_id", orgId).eq("id", g.id).eq("status", "submitted").select("id")) as { id: string }[];
+  if (!done.length) return false;
+  await addAudit(orgId, { actor: adminId, role: "admin", gameId: g.id, action: "admin_confirmed", reason });
+  return true;
 }
 
 /** East fixes a flagged game: new answers, flags cleared, the table confirms again. */

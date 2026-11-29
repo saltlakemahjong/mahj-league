@@ -7,7 +7,7 @@ import { getRound } from "@/lib/db-league";
 import {
   autoConfirmMinutes, getGame, insertGame, listGames, recordConfirmation, resubmitGame, rulesFor, sendToAdmin,
 } from "@/lib/db-games";
-import { checkAnswers, nextGameNumber, seatsFromTable, withPoints, type GameAnswers } from "@/lib/games";
+import { checkAnswers, nextGameNumber, seatedAt, seatsFromTable, withPoints, type GameAnswers } from "@/lib/games";
 import { L } from "@/lib/labels";
 import { getPlayer } from "@/lib/session";
 import { entryLocked } from "@/lib/timer";
@@ -35,7 +35,7 @@ function parseAnswers(raw: string): GameAnswers | null {
   } catch { return null; }
 }
 
-/** East submits a new game, or a fixed version of a flagged one. Points are recomputed here. */
+/** East (or any seated player, if East can't) submits a new game; East submits a fixed flagged one. Points are recomputed here. */
 export async function submitGameAction(form: FormData) {
   const { org, player, home } = await me(form);
   const ctx = await getRound(org.id, str(form, "round"));
@@ -43,12 +43,13 @@ export async function submitGameAction(form: FormData) {
   const table = Number(str(form, "table"));
   const back = `${home}/score/${ctx.round.id}/${table}`;
   const tb = ctx.round.layout.find((t) => t.table === table);
-  if (tb?.seats.E !== player.id) redirect(`${back}?error=${encodeURIComponent(L.score.notEast)}`);
+  if (!seatedAt(ctx.round.layout, table, player.id)) redirect(`${back}?error=${encodeURIComponent(L.score.notSeated)}`);
   const answers = parseAnswers(str(form, "answers"));
   const rules = rulesFor(ctx.session.season);
   const fixing = str(form, "game") ? await getGame(org.id, str(form, "game")) : null;
 
   if (fixing) {
+    if (tb?.seats.E !== player.id) redirect(`${back}?error=${encodeURIComponent(L.score.notEast)}`);
     if (fixing.round_id !== ctx.round.id || fixing.table !== table || fixing.status !== "review") redirect(home);
     const seats = fixing.seats.map(({ points: _p, ...s }) => s);
     const ok = answers && checkAnswers(answers, seats.map((s) => s.wind));

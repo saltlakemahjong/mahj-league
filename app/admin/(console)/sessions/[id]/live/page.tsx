@@ -7,6 +7,7 @@ import { L } from "@/lib/labels";
 import { boardRows, loadLive } from "@/lib/live";
 import { getAdmin } from "@/lib/session";
 import { clockAt } from "@/lib/timer";
+import { fullName, loadTonight, roundWarnings } from "@/lib/tonight";
 import { timerAction } from "../../../../timer-actions";
 
 const T = L.timer;
@@ -23,6 +24,9 @@ export default async function LivePage({ params, searchParams }: {
   const round = rounds.find((r) => r.number === Number(sp.round)) ?? live.current;
   const phase = round ? clockAt(round.timer, live.minutes, live.serverNow).phase : null;
   const isLast = round ? round.number >= session.season.rounds_per_session : false;
+  // Before the start: anyone seated who hasn't checked in blocks the Start button.
+  const t = round && phase === "not_started" ? await loadTonight(org.id, session.id) : null;
+  const absent = t && round ? roundWarnings(t, round).absent.map((id) => fullName(t.byId.get(id))) : [];
   const btn = (action: string, label: string, cls = "") => (
     <button className={`btn ${cls}`} name="action" value={action}>{label}</button>
   );
@@ -40,7 +44,7 @@ export default async function LivePage({ params, searchParams }: {
         <Link className="btn" href={`/admin/tv/${session.id}`} target="_blank">{L.live.tv} ↗</Link>
       </div>
 
-      {sp.error && <div className="error" role="alert">{sp.error}</div>}
+      {sp.error && !absent.length && <div className="error" role="alert">{sp.error}</div>}
       {sp.done && <div className="notice" role="status">{sp.done}</div>}
 
       {rounds.length > 1 && (
@@ -51,6 +55,17 @@ export default async function LivePage({ params, searchParams }: {
         </nav>
       )}
 
+      {absent.length > 0 && (
+        <div className="error" role="alert">
+          <div>{T.absentBlock} {absent.join(", ")}</div>
+          <div style={{ fontWeight: 600 }}>{T.absentFix}</div>
+          <div className="row" style={{ gap: 8, marginTop: 8 }}>
+            <Link className="btn small" href={`/admin/sessions/${session.id}/check-in`}>{L.checkin.title}</Link>
+            <Link className="btn small secondary" href={`/admin/sessions/${session.id}/seating?round=${round!.number}`}>{L.seating.title}</Link>
+          </div>
+        </div>
+      )}
+
       {!round ? <div className="notice">{T.noRound}</div> : (
         <form action={timerAction} className="card row" style={{ alignItems: "center", gap: 24 }}>
           <input type="hidden" name="session" value={session.id} />
@@ -59,7 +74,7 @@ export default async function LivePage({ params, searchParams }: {
             label={`${L.seating.round(round.number)} · ${T.minutes(live.minutes)}`} />
           <div className="stack" style={{ flex: 1, minWidth: 260, gap: 12 }}>
             <div className="row" style={{ alignItems: "center" }}>
-              {phase === "not_started" && btn("start", T.start)}
+              {phase === "not_started" && <button className="btn" name="action" value="start" disabled={absent.length > 0}>{T.start}</button>}
               {(phase === "running" || phase === "time_up") && btn("pause", T.pause, "secondary")}
               {phase === "paused" && btn("resume", T.resume)}
               {phase !== "called" && btn("add", T.add, "secondary")}

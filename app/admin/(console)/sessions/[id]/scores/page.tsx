@@ -7,14 +7,14 @@ import { L } from "@/lib/labels";
 import { WINDS } from "@/lib/seating";
 import { getAdmin } from "@/lib/session";
 import { fullName, loadTonight } from "@/lib/tonight";
-import { correctGameAction } from "../../../../score-actions";
+import { adminConfirmAction, correctGameAction } from "../../../../score-actions";
 import { CorrectionEditor } from "./correction-editor";
 
 const C = L.corrections;
 const time = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default async function ScoresPage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ game?: string; error?: string; saved?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ game?: string; error?: string; saved?: string; confirmed?: string; entered?: string }>;
 }) {
   const { org } = (await getAdmin())!;
   const t = await loadTonight(org.id, (await params).id);
@@ -41,21 +41,29 @@ export default async function ScoresPage({ params, searchParams }: {
   const groups: [string, GameRow[]][] = [
     [C.needsAdmin, games.filter((g) => g.status === "disputed")],
     [C.flagged, games.filter((g) => g.status === "review")],
+    [C.waiting, games.filter((g) => g.status === "submitted")],
     [C.all, [...games].sort((a, b) => b.round_number - a.round_number || a.table - b.table || a.game_number - b.game_number)],
   ];
 
   return (
     <>
       <AutoRefresh seconds={20} />
-      <div>
-        <Link href={`/admin/sessions/${t.session.id}/seating`} className="sub">← {L.seating.title}</Link>
-        <h1>{C.title} · {t.session.league.name} · {L.league.sessionName(t.session.number)}</h1>
-        <p className="muted" style={{ margin: "4px 0 0" }}>{C.help}</p>
+      <div className="row" style={{ alignItems: "center" }}>
+        <div style={{ flex: 1 }}>
+          <Link href={`/admin/sessions/${t.session.id}/seating`} className="sub">← {L.seating.title}</Link>
+          <h1>{C.title} · {t.session.league.name} · {L.league.sessionName(t.session.number)}</h1>
+          <p className="muted" style={{ margin: "4px 0 0" }}>{C.help}</p>
+        </div>
+        {t.rounds.some((r) => r.status === "published") && (
+          <Link className="btn" href={`/admin/sessions/${t.session.id}/scores/enter`}>{C.enterButton}</Link>
+        )}
       </div>
       {t.session.status === "closed" && <div className="notice">{C.closed}</div>}
       {setupNeeded && <div className="error">Scores aren&apos;t set up in the database yet. Run supabase/migrations/0003_scores_confirmations_audit.sql in Supabase.</div>}
       {sp.error && <div className="error" role="alert">{sp.error}</div>}
       {sp.saved && <div className="notice" role="status">{C.saved}</div>}
+      {sp.confirmed && <div className="notice" role="status">{C.confirmed}</div>}
+      {sp.entered && pick && <div className="notice" role="status">{C.enterSaved(pick.round_number, pick.table, pick.game_number)}</div>}
 
       <div className="split left">
         <div className="stack" style={{ gap: 14 }}>
@@ -83,10 +91,24 @@ export default async function ScoresPage({ params, searchParams }: {
           <div className="stack">
             <div className="card stack">
               <div>
-                <div className="sub">{L.league.sessionName(t.session.number)} · entered by {name(pick.submitted_by)} (East) · {time(pick.submitted_at)}</div>
+                <div className="sub">{L.league.sessionName(t.session.number)} · entered by {name(pick.submitted_by)} ({pick.seats.find((s) => s.played_by === pick.submitted_by)?.wind ?? "Admin"}) · {time(pick.submitted_at)}</div>
                 <h2>{label(pick)} <span className={`pill ${pick.status === "confirmed" ? "" : "warn"}`} style={{ verticalAlign: "middle" }}>{L.games.status[pick.status]}</span></h2>
               </div>
               {pick.flag_note && <div className="notice"><b>{L.games.flaggedBy(name(pick.flagged_by))}:</b> “{pick.flag_note}”</div>}
+              {pick.status === "submitted" && (
+                <form action={adminConfirmAction} className="card stack" style={{ gap: 8, borderColor: "var(--c-primary)", borderWidth: 2 }}>
+                  <input type="hidden" name="game" value={pick.id} />
+                  <h3 style={{ margin: 0 }}>{C.confirmTitle}</h3>
+                  <span className="sub">
+                    {C.confirmHelp} Still waiting on: {pick.seats.filter((s) => s.played_by !== pick.submitted_by && !pick.confirmations.some((c) => c.member === s.played_by)).map((s) => `${name(s.played_by)} (${s.wind})`).join(", ")}
+                  </span>
+                  <div className="reason-chips">
+                    {C.confirmReasons.map((r) => <label key={r}><input type="radio" name="reason_kind" value={r} /> {r}</label>)}
+                  </div>
+                  <label>{C.note}<input name="note" maxLength={500} /></label>
+                  <div><button className="btn">{C.confirmButton}</button></div>
+                </form>
+              )}
               <CorrectionEditor
                 key={pick.id + (sp.saved ?? "")}
                 gameId={pick.id} currentTable={pick.table} answers={pick.answers} status={pick.status}

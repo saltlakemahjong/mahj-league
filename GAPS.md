@@ -3,29 +3,29 @@
 Audited 2026-11-28 on localhost (SLMC club, Monday Mahj Night · Night 1).
 Sources: the 14 design boards in `mahj-league-app-designs/`, `PROTOTYPE-HANDOFF.md`, `Mahjong Tournament App Product Spec v1.pdf`, and `CLAUDE.md`.
 
-**Groups:** **MUST** = used by an Admin, player or the TV on a league night · **SHOULD** = before selling (club/owner features, polish) · **LATER** = nice to have
+**Groups:** **MUST** = used by an Admin, player or the TV on a league night · **SHOULD** = before selling (club/owner features, polish) · **LATER** = nice to have · **KATIE** = Katie does it in Club settings → Branding (no code)
 **Status:** Missing = not in the app · Partly = some of it is there
 
-Nothing has been fixed yet.
+Fixed so far: TV table assignments, and (2026-11-28) the 4 items marked "Built 2026-11-28" below.
 
 ---
 
 ## Phone · 1 Check-in (Main)
-- [ ] **MUST** · Partly · SLMC look is off: phones, Admin and TV show the product default (Inter font, teal, plain header). Design has the striped header with scallop, Fraunces/Montserrat, sage/slate. *Fix in Club settings → Branding (no code).*
-- [ ] **MUST** · Missing · SLMC logo not uploaded (initials "SLM" shown). *Club settings → Branding.*
+- [ ] **KATIE** · Branding, no code · SLMC look is off: phones, Admin and TV show the product default (Inter font, teal, plain header). Design has the striped header with scallop, Fraunces/Montserrat, sage/slate. *Fix in Club settings → Branding (no code).*
+- [ ] **KATIE** · Branding, no code · SLMC logo not uploaded (initials "SLM" shown). *Club settings → Branding.*
 - [ ] **SHOULD** · Missing · Night band under the header ("Night 2 · Tue, Dec 1").
 - [ ] **LATER** · Missing · Doors / play-starts time for a night (no field for it).
 - [ ] **LATER** · Missing · "Players checked in 27 of 36" counter on the phone.
 
 ## Phone · 2 My Table
-- [ ] **MUST** · Missing · "Game 2 of 4" counter for the table.
+- [x] **MUST** · Built 2026-11-28 · "Game 2 of 4" counter for the table ("All 4 games played" when done).
 - [ ] **SHOULD** · Missing · Bottom tab bar (My Table · Score · Standings · Sub). Today everything is one long page.
 - [ ] **SHOULD** · Partly · Round timer pinned at the top of every phone screen (now only inside the table card).
 - [ ] **LATER** · Missing · Table picture with names around the 4 seats (now a text line).
 
 ## Phone · 3a Enter Score
 - [x] Built · guided taps, hand values 25–55 + Other, self-pick, jokerless (+ Singles & Pairs), thrower, exposures, live preview.
-- [ ] **MUST** · Missing · If East's phone dies, another seated player (or the Admin) can't enter the game. Only East can.
+- [x] **MUST** · Built 2026-11-28 · If East's phone dies, any seated player taps "East can't enter it?" and enters the game (East confirms it). The Admin can too: Score corrections → Enter a game for a table (reason required, saved as confirmed). Fixing a flagged game stays with East.
 - [ ] **LATER** · Missing · Pick the hand from the card by year (spec Phase 3).
 
 ## Phone · 3b Confirm Score
@@ -47,24 +47,24 @@ Nothing has been fixed yet.
 ---
 
 ## Admin · Top bar (on every design board)
-- [ ] **MUST** · Missing · Night status bar: "Night 2 of 5 · Round 1 of 2 live", dispute count, sub-request count, Open TV display, and links to the night's screens (Check-in, Tables, Round control, Corrections) from anywhere.
+- [ ] **SHOULD** · Missing · Night status bar: "Night 2 of 5 · Round 1 of 2 live", dispute count, sub-request count, Open TV display, and links to the night's screens (Check-in, Tables, Round control, Corrections) from anywhere.
 
 ## Admin · A Round control (AdminRound)
 - [x] Built · timer, Pause, +5 min, Call time (voids games in play), Undo, closes night and opens the next.
 - [ ] **MUST** · Missing · Table status grid: games done per table (2 of 4), in play, waiting on confirm, disputed, Done.
-- [ ] **MUST** · Missing · "Needs you" list: disputes, games waiting on a confirm, new sub requests.
-- [ ] **MUST** · Missing · Admin can't confirm a game a player hasn't confirmed (only waits for auto-confirm).
-- [ ] **MUST** · Missing · Start timer doesn't warn or block when a seated player is absent (handoff stress test 2: "Start Round warns and blocks"). The warning shows on Seating only.
+- [ ] **MUST** · Missing · "Needs you" list: disputes, games waiting on a confirm, new sub requests. Each disputed game links straight to that game in Score corrections, with the flag note (who flagged, what they said) shown first.
+- [x] **MUST** · Built 2026-11-28 · Admin confirms a game tablemates haven't: Score corrections → "Waiting for tablemates" → Confirm this game (reason required, audit log).
+- [x] **MUST** · Built 2026-11-28 · Start timer warns and blocks when a seated player isn't checked in (names shown, links to Check-in and Seating).
 
 ## Admin · A Score corrections (AdminCorrections)
 - [x] Built · edit any game with a required reason, move to another table, change who played a seat, void, audit log.
-- [ ] **MUST** · Partly · No "Flagged" filter; disputed games aren't pulled to the top with the flag note shown first.
+- [ ] **SHOULD** · Partly · No "Flagged" filter; disputed games aren't pulled to the top with the flag note shown first.
 - [ ] **LATER** · Missing · Quick reason buttons (Self-pick missed, Wrong winner…) on top of the free-text reason.
 
 ## Admin · A Table assignments (AdminTables)
 - [x] Built · Rotation / Ranked / Random, Regenerate, post to phones, swap seats, sub into a seat, remove (not below 3), late arrival, absent warning.
-- [ ] **MUST** · Partly · Warn when **standings** change after tables are built (only attendance changes warn today).
-- [ ] **MUST** · Missing · Marking a seated player Out doesn't prompt for a sub (has to be done separately on Seating).
+- [ ] **SHOULD** · Partly · Warn when **standings** change after tables are built (only attendance changes warn today).
+- [ ] **SHOULD** · Missing · Marking a seated player Out doesn't prompt for a sub (has to be done separately on Seating).
 - [ ] **SHOULD** · Partly · Swap by drag or tap-two-players (today two dropdowns).
 - [ ] **LATER** · Missing · Rank number and "MOVED" tag on each seat; browse any past night/round's tables.
 
@@ -97,7 +97,7 @@ Nothing has been fixed yet.
 - [x] Built · round timer, tonight top 10 ↔ season top 10, movement arrows, T-ranks, check-in QR before tables are posted.
 - [x] **MUST** · Built 2026-11-28 · Table assignments on the TV ("Find your name": Table 1 E/S/W/N…).
 - [ ] **SHOULD** · Partly · Rotate check-in QR / tables / standings during the night (QR disappears once tables post).
-- [ ] **SHOULD** · Missing · TV link that works without an Admin login (private link), so any screen can show it.
+- [ ] **MUST** · Missing · TV link that works without an Admin login (private link), so any screen can show it.
 
 ---
 
@@ -136,8 +136,8 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 | Uneven counts: subs first, then 3-player tables; 5 can't be seated | Built (37-player test passes) |
 | Tap to swap seats | Partly (dropdowns) |
 | Sub into any seat, remove (not below 3), late arrival | Built |
-| Warning: seated players absent | Built (Seating page only) |
-| Warning: standings changed after tables built | Missing (MUST, listed above) |
+| Warning: seated players absent | Built (Seating, and Start timer blocks) |
+| Warning: standings changed after tables built | Missing (SHOULD, listed above) |
 | Session and season standings, live | Partly (Admin + TV yes; no player screen) |
 | Tie-breakers and "T-2" | Built |
 | TV arrows, tonight ↔ season top 10 | Built |
@@ -150,7 +150,7 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 | Sub pool with per-night availability | Built |
 | Player requests sub (rest of night or future night), names one | Built |
 | Admin approves, declines, assigns someone else | Built |
-| Marking a seated player out prompts for a sub | Missing (MUST, listed above) |
+| Marking a seated player out prompts for a sub | Missing (SHOULD, listed above) |
 | Sub scores credit the player; game records who played | Built |
 | Drafted message with Copy button | Built (one message, usable for text or email) |
 | CSV export | Built |
@@ -160,7 +160,7 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 | Test | Status |
 |---|---|
 | 1. 37 players seated once, rotation and ranked | Built (automated test) |
-| 2. No-shows after tables posted: Start warns and blocks | Missing (MUST, listed above) |
+| 2. No-shows after tables posted: Start warns and blocks | Built 2026-11-28 |
 | 3. Player leaves mid-round, sub finishes, credit correct | Built |
 | 4. Ties resolved by throw-ins, full ties share rank | Built (automated test) |
 | 5. Past score corrected after next tables built → Regenerate prompt | Missing (same as standings warning) |
@@ -172,11 +172,12 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 
 ## Totals
 
-| Group | Gaps |
-|---|---|
-| MUST for Night 1 | 14 |
-| SHOULD before selling | 11 |
-| LATER | 17 |
-| **Total** | **42** |
+| Group | Open | Done |
+|---|---|---|
+| MUST for Night 1 | 4 | 5 |
+| KATIE (Branding, no code) | 2 | 0 |
+| SHOULD before selling | 14 | 0 |
+| LATER | 17 | 0 |
+| **Total** | **37** | **5** |
 
 Open questions in CLAUDE.md (jokerless +10/+20, penalties, auto-confirm length, dead hand, sub history, best N of M) are Katie's calls, not gaps.

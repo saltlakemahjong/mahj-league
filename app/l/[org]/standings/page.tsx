@@ -44,7 +44,7 @@ export default async function PlayerStandings({ params, searchParams }: {
   const sp = await searchParams;
   const season = sp.view === "season";
   const isSub = !!(await getMember(org.id, me.id))?.roles.includes("sub");
-  const back = <Link href={`/l/${org.slug}`} className="sub">{S.back}</Link>;
+  const back = null; // the bottom bar replaces the back link
 
   const pick = await pickSession(org.id, me.id, isSub, sp.s);
   const live = pick ? await loadLive(org.id, pick.id) : null;

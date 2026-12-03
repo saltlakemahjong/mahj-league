@@ -26,7 +26,7 @@ export default async function ScorePage({ params, searchParams }: {
   const tb = ctx?.round.layout.find((t) => t.table === table);
   if (!ctx || !tb || ctx.round.status !== "published" || ctx.session.status === "closed") redirect(home);
   const sp = await searchParams;
-  const back = <Link href={home} className="sub">← {L.playerCheckin.tonight}</Link>;
+  const back = <Link href={`${home}/score`} className="sub">← {L.player.tabs.score}</Link>;
   if (!seatedAt(ctx.round.layout, table, player.id)) return <main>{back}<div className="notice">{L.score.notSeated}</div></main>;
 
   const rules = rulesFor(ctx.session.season);

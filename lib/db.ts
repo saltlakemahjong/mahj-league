@@ -158,6 +158,13 @@ export async function setMemberPin(orgId: string, id: string, pinHash: string): 
   return rows.length === 1;
 }
 
+/** The player changes their own PIN (the old one was already checked). */
+export async function changeMemberPin(orgId: string, id: string, pinHash: string) {
+  must(await db().from("members")
+    .update({ pin_hash: pinHash, pin_set_at: now(), pin_failed_attempts: 0, pin_locked_until: null, updated_at: now() })
+    .eq("organization_id", orgId).eq("id", id));
+}
+
 export async function recordPinAttempt(orgId: string, m: Member, ok: boolean) {
   let patch: Partial<Member> = { pin_failed_attempts: 0, pin_locked_until: null };
   if (!ok) {

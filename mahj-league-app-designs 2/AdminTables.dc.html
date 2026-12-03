@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>League Admin · Table assignments</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F5EE}
+a{color:#5E6C8F}a:hover{color:#1C2333}
+.stripes{background:repeating-linear-gradient(90deg,#E3E6D8 0 18px,#FBFAF5 18px 36px)}
+.scallop{height:14px;background:radial-gradient(circle at 12px 14px,#5E6C8F 11px,transparent 12px) 0 0/24px 14px repeat-x}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; background: #F7F5EE; font-family: Montserrat, system-ui, sans-serif; color: #1C2333">
+<header class="stripes" style="padding: 14px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<div role="img" aria-label="Club logo placeholder" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 2px dashed #4E6148; background: #FBFAF5; display: flex; align-items: center; justify-content: center; text-align: center; font: 800 9px/1.1 Montserrat, system-ui, sans-serif; letter-spacing: 0.06em; color: #4E6148">YOUR<br>LOGO</div>
+<div style="display: flex; flex-direction: column">
+<span style="font: 700 22px/1.1 Fraunces, Georgia, serif">Mahj League</span>
+<span style="font: 700 13px/1.3 Montserrat, system-ui, sans-serif; color: #4E6148">League Admin</span>
+</div>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 2px; font: 700 11px/1 Montserrat, system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: #535B6B">Event
+<select style="min-height: 44px; border-radius: 10px; border: 1.5px solid #C9CDBE; background: #FBFAF5; padding: 0 12px; font: 700 15px/1 Montserrat, system-ui, sans-serif; color: #1C2333; text-transform: none; letter-spacing: 0"><option>Winter Season · Session 2</option></select>
+</label>
+<a href="Display.dc.html" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #1C2333; color: #FFFFFF; text-decoration: none; font: 700 14px/1 Montserrat, system-ui, sans-serif"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M8 20h8M12 16v4"></path></svg>Open TV display</a>
+</div>
+</header>
+<div class="scallop" style="background-color: #FBFAF5"></div>
+<div style="background: #5E6C8F; color: #FFFFFF; padding: 6px 28px 12px; display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; font: 600 15px/1.3 Montserrat, system-ui, sans-serif">
+<span style="font: 700 22px/1.2 Fraunces, Georgia, serif">Winter Season</span>
+<span style="color: #E8ECF5">Session 2 of 5 · Tue, Dec 1, 6:30 PM</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 800"><span style="width: 10px; height: 10px; border-radius: 50%; background: #CFE0C8"></span>Round 1 of 2 live</span>
+<span style="margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px">
+<a href="AdminCorrections.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; color: #8A2E2E; text-decoration: none; font: 800 14px/1 Montserrat, system-ui, sans-serif"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19L12 3z"></path><path d="M12 10v4M12 17v.5"></path></svg>1 dispute</a>
+<a href="AdminSubs.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; color: #1C2333; text-decoration: none; font: 800 14px/1 Montserrat, system-ui, sans-serif"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"></path><path d="M17 8h5M19.5 5.5v5"></path></svg>3 sub requests</a>
+</span>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
+<nav aria-label="League Admin" style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; padding: 20px 14px; border-right: 1px solid #D6D9CC; background: #EFEFE6; display: flex; flex-direction: column; gap: 4px">
+<a href="AdminSetup.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; text-decoration: none; font: 700 15px/1.2 Montserrat, system-ui, sans-serif; color: #535B6B;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Season setup</a>
+<a href="AdminRoster.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; text-decoration: none; font: 700 15px/1.2 Montserrat, system-ui, sans-serif; color: #535B6B;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3 2.8 3 5.5"></path></svg>Roster</a>
+<a href="AdminRound.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; text-decoration: none; font: 700 15px/1.2 Montserrat, system-ui, sans-serif; color: #535B6B;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2.5M9 2h6"></path></svg>Round control</a>
+<a href="AdminTables.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; text-decoration: none; font: 700 15px/1.2 Montserrat, system-ui, sans-serif; background: #FFFFFF; color: #1C2333; box-shadow: inset 4px 0 0 {{primary}};"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M4 12h16M12 4v16"></path></svg>Table assignments</a>
+<a href="AdminSubs.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; text-decoration: none; font: 700 15px/1.2 Montserrat, system-ui, sans-serif; color: #535B6B;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"></path><path d="M17 8h5M19.5 5.5v5"></path></svg>Sub requests<span style="margin-left: auto; min-width: 24px; height: 24px; border-radius: 12px; background: #8A2E2E; color: #FFFFFF; font: 800 12px/24px Montserrat, system-ui, sans-serif; text-align: center">3</span></a>
+<a href="AdminCorrections.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; text-decoration: none; font: 700 15px/1.2 Montserrat, system-ui, sans-serif; color: #535B6B;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M13 7l4 4"></path></svg>Score corrections<span style="margin-left: auto; min-width: 24px; height: 24px; border-radius: 12px; background: #8A2E2E; color: #FFFFFF; font: 800 12px/24px Montserrat, system-ui, sans-serif; text-align: center">1</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div><h1 style="margin: 0; font: 700 34px/1.1 Fraunces, Georgia, serif">Table assignments</h1><div style="font: 500 16px/1.4 Montserrat, system-ui, sans-serif; color: #535B6B; margin-top: 6px">Choose a session and round. Drag a player onto another to swap, or tap two players.</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><button style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 12px; box-sizing: border-box; text-decoration: none; font: 800 15px/1 Montserrat, system-ui, sans-serif; cursor: pointer; background: #FFFFFF; color: #1C2333; border: 2px solid #1C2333;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 5v6h-6"></path></svg>Regenerate</button><button style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 12px; box-sizing: border-box; font: 800 15px/1 Montserrat, system-ui, sans-serif; cursor: pointer; background: {{primary}}; color: #FFFFFF; border: 2px solid {{primary}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>{{ publishLabel }}</button></div>
+</div><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span style="font: 700 14px/1.2 Montserrat, system-ui, sans-serif">Session</span><div role="group" aria-label="Session" style="display: flex; flex-wrap: wrap; gap: 4px; background: #E6E8DE; border-radius: 13px; padding: 4px"><sc-for list="{{ sessions }}" as="ss" hint-placeholder-count="3"><button onClick="{{ ss.pick }}" aria-pressed="{{ ss.pressed }}" style="flex: 1 1 120px; min-height: 52px; border: none; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: Montserrat, system-ui, sans-serif; background: {{ ss.bg }}; color: {{ ss.fg }}"><span style="font: 800 15px/1 Montserrat, system-ui, sans-serif">{{ ss.label }}</span><sc-if value="{{ ss.hasSub }}" hint-placeholder-val="{{ false }}"><span style="font: 700 11px/1 Montserrat, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85">{{ ss.sub }}</span></sc-if></button></sc-for></div></div><div style="display: flex; flex-wrap: wrap; gap: 18px"><div style="flex: 1 1 260px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span style="font: 700 14px/1.2 Montserrat, system-ui, sans-serif">Round</span><div role="group" aria-label="Round" style="display: flex; flex-wrap: wrap; gap: 4px; background: #E6E8DE; border-radius: 13px; padding: 4px"><sc-for list="{{ rounds }}" as="rr" hint-placeholder-count="3"><button onClick="{{ rr.pick }}" aria-pressed="{{ rr.pressed }}" style="flex: 1 1 120px; min-height: 52px; border: none; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: Montserrat, system-ui, sans-serif; background: {{ rr.bg }}; color: {{ rr.fg }}"><span style="font: 800 15px/1 Montserrat, system-ui, sans-serif">{{ rr.label }}</span><sc-if value="{{ rr.hasSub }}" hint-placeholder-val="{{ false }}"><span style="font: 700 11px/1 Montserrat, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85">{{ rr.sub }}</span></sc-if></button></sc-for></div></div></div><div style="flex: 2 1 420px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span style="font: 700 14px/1.2 Montserrat, system-ui, sans-serif">Seating for this session</span><div role="group" aria-label="Seating for this session" style="display: flex; flex-wrap: wrap; gap: 4px; background: #E6E8DE; border-radius: 13px; padding: 4px"><sc-for list="{{ methods }}" as="mm" hint-placeholder-count="3"><button onClick="{{ mm.pick }}" aria-pressed="{{ mm.pressed }}" style="flex: 1 1 120px; min-height: 52px; border: none; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: Montserrat, system-ui, sans-serif; background: {{ mm.bg }}; color: {{ mm.fg }}"><span style="font: 800 15px/1 Montserrat, system-ui, sans-serif">{{ mm.label }}</span><sc-if value="{{ mm.hasSub }}" hint-placeholder-val="{{ false }}"><span style="font: 700 11px/1 Montserrat, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85">{{ mm.sub }}</span></sc-if></button></sc-for></div></div></div></div><div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #FFFFFF; border: 1.5px solid #D6D9CC; border-radius: 14px; padding: 12px 16px"><span style="flex: 1 1 320px; font: 600 15px/1.4 Montserrat, system-ui, sans-serif; color: #1C2333">{{ note }}</span><span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; background: #F7F5EE; font: 700 14px/1 Montserrat, system-ui, sans-serif">{{ changesLabel }}</span><sc-if value="{{ hasChanges }}" hint-placeholder-val="{{ false }}"><button onClick="{{ reset }}" style="min-height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid #B9BEAE; background: transparent; font: 700 14px/1 Montserrat, system-ui, sans-serif; color: #1C2333; cursor: pointer">Undo changes</button></sc-if></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px">
+<sc-for list="{{ tables }}" as="t" hint-placeholder-count="9">
+<section style="background: #FFFFFF; border: 1px solid #D6D9CC; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px 4px"><h2 style="margin: 0; font: 700 24px/1 Fraunces, Georgia, serif">Table {{ t.num }}</h2><span style="font: 700 13px/1 Montserrat, system-ui, sans-serif; color: #535B6B">{{ t.range }}</span></div>
+<sc-for list="{{ t.seats }}" as="s" hint-placeholder-count="4">
+<button draggable="{{ s.draggable }}" onClick="{{ s.tap }}" onDragStart="{{ s.dragStart }}" onDragOver="{{ s.dragOver }}" onDrop="{{ s.drop }}" aria-pressed="{{ s.pressed }}" style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border-radius: 12px; box-sizing: border-box; cursor: {{ s.cursor }}; text-align: left; font-family: Montserrat, system-ui, sans-serif; color: #1C2333; border: {{ s.border }}; background: {{ s.bg }}">
+<span style="color: #8A90A0; display: inline-flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="6" r="1"></circle><circle cx="15" cy="6" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="18" r="1"></circle><circle cx="15" cy="18" r="1"></circle></svg></span>
+<span style="width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; border: 2px solid #1C2333; display: inline-flex; align-items: center; justify-content: center; font: 800 12px/1 Montserrat, system-ui, sans-serif; box-sizing: border-box">{{ s.wind }}</span>
+<span style="flex: 1; font: 700 15px/1.2 Montserrat, system-ui, sans-serif">{{ s.name }}</span>
+<sc-if value="{{ s.moved }}" hint-placeholder-val="{{ false }}"><span style="font: 800 11px/1 Montserrat, system-ui, sans-serif; color: #6B4A0F; background: #F6E7C8; padding: 4px 7px; border-radius: 6px">MOVED</span></sc-if>
+<span style="font: 800 14px/1 Montserrat, system-ui, sans-serif; color: #535B6B; font-variant-numeric: tabular-nums">#{{ s.rank }}</span>
+</button>
+</sc-for>
+</section>
+</sc-for>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"primary": {"editor": "color", "default": "#4E6148", "options": ["#4E6148", "#3F4D6E", "#8A3B3B", "#2F5D62"], "section": "Brand"}, "$preview": {"width": 1280, "height": 1360}}'>
+class Component extends DCLogic {
+state = { session: 1, round: 1, methods: {}, edits: {}, sel: null, drag: null };
+players() { return [{"id": 0, "name": "Joan Whitaker", "rank": "1"}, {"id": 1, "name": "Priya Shah", "rank": "2"}, {"id": 2, "name": "Lauren Ostler", "rank": "3"}, {"id": 3, "name": "Alicia Moreno", "rank": "4"}, {"id": 4, "name": "Dana Kim", "rank": "5"}, {"id": 5, "name": "Shelley Barnes", "rank": "6"}, {"id": 6, "name": "Mei Chen", "rank": "7"}, {"id": 7, "name": "Rachel Ford", "rank": "8"}, {"id": 8, "name": "Kristen Hale", "rank": "T-9"}, {"id": 9, "name": "Tami Nguyen", "rank": "T-9"}, {"id": 10, "name": "Gwen Larsen", "rank": "11"}, {"id": 11, "name": "Beth Rowe", "rank": "12"}, {"id": 12, "name": "Marcy Lund", "rank": "13"}, {"id": 13, "name": "Carol Jensen", "rank": "14"}, {"id": 14, "name": "Nora Patel", "rank": "15"}, {"id": 15, "name": "Heather Young", "rank": "16"}, {"id": 16, "name": "Amy Sorensen", "rank": "17"}, {"id": 17, "name": "Lisa Draper", "rank": "18"}, {"id": 18, "name": "Jill Mortensen", "rank": "19"}, {"id": 19, "name": "Sara Benson", "rank": "20"}, {"id": 20, "name": "Kim Taylor", "rank": "21"}, {"id": 21, "name": "Denise Allred", "rank": "22"}, {"id": 22, "name": "Paula Ruiz", "rank": "23"}, {"id": 23, "name": "Wendy Clark", "rank": "24"}, {"id": 24, "name": "Holly Peterson", "rank": "25"}, {"id": 25, "name": "Cindy Walsh", "rank": "26"}, {"id": 26, "name": "Megan Pratt", "rank": "27"}, {"id": 27, "name": "Erin Howe", "rank": "28"}, {"id": 28, "name": "Tracy Burke", "rank": "29"}, {"id": 29, "name": "Janet Olsen", "rank": "30"}, {"id": 30, "name": "Laura Gibbs", "rank": "31"}, {"id": 31, "name": "Kathy Moss", "rank": "32"}, {"id": 32, "name": "Robin Steele", "rank": "33"}, {"id": 33, "name": "Anne Fisher", "rank": "34"}, {"id": 34, "name": "Leslie Grant", "rank": "35"}, {"id": 35, "name": "Brenda Cole", "rank": "36"}]; }
+method() { return this.state.methods[this.state.session] || (this.state.session === 0 ? 'fixed' : 'ranked'); }
+key() { return this.state.session + '-' + this.state.round + '-' + this.method(); }
+seed() {
+var p = this.players().slice(), m = this.method();
+if (m !== 'ranked') { var n = (this.state.session * 7 + this.state.round * 13 + (m === 'manual' ? 5 : 0)) % 36, s = n + 1;
+for (var i = p.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; var j = Math.floor(s / 233280 * (i + 1)); var x = p[i]; p[i] = p[j]; p[j] = x; } }
+var t = []; for (var k = 0; k < 9; k++) t.push(p.slice(k * 4, k * 4 + 4)); return t;
+}
+cur() { return this.state.edits[this.key()] || this.seed(); }
+swap(a, b) {
+if (a[0] === b[0] && a[1] === b[1]) { this.setState({ sel: null, drag: null }); return; }
+var t = this.cur().map(function (r) { return r.slice(); });
+var x = t[a[0]][a[1]]; t[a[0]][a[1]] = t[b[0]][b[1]]; t[b[0]][b[1]] = x;
+var e = Object.assign({}, this.state.edits); e[this.key()] = t;
+this.setState({ edits: e, sel: null, drag: null });
+}
+renderVals() {
+var self = this, st = this.state, done = st.session === 0, m = this.method(), orig = this.seed(), tabs = this.cur(), winds = ['E', 'S', 'W', 'N'], moved = 0;
+var on = function (b) { return { bg: b ? '#FFFFFF' : 'transparent', fg: b ? '#1C2333' : '#535B6B', pressed: b ? 'true' : 'false' }; };
+var sessions = [0, 1, 2, 3, 4].map(function (i) { return Object.assign(on(st.session === i), { label: 'Session ' + (i + 1), hasSub: i < 2, sub: i === 0 ? 'Done' : 'Live', pick: function () { self.setState({ session: i, round: i === 1 ? 1 : 0, sel: null }); } }); });
+var rounds = [0, 1].map(function (i) { return Object.assign(on(st.round === i), { label: 'Round ' + (i + 1), hasSub: st.session === 1, sub: i === 0 ? 'In play' : 'Next', pick: function () { self.setState({ round: i, sel: null }); } }); });
+var methods = [['ranked', 'Ranked'], ['fixed', 'Fixed schedule'], ['manual', 'Manual']].map(function (o) { return Object.assign(on(m === o[0]), { label: o[1], hasSub: false, sub: '', pick: function () { if (done) return; var ms = Object.assign({}, st.methods); ms[st.session] = o[0]; self.setState({ methods: ms, sel: null }); } }); });
+var tables = tabs.map(function (row, ti) {
+return { num: ti + 1, range: m === 'ranked' ? 'Ranks ' + (ti * 4 + 1) + ' to ' + (ti * 4 + 4) : '', seats: row.map(function (p, si) {
+var isMoved = orig[ti][si].id !== p.id; if (isMoved) moved++;
+var sel = st.sel && st.sel[0] === ti && st.sel[1] === si;
+return { name: p.name, rank: p.rank, wind: winds[si], moved: isMoved, pressed: sel ? 'true' : 'false', draggable: done ? 'false' : 'true', cursor: done ? 'default' : 'grab',
+border: sel ? '3px solid #1C2333' : (isMoved ? '2px solid #C8952B' : '2px solid #D6D9CC'),
+bg: sel ? '#E4EADF' : (isMoved ? '#FBF4E4' : '#FBFAF5'),
+tap: function () { if (done) return; if (st.sel) self.swap(st.sel, [ti, si]); else self.setState({ sel: [ti, si] }); },
+dragStart: function (e) { try { e.dataTransfer.setData('text/plain', p.name); } catch (err) {} self.setState({ drag: [ti, si] }); },
+dragOver: function (e) { e.preventDefault(); },
+drop: function (e) { e.preventDefault(); if (!done && st.drag) self.swap(st.drag, [ti, si]); }
+}; }) };
+});
+var sNum = st.session + 1, rNum = st.round + 1, note;
+if (done) note = 'Session 1 is finished. Seats are shown for reference and can\'t be changed.';
+else if (m === 'ranked') note = (st.session === 1 && st.round === 1) ? 'Round 2 seated by standings after Round 1. Players still see Round 1 until you publish.' : 'Preview only. Ranked seats are rebuilt from standings when the round before ends.';
+else if (m === 'fixed') note = 'From the season schedule built before Session 1. Nobody plays the same person twice: 0 repeat pairings.';
+else note = 'Manual seating for Session ' + sNum + '. Start from any layout and swap players by hand.';
+return { primary: this.props.primary ?? '#4E6148', sessions: sessions, rounds: rounds, methods: methods, tables: tables, note: note,
+hasChanges: moved > 0, changesLabel: moved === 0 ? 'No manual changes' : (moved / 2) + ' manual swap' + (moved === 2 ? '' : 's'),
+publishLabel: done ? 'Published' : 'Publish Session ' + sNum + ', Round ' + rNum,
+reset: function () { var e = Object.assign({}, st.edits); delete e[self.key()]; self.setState({ edits: e, sel: null }); } };
+}
+}
+</script>
+</body>
+</html>

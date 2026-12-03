@@ -10,6 +10,8 @@ import { exitViewAsAction } from "../../platform/actions";
 import Link from "next/link";
 import { getPlatformOwner } from "@/lib/session";
 import { AdminNav } from "./nav";
+import { Suspense } from "react";
+import { ReadOnlyNotice } from "@/app/components/read-only-notice";
 
 /** Browser tab title and icon come from the club's own settings. */
 export async function generateMetadata() {
@@ -42,6 +44,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
           <button className="btn secondary small">{L.platform.exitViewAs}</button>
         </form>
       )}
+      {admin.viewAs && <Suspense><ReadOnlyNotice text={L.platform.readOnlyBlocked} /></Suspense>}
       {admin.access.state === "locked" ? (
         // Locked: no viewing (CLAUDE.md "Plans and access"). Only the notice and Sign out.
         <LockedScreen access={admin.access} />

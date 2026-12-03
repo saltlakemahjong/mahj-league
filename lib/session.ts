@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { newToken, sha256 } from "./crypto";
 import { todayIn } from "./format";
@@ -34,9 +34,23 @@ export async function getAdmin() {
 export async function requireOpenAdmin() {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
-  if (admin.viewAs) redirect("/admin?readonly=1");
+  if (admin.viewAs) redirect(await backToSamePage("readonly=1"));
   if (admin.access.state === "locked") redirect("/admin"); // shows the locked notice
   return admin;
+}
+
+/** The Admin page the form was sent from (with a note added), so a refused change doesn't jump to another page. */
+async function backToSamePage(note: string): Promise<string> {
+  const from = (await headers()).get("referer");
+  try {
+    const url = new URL(from ?? "", "http://x");
+    if (url.pathname.startsWith("/admin/") && !url.pathname.startsWith("/admin/login")) {
+      url.searchParams.delete("readonly");
+      const q = url.searchParams.toString();
+      return `${url.pathname}?${q ? `${q}&` : ""}${note}`;
+    }
+  } catch { /* no usable page: fall through */ }
+  return `/admin/roster?${note}`;
 }
 
 // ----- Platform Owner (above every club; never granted from a club's settings) -----

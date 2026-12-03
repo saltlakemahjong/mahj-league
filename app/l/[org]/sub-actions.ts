@@ -14,7 +14,7 @@ async function me(form: FormData) {
   if (!org) redirect("/");
   const player = await getPlayer(org);
   if (!player) redirect(`/l/${org.slug}`);
-  return { org, player, back: `/l/${org.slug}` };
+  return { org, player, back: `/l/${org.slug}/sub` }; // the Sub tab
 }
 
 /** Player asks for a sub: a night (maybe tonight from a later round), optionally naming a sub. */

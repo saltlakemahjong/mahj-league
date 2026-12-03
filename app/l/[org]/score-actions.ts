@@ -19,7 +19,7 @@ async function me(form: FormData) {
   if (!org) redirect("/");
   const player = await getPlayer(org);
   if (!player) redirect(`/l/${org.slug}`);
-  return { org, player, home: `/l/${org.slug}` };
+  return { org, player, home: `/l/${org.slug}/score` }; // the Score tab
 }
 
 function parseAnswers(raw: string): GameAnswers | null {
@@ -41,7 +41,7 @@ export async function submitGameAction(form: FormData) {
   const ctx = await getRound(org.id, str(form, "round"));
   if (!ctx || ctx.round.status !== "published" || ctx.session.status === "closed") redirect(home);
   const table = Number(str(form, "table"));
-  const back = `${home}/score/${ctx.round.id}/${table}`;
+  const back = `${home}/${ctx.round.id}/${table}`;
   const tb = ctx.round.layout.find((t) => t.table === table);
   if (!seatedAt(ctx.round.layout, table, player.id)) redirect(`${back}?error=${encodeURIComponent(L.score.notSeated)}`);
   const answers = parseAnswers(str(form, "answers"));

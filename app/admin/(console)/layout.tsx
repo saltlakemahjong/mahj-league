@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getTheme } from "@/lib/db";
 import { L } from "@/lib/labels";
 import { getAdmin } from "@/lib/session";
-import { EndingBanner, LockedScreen } from "@/app/components/plan-notice";
+import { EndingBanner, LockedScreen, PLAN_BAR_COOKIE } from "@/app/components/plan-notice";
+import { cookies } from "next/headers";
 import { OrgHeader, ThemeStyle } from "@/lib/theme";
 import { adminSignOut } from "../actions";
 import { exitViewAsAction } from "../../platform/actions";
@@ -12,6 +13,9 @@ import { getPlatformOwner } from "@/lib/session";
 import { AdminNav } from "./nav";
 import { Suspense } from "react";
 import { ReadOnlyNotice } from "@/app/components/read-only-notice";
+import { Live } from "@/app/components/live";
+import { loadOpenNights } from "@/lib/admin-shell";
+import { NightBand, TvButton } from "./night-band";
 
 /** Browser tab title and icon come from the club's own settings. */
 export async function generateMetadata() {
@@ -26,16 +30,27 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   if (!admin) redirect("/admin/login");
   const theme = await getTheme(admin.org.id);
   const isOwner = !admin.viewAs && !!(await getPlatformOwner());
+  const locked = admin.access.state === "locked";
+  // Open nights drive the night band, the "Tonight" menu and "Open TV display".
+  const nights = locked ? [] : await loadOpenNights(admin.org.id);
   return (
     <>
       <ThemeStyle theme={theme} />
       <OrgHeader name={admin.org.name} subtitle={L.admin.console} theme={theme} compact>
         <form action={adminSignOut} className="no-print header-actions">
+          <TvButton nights={nights} />
           {isOwner && !admin.viewAs && <Link className="btn link" href="/platform">{L.admin.platformLink}</Link>}
           <span className="sub">{L.admin.signedInAs} {admin.member.email}</span>
           <button className="btn secondary small">{L.admin.signOut}</button>
         </form>
       </OrgHeader>
+      {nights.length > 0 && (
+        <>
+          <NightBand nights={nights} serverNow={Date.now()} />
+          {/* Keeps the band's counts and round status current on every Admin page. */}
+          <Live orgId={admin.org.id} seconds={30} />
+        </>
+      )}
       {admin.viewAs && (
         // Platform Owner support view: exactly what this club's Admins see, read-only.
         <form action={exitViewAsAction} className="row no-print" role="status"
@@ -45,14 +60,14 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
         </form>
       )}
       {admin.viewAs && <Suspense><ReadOnlyNotice text={L.platform.readOnlyBlocked} /></Suspense>}
-      {admin.access.state === "locked" ? (
+      {locked ? (
         // Locked: no viewing (CLAUDE.md "Plans and access"). Only the notice and Sign out.
         <LockedScreen access={admin.access} />
       ) : (
         <>
-          <EndingBanner access={admin.access} />
+          <EndingBanner access={admin.access} hidden={(await cookies()).has(PLAN_BAR_COOKIE)} />
           <div className="console">
-            <AdminNav />
+            <Suspense><AdminNav nights={nights} /></Suspense>
             <div className="content">{children}</div>
           </div>
         </>

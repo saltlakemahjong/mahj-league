@@ -1,10 +1,10 @@
+import { NightContext } from "@/app/admin/(console)/night-context";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { AutoRefresh } from "@/app/components/auto-refresh";
 import type { MemberWithRoles } from "@/lib/db";
 import type { Attendance } from "@/lib/db-league";
-import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
 import { leagueUrl } from "@/lib/league-url";
 import { getAdmin } from "@/lib/session";
@@ -32,9 +32,8 @@ export default async function CheckInPage({ params, searchParams }: {
       <AutoRefresh seconds={8} />
       <div className="row" style={{ alignItems: "center" }}>
         <div style={{ flex: 1 }}>
-          <Link href={`/admin/seasons/${t.session.season_id}`} className="sub">← {t.session.league.name} · {t.session.season.name}</Link>
-          <h1>{L.checkin.title} · {L.league.sessionName(t.session.number)}</h1>
-          <p className="muted" style={{ margin: "4px 0 0" }}>{fmtDate(t.session.date)}</p>
+          <h1>{L.admin.tonight.checkin}</h1>
+          <NightContext session={t.session} />
           {t.session.status === "scheduled" && (
             <form action={openCheckInAction} className="row" style={{ alignItems: "center", marginTop: 8 }}>
               <input type="hidden" name="session" value={t.session.id} />
@@ -112,7 +111,7 @@ export default async function CheckInPage({ params, searchParams }: {
 function People({ title, people, t }: { title: string; people: MemberWithRoles[]; t: NonNullable<Awaited<ReturnType<typeof loadTonight>>> }) {
   const sorted = [...people].sort((a, b) => fullName(a).localeCompare(fullName(b)));
   return (
-    <table className="list">
+    <table className="list rows-on-phone">
       <thead><tr><th colSpan={3}>{title} ({people.length})</th></tr></thead>
       <tbody>
         {sorted.map((m) => {

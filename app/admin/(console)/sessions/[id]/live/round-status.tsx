@@ -6,6 +6,8 @@ import { gameCounter, tableState, type ScoringRules } from "@/lib/games";
 import { L } from "@/lib/labels";
 
 const V = L.live;
+/** Chip color for each table state (same legend as the prototype). */
+const PILL: Record<string, string> = { done: "ok", playing: "info", waiting: "wait", review: "wait", disputed: "warn" };
 
 /** Round control: table status grid and the "Needs you" list. */
 export async function RoundStatus({ orgId, session, round, rounds, names, called }: {
@@ -51,9 +53,12 @@ export function RoundStatusView({ sessionId, games, requests, rules, round, name
             const problem = at.find((g) => g.status === "disputed") ?? at.find((g) => g.status === "review") ?? at.find((g) => g.status === "submitted");
             return (
               <Link key={t.table} href={problem ? `${scores}?game=${problem.id}` : scores} className={`table-tile ${state}`}>
-                <span className="t-num">{L.seating.table(t.table)}</span>
-                <span className="sub">{V.gamesDone(done, total)}</span>
-                <span className={`pill ${state === "done" ? "" : state === "playing" ? "grey" : "warn"}`} style={{ alignSelf: "flex-start", fontSize: 12 }}>
+                <span className="t-top">
+                  <span className="t-num">{L.seating.table(t.table)}</span>
+                  <span className="sub">{V.gamesDone(done, total)}</span>
+                </span>
+                <span className="bar" aria-hidden><i style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></span>
+                <span className={`pill ${PILL[state]}`}>
                   {state === "done" ? "✓ " : ""}{V.tableState[state]}
                 </span>
               </Link>
@@ -76,7 +81,7 @@ export function RoundStatusView({ sessionId, games, requests, rules, round, name
               </Link>
             ))}
             {waiting.map((g) => (
-              <Link key={g.id} href={`${scores}?game=${g.id}`} className="needs-item">
+              <Link key={g.id} href={`${scores}?game=${g.id}`} className="needs-item waiting">
                 <div style={{ flex: 1 }}>
                   <div className="name">{V.waitingConfirm(g.round_number, g.table, g.game_number)}</div>
                   <div className="sub">{V.waitingOn(waitingOn(g))}</div>

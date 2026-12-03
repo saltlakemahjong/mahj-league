@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahj League Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm club-night tool, matches the Mahj League design files
+   IDEA: the club's printed score card and table tents, made live
+   PICTURE: the working app itself (phone, admin console, TV board)
+   COLOUR and TYPE: cream, sage, slate band, navy ink; Fraunces + Montserrat
+   LAYOUT: prototype bar on top, then the chosen role's screen */
+:root{color-scheme:light;--bg:#F7F5EE;--ink:#1C2333;--mut:#535B6B;--pri:#4E6148;--pri2:#E4EADF;--slate:#5E6C8F;--line:#D6D9CC;--red:#8A2E2E;--redbg:#F6E3E1;--card:#fff;--soft:#EFEFE6;--f:Montserrat,system-ui,sans-serif;--s:Fraunces,Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 var(--f);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #3F4D6E;outline-offset:2px}
+.stripes{background:repeating-linear-gradient(90deg,#E3E6D8 0 18px,#FBFAF5 18px 36px)}
+.scallop{height:14px;background:#FBFAF5 radial-gradient(circle at 12px 14px,var(--slate) 11px,transparent 12px) 0 0/24px 14px repeat-x}
+.logo{width:44px;height:44px;flex-shrink:0;border-radius:50%;border:2px dashed var(--pri);background:#FBFAF5;display:flex;align-items:center;justify-content:center;text-align:center;font:800 9px/1.1 var(--f);letter-spacing:.06em;color:var(--pri)}
+.serif{font-family:var(--s);font-weight:700}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.lbl{font:800 12px/1.2 var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.num{font-variant-numeric:tabular-nums}
+/* prototype bar */
+.proto{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 14px}
+.proto b{font:800 13px/1 var(--f);letter-spacing:.08em;text-transform:uppercase;color:#CFE0C8}
+.seg{display:flex;background:#2C354A;border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;color:#D7DCE8;font:700 14px/1 var(--f);padding:0 14px;min-height:38px;border-radius:9px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.proto select{min-height:38px;border-radius:9px;border:0;padding:0 8px;font:700 14px var(--f);color:var(--ink);max-width:220px}
+.proto .sp{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pbtn{min-height:38px;border-radius:9px;border:1.5px solid #5B6680;background:transparent;color:#fff;font:700 14px/1 var(--f);padding:0 12px}
+.pbtn.w{background:#fff;color:var(--ink);border-color:#fff}
+.sync{font:700 12px/1 var(--f);padding:6px 10px;border-radius:999px;background:#2C354A;color:#D7DCE8;display:inline-flex;gap:6px;align-items:center}
+.sync i{width:8px;height:8px;border-radius:50%;background:#9AA3B5;display:inline-block}
+.sync.live i{background:#9BD08A}.sync.err i{background:#E08A80}
+/* buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:16px;border:0;background:var(--pri);color:#fff;font:800 17px/1.2 var(--f);padding:0 20px;text-align:center;width:100%}
+.btn.o{background:#fff;border:2px solid var(--ink);color:var(--ink)}
+.btn.red{background:var(--red)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:10px;border:1.5px solid #C9CDBE;background:#FBFAF5;font:700 14px/1.1 var(--f);padding:0 14px;color:var(--ink);white-space:nowrap}
+.b.p{background:var(--pri);border-color:var(--pri);color:#fff}
+.b.d{background:var(--ink);border-color:var(--ink);color:#fff}
+.b.r{background:#fff;border-color:var(--red);color:var(--red)}
+.b.s{min-height:36px;padding:0 10px;font-size:13px}
+.b:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font:800 12px/1.2 var(--f);background:var(--soft);color:var(--mut);white-space:nowrap}
+.pill.g{background:var(--pri2);color:var(--pri)}.pill.r{background:var(--redbg);color:var(--red)}.pill.b{background:#E3E7F1;color:#3F4D6E}.pill.y{background:#F4ECD4;color:#7A5A12}
+.wd{width:28px;height:28px;flex-shrink:0;border-radius:50%;border:2px solid var(--ink);background:#fff;display:inline-flex;align-items:center;justify-content:center;font:800 12px/1 var(--f)}
+input[type=text],input[type=number],input[type=email],input[type=tel],select.in,textarea{min-height:46px;border-radius:10px;border:1.5px solid #C9CDBE;background:#FBFAF5;padding:8px 12px;font:600 16px var(--f);width:100%}
+textarea{min-height:80px}
+.fld{display:flex;flex-direction:column;gap:6px;font:700 14px var(--f)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font:700 15px var(--f);z-index:50;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.modal{position:fixed;inset:0;background:rgba(28,35,51,.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal>div{background:#fff;border-radius:18px;padding:20px;max-width:560px;width:100%;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+/* phone */
+.phone{max-width:420px;margin:0 auto;min-height:calc(100vh - 56px);display:flex;flex-direction:column;background:var(--bg);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.ph{padding:18px 20px 14px;display:flex;align-items:center;gap:12px}
+.band{background:var(--slate);color:#fff;padding:8px 20px 14px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.band .lbl{color:#E8ECF5}
+.pmain{flex:1;padding:18px 20px 24px;display:flex;flex-direction:column;gap:16px}
+.h1{margin:0;font:700 30px/1.15 var(--s);text-wrap:balance}
+.nav{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:8px 10px 14px;display:flex;gap:6px}
+.nav button{flex:1;min-height:60px;border-radius:14px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mut);font:700 13px/1 var(--f);position:relative}
+.nav button[aria-current=page]{background:var(--pri2);color:var(--pri)}
+.nav .dot{position:absolute;top:8px;right:22%;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:800 11px/18px var(--f)}
+.q{display:flex;flex-direction:column;gap:10px}
+.qh{display:flex;align-items:center;gap:10px;font:800 17px/1.25 var(--f)}
+.qn{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;font:800 13px/1 var(--f);flex-shrink:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ch{min-height:56px;border-radius:14px;border:2px solid #B9BEAE;background:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;text-align:left;font:700 16px/1.2 var(--f)}
+.ch.c{justify-content:center;text-align:center}
+.ch[aria-pressed=true]{border:3px solid var(--ink);background:var(--pri2)}
+.prev{background:#fff;border:2px solid var(--ink);border-radius:18px;padding:14px 16px}
+.prow{display:flex;align-items:center;gap:10px;padding:6px 0}
+.prow .n{flex:1;font:700 16px/1.2 var(--f)}
+.pts{font:800 20px/1 var(--f);font-variant-numeric:tabular-nums}
+.neg{color:var(--red)}
+.tbl7{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto auto;gap:8px;align-items:center;justify-items:center}
+.seat{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font:700 14px/1.2 var(--f);width:100%}
+.seat.me{border:3px solid var(--pri);background:var(--pri2)}
+.felt{width:84px;height:84px;border-radius:14px;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;font:700 34px/1 var(--s)}
+.lb{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px}
+.lb:nth-child(odd){background:#FBFAF5}
+.lb.me{background:var(--pri2);outline:2px solid var(--pri)}
+.lb .rk{width:44px;font:800 16px/1 var(--f);font-variant-numeric:tabular-nums}
+/* admin */
+.ahead{padding:14px 28px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.aband{background:var(--slate);color:#fff;padding:6px 28px 12px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;font:600 15px/1.3 var(--f)}
+.alert{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;background:#fff;color:var(--ink);border:0;font:800 14px/1 var(--f)}
+.alert.r{color:var(--red)}
+.awrap{display:flex;flex-wrap:wrap;align-items:stretch;min-height:calc(100vh - 160px)}
+.anav{flex:1 1 220px;padding:20px 14px;border-right:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;gap:4px}
+.anav button{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-radius:12px;border:0;background:transparent;font:700 15px/1.2 var(--f);color:var(--mut);text-align:left}
+.anav button[aria-current=page]{background:#fff;color:var(--ink);box-shadow:inset 4px 0 0 var(--pri)}
+.anav svg{width:20px;height:20px;flex-shrink:0}
+.anav .cnt{margin-left:auto;min-width:24px;height:24px;border-radius:12px;background:var(--red);color:#fff;font:800 12px/24px var(--f);text-align:center}
+.amain{flex:999 1 560px;padding:28px 32px 48px;display:flex;flex-direction:column;gap:22px}
+.at{margin:0;font:700 34px/1.1 var(--s)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;align-items:start}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.stat>div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font:800 28px/1.1 var(--f)}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t th{text-align:left;font:800 12px var(--f);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--line)}
+table.t td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t td.r,table.t th.r{text-align:right}
+.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.tcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.tcard h3{margin:0;font:700 20px/1.1 var(--s);display:flex;justify-content:space-between;align-items:baseline}
+.sbtn{display:flex;align-items:center;gap:8px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:#FBFAF5;padding:4px 8px;text-align:left;font:700 14px/1.2 var(--f);width:100%}
+.sbtn.sel{border:3px solid var(--slate);background:#E3E7F1}
+.sbtn.mv{border-color:#C7A64A}
+.sbtn .rkc{margin-left:auto;color:var(--mut);font:700 12px var(--f)}
+.tstat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.bar{height:8px;border-radius:4px;background:#E6E8DE;overflow:hidden}.bar>i{display:block;height:100%;background:var(--pri)}
+.big{font:800 clamp(44px,7vw,72px)/1 var(--f);font-variant-numeric:tabular-nums}
+.log{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.log div{padding:8px 0;border-bottom:1px solid var(--line)}
+.empty{border:2px dashed #C9CDBE;border-radius:18px;padding:28px;text-align:center;color:var(--mut);display:flex;flex-direction:column;gap:12px;align-items:center}
+/* display */
+.dwrap{width:100%;height:calc(100vh - 54px);overflow:hidden;background:#1C2333;display:flex;align-items:center;justify-content:center}
+.stage{width:1920px;height:1080px;flex:none;transform-origin:center;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+@media(max-width:760px){.amain{padding:20px 16px 40px}.anav{flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}.anav button{flex:none}.ahead,.aband{padding-left:16px;padding-right:16px}.proto .sp{margin-left:0}.at{font-size:28px}}
+@media(prefers-reduced-motion:no-preference){.flash{animation:fl 1s ease-in-out infinite alternate}@keyframes fl{to{opacity:.55}}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<div id="ov"></div>
+<script>
+{
+/* ---------- constants ---------- */
+const ARTIFACT_URL='https://claude.ai/artifact/QhWWPhbcumu5ywK9xLNyam';
+const WINDS=['E','S','W','N'];
+const WN={E:'East',S:'South',W:'West',N:'North'};
+const DEF={v:2,club:'Utah Mahjong League',name:'Winter Season',type:'league',sessions:5,firstDate:'2026-12-01',everyDays:7,startTime:'6:30 PM',venue:'Zupas Community Room',rounds:2,maxGames:4,countBest:3,roundMin:60,seating:'rotation',round1:'random',avoidRepeats:true,autoConfirmMin:5,scoring:{selfPick:10,jokerless:10,discLow:-10,discHigh:-20,wall:10}};
+const LS='mahj-proto-v2', LSUI='mahj-proto-ui-v2';
+const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
+const h=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const now=()=>Date.now();
+const sgn=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0';
+const tfmt=ms=>{if(ms<=0)return '0:00';const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const clock=t=>t?new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const freshMeta=()=>({v:2,settings:clone(DEF),players:[],sess:1,seating:{},round:{num:1,status:'idle'},subFor:{},seasonOver:false});
+
+/* ---------- store: shared db when available, this device otherwise ---------- */
+let docs={meta:freshMeta(),subs:{},audit:{},outbox:{},avail:{}};
+let db=null, sync='local', toastT=null, seen={};
+try{const s=localStorage.getItem(LS);if(s){const d=JSON.parse(s);if(d&&d.meta)docs=d}}catch(e){}
+const saveLocal=()=>{if(db)return;try{localStorage.setItem(LS,JSON.stringify(docs))}catch(e){}};
+function deepMerge(t,p){for(const k in p){const v=p[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&t[k]&&typeof t[k]==='object'&&!Array.isArray(t[k]))deepMerge(t[k],v);else t[k]=clone(v)}return t}
+const chain={};
+function remote(id,fn){if(!db)return;chain[id]=(chain[id]||Promise.resolve()).then(()=>fn(db.doc('t/'+id))).catch(onErr)}
+function onErr(e){if(e&&e.code==='invalid_argument')toast('This view is read-only, so changes are not saved.');else if(e&&e.code==='quota_exceeded')toast('Storage is full. Reset the tournament to free space.');else toast('Could not save that change. Try again.')}
+function setDoc(id,data){docs[id]=clone(data);seen[id]=1;saveLocal();render();remote(id,r=>r.set(data))}
+function patch(id,p){if(!docs[id])docs[id]={};deepMerge(docs[id],p);saveLocal();render();const full=()=>docs[id];remote(id,async r=>{try{await r.update(p)}catch(e){if(e&&e.code==='invalid_argument')await r.set(full());else throw e}})}
+window.addEventListener('storage',e=>{if(e.key===LS&&!db){try{docs=JSON.parse(e.newValue)||docs;render()}catch(x){}}});
+async function initShared(){
+  if(typeof claude==='undefined'||!claude.use)return;
+  let d=null;try{d=await claude.use('db')}catch(e){}
+  if(!d)return;
+  db=d;sync='connecting';render();
+  const tm=setTimeout(()=>{sync='slow';render()},10000);
+  db.collection('t').onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(tm);sync='live'}
+    const nd={};seen={};
+    snap.docs.forEach(x=>{nd[x.id]=clone(x.data());seen[x.id]=1});
+    for(const k of ['subs','audit','outbox','avail'])if(!nd[k])nd[k]={};
+    docs=nd;render();
+  },e=>{clearTimeout(tm);sync='err';render()});
+}
+
+/* ---------- ui state (this viewer only) ---------- */
+let ui={role:'td',me:null,ptab:'table',sview:'session',td:'setup',draft:null,step:'form',fixGid:null,eastOverride:false,tr:null,sel:null,corr:null,cd:null,cf:'flag',subSel:null,rf:'all',rq:'',rt:null,sf:'pending',flagFor:null,flagNote:'',subReq:{opt:null,pick:null,reason:''},wi:{name:'',for:'',from:''},add:{as:'player',name:'',phone:'',email:'',skill:''},modal:null,sDirty:null,find:'',qr:null};
+try{const s=JSON.parse(localStorage.getItem(LSUI)||'{}');if(s.role)ui.role=s.role;if(s.me)ui.me=s.me;if(s.td)ui.td=s.td}catch(e){}
+const saveUI=()=>{try{localStorage.setItem(LSUI,JSON.stringify({role:ui.role,me:ui.me,td:ui.td}))}catch(e){}};
+if(location.hash==='#checkin'){ui.role='player';ui.ptab='table';ui.qrIn=true}
+window.addEventListener('hashchange',()=>{if(location.hash==='#checkin'){ui.role='player';ui.ptab='table';ui.qrIn=true;render()}});
+
+/* ---------- derived helpers ---------- */
+const oldData=()=>docs.meta&&docs.meta.v!==2;
+const M=()=>docs.meta&&docs.meta.v===2?docs.meta:freshMeta();
+const SET=()=>Object.assign(clone(DEF),M().settings||{});
+const SESS=()=>M().sess||1;
+const P=id=>(M().players||[]).find(p=>p.id===id);
+const nm=id=>{const p=P(id);return p?p.name:'Removed player'};
+const sn=id=>{const p=P(id);if(!p)return 'Removed';const a=p.name.split(' ');return a[0]+(a[1]?' '+a[1][0]+'.':'')};
+const first=id=>nm(id).split(' ')[0];
+const ini=id=>nm(id).split(' ').map(x=>x[0]).join('').slice(0,2);
+const roster=()=>(M().players||[]).filter(p=>p.pool!=='sub');
+const pool=()=>(M().players||[]).filter(p=>p.pool==='sub');
+const CK=(s=SESS())=>docs['ck'+s]||{};
+const st=id=>(CK()[id]||{}).s||'none';
+const RD=()=>M().round||{num:1,status:'idle'};
+const SF=(s=SESS())=>(M().subFor||{})[s]||{};
+const subAct=(pid,r,s=SESS())=>{const x=SF(s)[pid];return x&&r>=x.from?x.sub:null};
+const actor=(pid,r,s=SESS())=>subAct(pid,r,s)||pid;
+const seatingOf=(r,s=SESS())=>((M().seating||{})[s]||{})[r];
+const present=r=>roster().filter(p=>subAct(p.id,r)||['in','late'].includes(st(p.id))).map(p=>p.id);
+const gkey=(r,s=SESS())=>'s'+s+'r'+r;
+const gdoc=(r,s=SESS())=>docs[gkey(r,s)]||{};
+const gamesAt=(r,t,s=SESS())=>Object.entries(gdoc(r,s)).filter(([k,g])=>g&&g.t===t).map(([k,g])=>Object.assign({id:k},g)).sort((a,b)=>a.k-b.k);
+const live=g=>g.status!=='voided';
+const blocking=g=>g.status==='disputed'||g.status==='review';
+function sDate(n){const S=SET();const [y,m,d]=(S.firstDate||'2026-12-01').split('-').map(Number);return new Date(y,m-1,d+(n-1)*(+S.everyDays||7))}
+const dlabel=n=>sDate(n).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+const sessLabel=(n=SESS())=>SET().type==='league'?`Session ${n} · ${dlabel(n)}`:dlabel(n);
+function eff(g){if(g.status!=='submitted')return g.status;const S=SET();const others=(g.seats||[]).filter(s=>s.p!==g.byP);if(others.every(s=>(g.confirms||{})[s.p]))return 'confirmed';if(now()-g.at>=S.autoConfirmMin*60000)return 'confirmed';return 'submitted'}
+function timeLeft(){const R=RD();if(R.status==='paused')return R.left||0;if(R.status==='live')return R.endsAt-now();if(R.status==='idle')return SET().roundMin*60000;return 0}
+function calc(d,seats,S){const sc={};seats.forEach(s=>sc[s.p]=0);if(!d||!d.outcome)return sc;
+  if(d.outcome==='wall'){seats.forEach(s=>sc[s.p]=S.scoring.wall);return sc}
+  const v=+d.value||0;sc[d.winner]=v+(d.self?S.scoring.selfPick:0)+(d.jokerless?S.scoring.jokerless:0);
+  if(!d.self&&d.disc)sc[d.disc]=d.exp==='high'?S.scoring.discHigh:S.scoring.discLow;return sc}
+function metPairs(beforeR){const m={};for(let s=1;s<=SESS();s++)for(let r=1;r<=SET().rounds;r++){if(s===SESS()&&r>=beforeR)break;const x=seatingOf(r,s);if(!x)continue;x.tables.forEach(t=>{const ps=t.seats.map(y=>y.p);for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const k=[ps[i],ps[j]].sort().join('|');m[k]=(m[k]||0)+1}})}return m}
+function rankRows(arr){arr.sort((a,b)=>b.pts-a.pts||b.mj-a.mj||a.ti-b.ti||a.name.localeCompare(b.name));
+  arr.forEach((x,i)=>{const p=arr[i-1];x.rank=p&&p.pts===x.pts&&p.mj===x.mj&&p.ti===x.ti?p.rank:i+1});
+  arr.forEach(x=>{x.tie=arr.filter(y=>y.rank===x.rank).length>1;x.rl=(x.tie?'T-':'')+x.rank});return arr}
+/* session standings: best N per round, tie-breaks mahjongs then fewest throw-ins */
+function standings(maxR,s=SESS()){
+  const S=SET();const rows={};
+  roster().forEach(p=>rows[p.id]={id:p.id,name:p.name,pts:0,mj:0,ti:0,gp:0,rp:{}});
+  for(let r=1;r<=S.rounds&&r<=(maxR||99);r++){
+    const per={};
+    Object.values(gdoc(r,s)).forEach(g=>{if(!g||eff(g)!=='confirmed')return;(g.seats||[]).forEach(x=>{if(!rows[x.p])return;(per[x.p]=per[x.p]||[]).push({pts:(g.scores||{})[x.p]||0,mj:g.outcome==='win'&&g.winner===x.p?1:0});rows[x.p].gp++;if(g.outcome==='win'&&!g.self&&g.disc===x.p)rows[x.p].ti++})});
+    Object.entries(per).forEach(([pid,l])=>{l.sort((a,b)=>b.pts-a.pts||b.mj-a.mj);const c=S.countBest==='all'?l:l.slice(0,+S.countBest);const p=c.reduce((a,x)=>a+x.pts,0);rows[pid].pts+=p;rows[pid].mj+=c.reduce((a,x)=>a+x.mj,0);rows[pid].rp[r]=p});
+  }
+  return rankRows(Object.values(rows));
+}
+function season(){const rows={};roster().forEach(p=>rows[p.id]={id:p.id,name:p.name,pts:0,mj:0,ti:0,gp:0,sp:{}});
+  for(let s=1;s<=SESS();s++)standings(null,s).forEach(x=>{const r=rows[x.id];if(!r)return;r.pts+=x.pts;r.mj+=x.mj;r.ti+=x.ti;r.gp+=x.gp;r.sp[s]=x.pts});
+  return rankRows(Object.values(rows))}
+function withMoves(){const cur=standings();const R=RD();const base=R.status==='called'?R.num:R.num-1;if(base<1)return cur;const prev={};standings(base).forEach(x=>prev[x.id]=x.rank);
+  if(R.status==='called'){const p2={};standings(R.num-1).forEach(x=>p2[x.id]=x.rank);cur.forEach(x=>x.mv=R.num>1?p2[x.id]-x.rank:0);return cur}
+  cur.forEach(x=>x.mv=prev[x.id]?prev[x.id]-x.rank:0);return cur}
+function seasonMoves(){const cur=season();if(SESS()<2)return cur;const prev={};const rows={};roster().forEach(p=>rows[p.id]={id:p.id,name:p.name,pts:0,mj:0,ti:0});for(let s=1;s<SESS();s++)standings(null,s).forEach(x=>{const r=rows[x.id];if(r){r.pts+=x.pts;r.mj+=x.mj;r.ti+=x.ti}});rankRows(Object.values(rows)).forEach(x=>prev[x.id]=x.rank);cur.forEach(x=>x.mv=prev[x.id]-x.rank);return cur}
+
+/* seating */
+function genSeating(r){
+  const S=SET();let ids=present(r);const n=ids.length;
+  if(n<3)return {err:'Need at least 3 players checked in.'};
+  const T=Math.ceil(n/4),threes=(4-n%4)%4;
+  if(threes>T)return {err:`${n} players can't be split into tables of 3 and 4. Add a walk-in or a sub.`};
+  const sizes=[];for(let i=0;i<T;i++)sizes.push(i<T-threes?4:3);
+  let notes=[],method='';
+  const prevSt=r>1?standings(r-1):[];const rk={};prevSt.forEach(x=>rk[x.id]=x.rank);
+  const prev=seatingOf(r-1);
+  if(r>1&&S.seating==='rotation'){
+    const prevIds=prev?prev.tables.flatMap(t=>t.seats.map(s=>s.p)).sort().join():'';
+    if(prev&&prevIds===ids.slice().sort().join()){
+      const pt=prev.tables,Tn=pt.length,w=(t,x)=>(t.seats.find(s=>s.w===x)||{}).p||null;
+      const grid=pt.map((t,i)=>{const below=pt[(i-1+Tn)%Tn],above=pt[(i+1)%Tn];return {E:w(t,'N'),S:w(t,'S'),W:w(above,'W'),N:w(below,'E')}});
+      const cnt=g=>WINDS.filter(x=>g[x]).length;let adj=0;
+      for(let guard=0;guard<50;guard++){const lo=grid.findIndex(g=>cnt(g)<3);if(lo<0)break;let best=-1,bd=99;grid.forEach((g,j)=>{if(cnt(g)===4){const dd=Math.min(Math.abs(j-lo),Tn-Math.abs(j-lo));if(dd<bd){bd=dd;best=j}}});if(best<0)break;const from=['N','W','E','S'].find(x=>grid[best][x]);const to=WINDS.find(x=>!grid[lo][x]);grid[lo][to]=grid[best][from];grid[best][from]=null;adj++}
+      grid.forEach(g=>{if(!g.E){const f=['N','W','S'].find(x=>g[x]);if(f){g.E=g[f];g[f]=null}}});
+      const tables=grid.map((g,i)=>({n:i+1,seats:WINDS.filter(x=>g[x]).map(x=>({w:x,p:g[x]}))}));
+      const threesN=tables.filter(t=>t.seats.length<4).length;
+      return {basis:present(r).slice().sort().join()+'#',tables,method:'Fixed rotation: East moved up one table, West moved down one table, North slid to East, South stayed put.',note:'East players arriving from the table below take the North seat. The last table wraps to Table 1.'+(threesN?` ${threesN} table${threesN>1?'s have':' has'} 3 players, so the open seat travels with the rotation${adj?` (${adj} player${adj>1?'s':''} shifted to keep every table at 3 or more)`:''}. Tap a sub on the bench to fill.`:''),published:false};
+    }
+    notes.push('The player count or table sizes changed since last round, so rotation could not be applied. Tables were rebuilt from current standings.');
+    ids.sort((a,b)=>(rk[a]||999)-(rk[b]||999)||nm(a).localeCompare(nm(b)));method='Rebuilt by standings';
+  }else if(r===1){
+    if(S.round1==='seeded'){ids.sort((a,b)=>(P(b).rating||0)-(P(a).rating||0));method='Round 1 seeded by rating: top 4 at Table 1.'}
+    else{ids=shuffle(ids);method='Round 1 random draw.'}
+  }else{ids.sort((a,b)=>(rk[a]||999)-(rk[b]||999)||nm(a).localeCompare(nm(b)));method='Ranked: ranks 1 to 4 at Table 1, 5 to 8 at Table 2, and so on.'}
+  const basis=present(r).slice().sort().join()+'#'+(r>1&&S.seating==='ranked'?prevSt.map(x=>x.id).join():'');
+  let groups=[],i=0;sizes.forEach(z=>{groups.push(ids.slice(i,i+z));i+=z});
+  if(S.avoidRepeats&&(r>1||SESS()>1)&&!(r>1&&S.seating==='rotation')){
+    const met=metPairs(r);const rep=g=>{let c=0;for(let a=0;a<g.length;a++)for(let b=a+1;b<g.length;b++)c+=met[[g[a],g[b]].sort().join('|')]||0;return c};
+    let swaps=0;
+    for(let pass=0;pass<4;pass++)for(let t=0;t<groups.length-1;t++){
+      let A=groups[t],B=groups[t+1],best=rep(A)+rep(B),bm=null;
+      for(let a=0;a<A.length;a++)for(let b=0;b<B.length;b++){const A2=A.slice(),B2=B.slice();[A2[a],B2[b]]=[B[b],A[a]];const s=rep(A2)+rep(B2);if(s<best){best=s;bm=[A2,B2]}}
+      if(bm){groups[t]=bm[0];groups[t+1]=bm[1];swaps++}
+    }
+    const left=groups.reduce((a,g)=>a+rep(g),0);
+    if(swaps||left)notes.push(swaps?`Made ${swaps} swap${swaps>1?'s':''} between neighboring tables to avoid repeat opponents.${left?` ${left} repeat pairing${left>1?'s':''} couldn't be avoided.`:''}`:`${left} repeat pairing${left>1?'s':''} couldn't be avoided.`);
+  }
+  if(threes)notes.push(`${n} players: ${T-threes} table${T-threes!==1?'s':''} of 4 and ${threes} of 3 (at the bottom of the room). Tap a sub on the bench to fill instead.`);
+  const tables=groups.map((g,ti)=>{const w=g.length===4?shuffle(WINDS):shuffle(['E','S','W']);return {n:ti+1,seats:g.map((p,k)=>({w:w[k],p})).sort((a,b)=>WINDS.indexOf(a.w)-WINDS.indexOf(b.w))}});
+  return {tables,method,note:notes.join(' '),published:false,basis};
+}
+function mySeat(me,r){const s=seatingOf(r);if(!s||!s.published)return null;for(const t of s.tables)for(const x of t.seats)if(actor(x.p,r)===me)return {t,seat:x};return null}
+function tableOfPid(pid,r){const s=seatingOf(r);if(!s)return null;return s.tables.find(t=>t.seats.some(x=>x.p===pid||actor(x.p,r)===pid))||null}
+function viewRound(){const R=RD();const S=SET();if(R.status==='called'&&R.num<S.rounds&&seatingOf(R.num+1)&&seatingOf(R.num+1).published)return R.num+1;return R.num}
+function tableStatus(r,t){const S=SET(),gs=gamesAt(r,t.n),lv=gs.filter(live);const dis=gs.find(g=>g.status==='disputed'),rev=gs.find(g=>g.status==='review');const pend=gs.find(g=>eff(g)==='submitted');
+  if(dis)return {k:'r',txt:`Dispute · Game ${dis.k}`,done:lv.length};
+  if(rev)return {k:'y',txt:`Table review · Game ${rev.k}`,done:lv.length};
+  if(lv.length>=S.maxGames)return {k:'g',txt:pend?'Waiting on confirm':'Done',done:lv.length};
+  if(pend)return {k:'y',txt:`Waiting on confirm · ${Math.max(0,Math.round((now()-pend.at)/60000))} min`,done:lv.length};
+  if(RD().num===r&&RD().status==='live')return {k:'b',txt:`Game ${lv.length+1} in play`,done:lv.length};
+  return {k:'',txt:lv.length?`${lv.length} played`:'Not started',done:lv.length}}
+function addAudit(e){const id=now().toString(36)+uid();patch('audit',{[id]:Object.assign({at:now(),sess:SESS()},e)})}
+function outbox(pid,text){const p=P(pid);if(!p)return;const id=now().toString(36)+uid();patch('outbox',{[id]:{to:pid,name:p.name,phone:p.phone||'',email:p.email||'',text,at:now()}})}
+const gA=(g,p)=>{const x=(g.seats||[]).find(s=>s.p===p);return x&&x.a||actor(p,g.r,g.s||SESS())};
+const absentSeated=r=>{const s=seatingOf(r);if(!s)return [];return s.tables.flatMap(t=>t.seats.map(x=>x.p)).filter(p=>!present(r).includes(p))};
+const logo=(px,fs=9)=>{const l=M().logo;return typeof l==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(l)?`<img src="${l}" alt="Club logo" style="width:${px}px;height:${px}px;object-fit:contain;flex-shrink:0;display:block">`:`<div class="logo" role="img" aria-label="Club logo placeholder" style="width:${px}px;height:${px}px;font-size:${fs}px">YOUR<br>LOGO</div>`};
+const isAvail=(sid,s)=>((docs.avail||{})[sid]||{})[s]!==false;
+const subTaken=(sid,s)=>Object.values(SF(s)).some(v=>v.sub===sid);
+
+/* ---------- QR ---------- */
+let qrImg=null;
+function qrData(){if(qrImg)return qrImg;try{if(typeof QRCode==='undefined')return null;const d=document.createElement('div');new QRCode(d,{text:ARTIFACT_URL+'#checkin',width:512,height:512,correctLevel:QRCode.CorrectLevel.M});const c=d.querySelector('canvas');qrImg=c?c.toDataURL('image/png'):null;return qrImg}catch(e){return null}}
+const qrBox=sz=>{const q=qrData();return q?`<img src="${q}" alt="QR code that opens check-in" width="${sz}" height="${sz}" style="display:block;background:#fff;padding:${Math.round(sz/16)}px;border-radius:${Math.round(sz/12)}px">`:`<div style="width:${sz}px;height:${sz}px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:12px;color:var(--mut);font-size:13px;text-align:center;padding:10px">QR code loads when online</div>`};
+
+/* ---------- render ---------- */
+const $=s=>document.querySelector(s);
+const ic=(d,sz=24)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const icon={table:ic('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>'),score:ic('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13 7l4 4"/>'),standings:ic('<path d="M5 20V11M12 20V4M19 20v-6"/>'),sub:ic('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8h5M19.5 5.5v5"/>'),setup:ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'),roster:ic('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3 2.8 3 5.5"/>'),round:ic('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>'),msg:ic('<path d="M4 5h16v11H8l-4 4V5z"/>'),tv:ic('<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',18),chk:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:auto;flex-shrink:0"><path d="M5 12l5 5 9-10"/></svg>'};
+
+function render(){
+  const a=document.activeElement,fid=a&&a.id,ss=a&&a.selectionStart;
+  $('#app').innerHTML=protoBar()+(ui.role==='player'?playerView():ui.role==='display'?displayView():tdView());
+  $('#ov').innerHTML=ui.modal?modalView():'';
+  if(fid){const e=document.getElementById(fid);if(e){e.focus();try{if(ss!=null&&e.setSelectionRange)e.setSelectionRange(ss,ss)}catch(x){}}}
+  if(ui.role==='display')fitStage();
+  tick();
+}
+function protoBar(){
+  const people=(M().players||[]).slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const sy={local:['','Saved on this device'],connecting:['','Connecting…'],slow:['err','Shared data not reachable yet'],live:['live','Live sync on'],err:['err','Sync stopped · saved here']}[sync]||['',''];
+  return `<div class="proto"><b>Prototype</b><div class="seg" role="group" aria-label="View as">${['player','td','display'].map(r=>`<button data-a="role" data-v="${r}" aria-pressed="${ui.role===r}">${{player:'Player',td:'Admin',display:'Display'}[r]}</button>`).join('')}</div>
+  ${ui.role==='player'?`<label class="row" style="gap:6px;font:700 13px var(--f);color:#D7DCE8">Playing as<select id="mesel" data-c="me"><option value="">Choose a player</option>${people.map(p=>`<option value="${h(p.id)}" ${p.id===ui.me?'selected':''}>${h(p.name)}${p.pool==='sub'?' (sub)':''}</option>`).join('')}</select></label>`:''}
+  <div class="sp"><span class="sync ${sy[0]}"><i></i>${sy[1]}</span><button class="pbtn" data-a="loadTest">Load test data</button><button class="pbtn w" data-a="export">Export results</button></div></div>`;
+}
+
+/* ---------- PLAYER ---------- */
+function phHead(){const S=SET(),R=RD();return `<div class="stripes ph">${logo(44)}<div><div class="serif" style="font-size:16px">${h(S.club)}</div><div style="font:italic 800 18px/1.15 var(--f);color:var(--pri)">${h(S.name)}</div></div></div><div class="scallop"></div>
+  <div style="background:var(--slate);color:#fff;padding:6px 20px 0;font:700 17px/1.3 var(--s)">${h(sessLabel())} <span style="font:600 14px var(--f);color:#E8ECF5">· ${h(S.startTime)}</span></div>
+  <div class="band"><div><div class="lbl">Round</div><div class="serif" style="font-size:26px">${M().seasonOver?'Final':`${R.num} of ${S.rounds}`}</div></div><div style="text-align:right"><div class="lbl">${R.status==='paused'?'Paused':'Time left'}</div><div class="tmr num" style="font:700 26px/1.15 var(--f)">${tfmt(timeLeft())}</div></div></div>`}
+function playerView(){
+  const me=ui.me&&P(ui.me)?ui.me:null;
+  if(!me)return `<div class="phone">${phHead()}<main class="pmain">${findMe()}</main></div>`;
+  const tabs={table:pTable,score:pScore,standings:pStandings,sub:pSub};
+  const pend=pendingForMe(me).length+fixForMe(me).length;
+  return `<div class="phone">${phHead()}<main class="pmain">${(tabs[ui.ptab]||pTable)(me)}</main>
+  <nav class="nav" aria-label="Main">${[['table','My Table'],['score','Score'],['standings','Standings'],['sub','Sub']].map(([k,l])=>`<button data-a="ptab" data-v="${k}" ${ui.ptab===k?'aria-current="page"':''}>${icon[k]}${l}${k==='score'&&pend?`<span class="dot">${pend}</span>`:''}</button>`).join('')}</nav></div>`;
+}
+function findMe(){const q=ui.find.toLowerCase();const list=(M().players||[]).filter(p=>!q||p.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!(M().players||[]).length)return `<div class="empty"><b>No players yet</b><span>Tap Load test data at the top, or add players as the Admin.</span></div>`;
+  return `<div><div class="lbl">${ui.qrIn?'Scanned the QR code':'Welcome'}</div><h1 class="h1">Find your name</h1><div class="mut small" style="font-weight:600">Then tap “I'm here” to check in. In the real app, a magic link remembers you.</div></div><input id="findme" type="text" data-f="find" placeholder="Start typing your name" value="${h(ui.find)}"><div style="display:flex;flex-direction:column;gap:8px">${list.slice(0,40).map(p=>`<button class="ch" data-a="pickMe" data-v="${h(p.id)}"><span class="wd" style="width:36px;height:36px;border:0;background:var(--pri2);color:var(--pri)">${h(ini(p.id))}</span>${h(p.name)}${p.pool==='sub'?' <span class="pill b">Sub</span>':''}</button>`).join('')}</div>`}
+function pendingForMe(me){const r=RD().num;const ms=mySeat(me,r);if(!ms)return [];return gamesAt(r,ms.t.n).filter(g=>g.status==='submitted'&&eff(g)==='submitted'&&g.byP!==ms.seat.p&&!(g.confirms||{})[ms.seat.p])}
+function fixForMe(me){const r=RD().num;const ms=mySeat(me,r);if(!ms||ms.seat.w!=='E')return [];return gamesAt(r,ms.t.n).filter(g=>g.status==='review')}
+function lastSessionCard(me){const s=SESS()-1;if(s<1||SET().type!=='league')return '';const x=standings(null,s).find(y=>y.id===me);if(!x)return '';return `<div class="card small" style="background:#FBFAF5"><b>Session ${s} final:</b> you finished #${x.rl} with ${x.pts} points.</div>`}
+function pTable(me){
+  const S=SET(),R=RD(),p=P(me),s=st(me),isSub=p.pool==='sub';
+  if(M().seasonOver)return `<h1 class="h1">That's a wrap on ${h(S.name)}!</h1><p class="mut">Final standings are in the Standings tab.</p>`;
+  const total=roster().length,inN=roster().filter(x=>['in','late'].includes(st(x.id))).length;
+  const covered=subAct(me,R.num);
+  if(isSub&&!Object.values(SF()).some(v=>v.sub===me))return `<h1 class="h1">No sub assignment today</h1><div class="card small">The League Admin will text you when you're needed. Set the dates you can play in the Sub tab.</div>`;
+  if(!isSub&&!['in','late'].includes(s)&&!covered){
+    if(s==='noshow'||s==='out')return `<h1 class="h1">You're marked ${s==='out'?'out':'as a no-show'}</h1><p class="mut">Ask the League Admin if that's a mistake.</p>`;
+    return `${lastSessionCard(me)}<div class="card row" style="gap:14px;flex-wrap:nowrap"><div style="width:56px;height:56px;border-radius:50%;background:var(--pri2);color:var(--pri);display:flex;align-items:center;justify-content:center;font:800 20px var(--f);flex-shrink:0">${h(ini(me))}</div><div style="flex:1"><div class="lbl">Checking in as</div><div style="font:800 22px/1.25 var(--f)">${h(p.name)}</div></div><button class="b s" data-a="notMe">Not you?</button></div>
+    <button class="btn" data-a="checkin">I'm here! Check me in</button>
+    ${s==='eta'?`<div class="pill y" style="align-self:center">The League Admin knows you're on the way</div>`:`<button class="btn o" data-a="eta">Running late? Tell the League Admin</button>`}
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row" style="justify-content:space-between"><b>Players checked in</b><span class="num" style="font:800 20px var(--f)">${inN} <span class="mut" style="font-size:15px">of ${total}</span></span></div><div class="bar" style="height:12px"><i style="width:${total?inN/total*100:0}%"></i></div><div class="mut small">Your table and seat appear here and on the big screen when Round ${R.num} is posted.</div></div>`;
+  }
+  if(covered&&!isSub)return `<h1 class="h1">You have a sub today</h1><div class="card"><b>${h(nm(covered))}</b> is playing your seat. Their scores count toward your standings.</div>`;
+  const r=viewRound(),ms=mySeat(me,r);
+  if(!ms)return `<h1 class="h1">You're checked in</h1><div class="card"><b>Round ${r} tables aren't posted yet.</b><div class="mut small" style="margin-top:6px">Your table and seat show up here and on the big screen as soon as the League Admin publishes them.</div></div>`;
+  const t=ms.t,mine=ms.seat,gs=gamesAt(r,t.n),lv=gs.filter(live);
+  const pos={N:'grid-area:1/2',W:'grid-area:2/1',E:'grid-area:2/3',S:'grid-area:3/2'};
+  const seatsHtml=t.seats.map(x=>{const a=actor(x.p,r);return `<div class="seat ${a===me?'me':''}" style="${pos[x.w]}"><span class="wd">${x.w}</span>${h(sn(a))}${a!==x.p?`<span class="mut" style="font-size:11px">sub for ${h(first(x.p))}</span>`:''}${a===me?'<span class="pill g">YOU</span>':''}</div>`}).join('');
+  const roundOn=R.num===r&&(R.status==='live'||R.status==='paused');
+  const isEast=mine.w==='E';const lock=gs.some(blocking);
+  const pend=pendingForMe(me),fix=fixForMe(me);
+  return `<div class="grid2"><div class="card"><div class="lbl">Your table</div><div class="serif" style="font-size:30px">Table ${t.n}</div></div><div class="card"><div class="lbl">Your seat</div><div class="serif" style="font-size:30px">${WN[mine.w]}</div></div></div>
+  <div class="tbl7">${seatsHtml}<div class="felt" style="grid-area:2/2">${t.n}</div></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row" style="justify-content:space-between"><b>Game ${Math.min(lv.length+1,S.maxGames)} of ${S.maxGames}</b>${r!==R.num?`<span class="pill b">Round ${r} up next</span>`:''}</div>
+  ${gs.length?gs.map(g=>`<div class="small row" style="justify-content:space-between"><span>Game ${g.k}: ${gameLine(g)}</span>${statusPill(g)}</div>`).join(''):'<div class="mut small">No games yet this round.</div>'}</div>
+  ${fix.length?`<button class="btn red" data-a="ptab" data-v="score">Game ${fix[0].k} was flagged. Review it</button>`:''}
+  ${pend.length?`<button class="btn" data-a="ptab" data-v="score">Confirm Game ${pend[0].k} score</button>`:''}
+  ${roundOn&&!lock&&lv.length<S.maxGames?(isEast?`<button class="btn" data-a="startEntry">Enter Game ${lv.length+1} score</button><div class="mut small" style="text-align:center">You're East, so you keep score. Your tablemates confirm on their phones.</div>`:`<div class="mut small" style="text-align:center">${h(first(actor(t.seats.find(x=>x.w==='E').p,r)))} is East and keeps score. You'll confirm each game here.</div>`):''}
+  ${lock&&!fix.length?`<div class="card" style="border-color:var(--red)"><b style="color:var(--red)">Table paused</b><div class="small mut">${gs.some(g=>g.status==='disputed')?'The League Admin is reviewing a flagged game.':'East is reviewing a flagged game.'}</div></div>`:''}
+  ${!roundOn&&r===R.num&&R.status==='idle'?'<div class="pill b" style="align-self:center">Waiting for the League Admin to start the round</div>':''}`;
+}
+function gameLine(g){if(g.status==='voided')return 'voided (time called)';if(g.outcome==='wall')return 'wall game';return `${h(first(gA(g,g.winner)))} won, ${(g.scores||{})[g.winner]}`}
+function statusPill(g){const e=eff(g);return e==='confirmed'?`<span class="pill g">${g.corrected?'Corrected':'Confirmed'}</span>`:e==='submitted'?'<span class="pill y">Waiting</span>':e==='review'?'<span class="pill y">Table review</span>':e==='disputed'?'<span class="pill r">With Admin</span>':'<span class="pill">Voided</span>'}
+function pScore(me){
+  const S=SET(),R=RD(),r=R.num,ms=mySeat(me,r);
+  if(!ms)return `<h1 class="h1">Score</h1><div class="card mut">You'll see score entry and confirmations here once you're seated.</div>`;
+  const t=ms.t,gs=gamesAt(r,t.n),lv=gs.filter(live);
+  if(ui.flagFor){const g=gs.find(x=>x.id===ui.flagFor);if(g)return flagForm(g)}
+  const fix=fixForMe(me);
+  if(ui.fixGid){const g=gs.find(x=>x.id===ui.fixGid);if(g)return scoreForm(me,ms,g.k,g)}
+  let out='';
+  if(fix.length)out+=fix.map(g=>`<div class="card" style="border:2px solid var(--red);display:flex;flex-direction:column;gap:8px"><div class="lbl" style="color:var(--red)">Flagged · Game ${g.k}</div><b>${h(first(g.flag.by))} says: “${h(g.flag.note||'Something looks off')}”</b>${breakdown(g)}${scoreRows(g.seats,g.scores,g,r)}<div class="mut small">You entered this game, so you get the first look. Fix it and the table re-confirms, or send it to the League Admin.</div><button class="btn" data-a="fixGame" data-v="${g.id}">Fix the score</button><button class="btn o" data-a="keepAsIs" data-v="${g.id}">It's right. Send to League Admin</button></div>`).join('');
+  const pend=pendingForMe(me);
+  if(pend.length)out+=pend.map(g=>confirmCard(g)).join('');
+  const isEast=ms.seat.w==='E'||ui.eastOverride;const roundOn=R.status==='live'||R.status==='paused';
+  if(!roundOn)return out+(out?'':`<h1 class="h1">Score</h1><div class="card mut">${R.status==='called'?'Time was called. Score entry is closed for this round.':'Score entry opens when the round starts.'}</div>`);
+  const rev=gs.find(g=>g.status==='review'),dis=gs.find(g=>g.status==='disputed');
+  if(dis)return out+`<div class="card" style="border-color:var(--red)"><b style="color:var(--red)">Table paused</b><div class="small mut">Game ${dis.k} is with the League Admin. Score entry reopens when it's resolved.</div></div>`;
+  if(rev&&!fix.length)return out+`<div class="card" style="border-color:#C7A64A"><b>Game ${rev.k} is under table review</b><div class="small mut">${h(first(rev.flag.by))} flagged it. East can fix it or send it to the League Admin.</div></div>`;
+  if(rev)return out;
+  if(lv.length>=S.maxGames)return out+`<div class="card"><b>All ${S.maxGames} games are in.</b><div class="mut small">Score entry is locked for Table ${t.n} this round. Your best ${S.countBest==='all'?'games':S.countBest} count.</div></div>`;
+  if(!isEast)return out+(pend.length?'':`<h1 class="h1">Nothing to confirm</h1>`)+`<div class="card small mut">${h(first(actor(t.seats.find(x=>x.w==='E').p,r)))} (East) enters each game. You'll confirm here.</div><button class="btn o" data-a="eastOverride">East's phone died? Enter the score</button>`;
+  return out+scoreForm(me,ms,lv.length+1+gs.filter(g=>!live(g)).length);
+}
+function confirmCard(g){return `<div class="card" style="border:2px solid var(--ink);display:flex;flex-direction:column;gap:8px"><div class="lbl">Confirm Game ${g.k} · ${g.edited?'fixed':'entered'} by ${h(first(g.by))}</div>${breakdown(g)}${scoreRows(g.seats,g.scores,g,RD().num)}<div class="grid2"><button class="btn" data-a="confirm" data-v="${g.id}">Looks right</button><button class="btn o" data-a="flag" data-v="${g.id}">Flag it</button></div></div>`}
+function breakdown(g){if(g.outcome==='wall')return '<div class="row"><span class="pill">Wall game</span></div>';return `<div class="row"><span class="pill">${g.value} hand</span><span class="pill">${g.self?'Self-picked':'Not self-picked'}</span><span class="pill">${g.jokerless?'Jokerless':'Not jokerless'}</span>${g.self?'':`<span class="pill">${g.exp==='high'?'2+ exposures':'0 to 1 exposures'}</span>`}</div>`}
+function scoreRows(seats,sc,g,r){return seats.map(s=>{const v=sc[s.p]||0;const a=s.a||actor(s.p,r);const role=g&&g.outcome==='win'?(g.winner===s.p?'Mahjong':(!g.self&&g.disc===s.p?'Threw the winning tile':'')):(g&&g.outcome==='wall'?'Wall game':'');return `<div class="prow"><span class="wd" style="width:26px;height:26px;font-size:11px">${s.w}</span><span class="n">${h(nm(a))}${role?`<span class="mut" style="display:block;font:600 13px var(--f)">${role}</span>`:''}</span><span class="pts ${v<0?'neg':''}">${sgn(v)}</span></div>`}).join('')}
+function flagForm(g){return `<h1 class="h1">Flag Game ${g.k}</h1><div class="card">${breakdown(g)}${scoreRows(g.seats,g.scores,g,RD().num)}</div><label class="fld">What's wrong?<textarea id="flagnote" data-f="flagNote" placeholder="Example: Shelley self-picked the winning tile">${h(ui.flagNote)}</textarea></label><button class="btn red" data-a="sendFlag" data-v="${g.id}">Send back to East</button><button class="btn o" data-a="cancelFlag">Cancel</button><div class="mut small">East reviews it first and can fix it. If East thinks it's right, it goes to the League Admin.</div>`}
+function scoreForm(me,ms,k,fixG){
+  const S=SET(),r=RD().num,t=ms.t;
+  const fresh=()=>fixG?{t:t.n,k,outcome:fixG.outcome,winner:fixG.winner,value:fixG.value,self:fixG.outcome==='win'?fixG.self:null,jokerless:fixG.outcome==='win'?fixG.jokerless:null,disc:fixG.disc,exp:fixG.exp,otherOn:fixG.value&&![25,30,35,40,45,50,55].includes(fixG.value)}:{t:t.n,k,outcome:null,winner:null,value:null,self:null,jokerless:null,disc:null,exp:null};
+  const d=ui.draft&&ui.draft.t===t.n&&ui.draft.k===k?ui.draft:(ui.draft=fresh());
+  const sc=calc(d,t.seats,S);
+  const ok=d.outcome==='wall'||(d.outcome==='win'&&d.value>0&&d.self!=null&&d.jokerless!=null&&(d.self||(d.disc&&d.exp)));
+  if(ui.step==='review'&&ok){
+    return `<div class="lbl">Step 2 of 2 · Table ${t.n}</div><h1 class="h1">Look right?</h1><div class="card">${breakdown(d)}${scoreRows(t.seats,sc,d,r)}</div><div class="mut small">Your tablemates confirm on their phones. Anyone can flag it back to you.</div><button class="btn" data-a="submitGame">${fixG?`Resubmit Game ${k}`:`Submit Game ${k}`}</button><button class="btn o" data-a="backFix">Go back and fix</button>`;
+  }
+  const ch=(a,v,on,label,extra='')=>`<button class="ch ${extra}" data-a="${a}" data-v="${h(v)}" aria-pressed="${on}">${label}${on?icon.chk:''}</button>`;
+  const wnr=d.winner;const vals=[25,30,35,40,45,50,55];
+  let q=`<div><h1 class="h1">${fixG?`Fix Game ${k}`:`Game ${k} score`}</h1><div class="mut small" style="font-weight:600">Table ${t.n} · Tap your answers. The app does the math.</div></div>
+  <section class="q"><div class="qh"><span class="qn">1</span>Who got mahjong?</div><div class="grid2">${t.seats.map(s=>ch('dWin',s.p,wnr===s.p,`<span class="wd">${s.w}</span>${h(first(actor(s.p,r)))}${actor(s.p,r)===me?' (you)':''}`)).join('')}</div>${ch('dWall','1',d.outcome==='wall','No winner (wall game)','c')}</section>`;
+  if(d.outcome==='win'){
+    const col=(a,b)=>`<span style="display:flex;flex-direction:column;align-items:center;flex:1">${a}<span class="mut small">${b}</span></span>`;
+    q+=`<section class="q"><div class="qh"><span class="qn">2</span>Hand value on the card</div><div class="grid4">${vals.map(v=>ch('dVal',v,d.value===v&&!d.otherOn,v,'c')).join('')}${ch('dOther','1',!!d.otherOn,'Other','c')}</div>${d.otherOn?`<input id="oval" type="number" inputmode="numeric" min="1" step="5" placeholder="Hand value" value="${d.value||''}" data-f="dvalue">`:''}</section>
+    <section class="q"><div class="qh"><span class="qn">3</span>Self-picked?</div><div class="mut small">${h(first(actor(wnr,r)))} drew the winning tile from the wall.</div><div class="grid2">${ch('dSelf','1',d.self===true,'Yes','c')}${ch('dSelf','0',d.self===false,'No','c')}</div></section>
+    <section class="q"><div class="qh"><span class="qn">4</span>Jokerless?</div><div class="mut small">Singles &amp; Pairs hands don't get the jokerless bonus.</div><div class="grid2">${ch('dJ','1',d.jokerless===true,'Yes','c')}${ch('dJ','0',d.jokerless===false,'No','c')}</div></section>`;
+    if(d.self===false)q+=`<section class="q"><div class="qh"><span class="qn">5</span>Who threw the winning tile?</div><div class="grid2">${t.seats.filter(s=>s.p!==wnr).map(s=>ch('dDisc',s.p,d.disc===s.p,`<span class="wd">${s.w}</span>${h(first(actor(s.p,r)))}`)).join('')}</div></section>
+    <section class="q"><div class="qh"><span class="qn">6</span>${h(first(actor(wnr,r)))}'s exposures</div><div class="grid2">${ch('dExp','low',d.exp==='low',col('0 to 1','groups showing'),'c')}${ch('dExp','high',d.exp==='high',col('2 or more','groups showing'),'c')}</div></section>`;
+  }
+  q+=`<div class="prev"><div class="lbl" style="margin-bottom:4px">Score preview</div>${scoreRows(t.seats,sc,d,r)}</div><button class="btn" data-a="review" ${ok?'':'disabled'}>Review score</button>${fixG?'<button class="btn o" data-a="cancelFix">Cancel</button>':''}${ui.eastOverride&&ms.seat.w!=='E'?'<button class="btn o" data-a="eastOff">Cancel, East will enter it</button>':''}`;
+  return q;
+}
+function pStandings(me){
+  const S=SET(),lg=S.type==='league';const view=lg?ui.sview:'session';
+  const rows=view==='season'?seasonMoves():withMoves();
+  const cred=P(me)&&P(me).pool==='sub'?Object.keys(SF()).find(k=>SF()[k].sub===me):me;
+  const x=rows.find(y=>y.id===cred);const meIsSub=cred!==me;
+  return `${lg?`<div class="seg" style="background:var(--soft);align-self:stretch">${[['session','This session'],['season','Season']].map(([k,l])=>`<button style="flex:1;color:var(--ink)" data-a="sview" data-v="${k}" aria-pressed="${view===k}">${l}</button>`).join('')}</div>`:''}
+  ${x?`<div class="card row" style="gap:16px;flex-wrap:nowrap"><div><div class="serif" style="font-size:40px">${x.tie?x.rl:'#'+x.rl}</div><div class="mut small">${meIsSub?'Credited player':'Your rank'} · of ${rows.length}</div></div><div style="flex:1"><b style="font-size:18px">${h(x.name)}</b><div class="small" style="color:var(--pri);font-weight:700">${x.mv>0?`Up ${x.mv} ${view==='season'?'since last session':'this round'}`:x.mv<0?`Down ${-x.mv}`:''}</div><div class="row small" style="margin-top:6px;gap:14px"><span><b class="num" style="font-size:18px">${x.pts}</b> pts</span><span><b>${x.mj}</b> mahjongs</span><span><b>${x.ti}</b> throw-ins</span></div></div></div>`:''}
+  <div class="row" style="justify-content:space-between"><h2 class="serif" style="margin:0;font-size:24px">${view==='season'?`${h(S.name)} standings`:h(sessLabel())}</h2><span class="pill g">Live</span></div>
+  <div>${rows.map(y=>`<div class="lb ${y===x?'me':''}"><span class="rk">${y.rl}</span><span style="flex:1"><b>${h(y.name)}</b>${y===x&&!meIsSub?' <span class="pill g">YOU</span>':''}<span class="mut" style="display:block;font-size:13px">${y.mj} mahjong${y.mj!==1?'s':''} · ${y.ti} throw-in${y.ti!==1?'s':''}${y.mv>0?` · ▲ ${y.mv}`:y.mv<0?` · ▼ ${-y.mv}`:''}</span></span><span class="pts">${y.pts}</span></div>`).join('')||'<div class="mut">No players yet.</div>'}</div>
+  <div class="mut small">Best ${S.countBest==='all'?'all':S.countBest} games per round count${view==='season'?', and each session adds to your season total':''}. Ties break on most mahjongs, then fewest throw-ins. “T-” means tied.</div>`;
+}
+function subOpts(){const S=SET(),R=RD(),out=[];const s0=SESS();
+  const startR=R.status==='idle'?R.num:R.num+1;for(let r=startR;r<=S.rounds;r++)out.push({s:s0,from:r,label:r===1?`${sessLabel(s0)} · Whole session`:`${sessLabel(s0)} · Round ${r} onward`});
+  if(S.type==='league')for(let s=s0+1;s<=S.sessions;s++)out.push({s,from:1,label:`${sessLabel(s)} · Whole session`});return out}
+function pSub(me){
+  const S=SET(),p=P(me);
+  if(p.pool==='sub'){const mine=[];for(let s=SESS();s<=(S.type==='league'?S.sessions:SESS());s++){const f=Object.entries(SF(s)).find(([k,v])=>v.sub===me);mine.push({s,f})}
+    return `<div><div class="lbl">Sub pool</div><h1 class="h1">When can you play?</h1><div class="mut small" style="font-weight:600">The League Admin only assigns you on dates you're available.</div></div>${mine.map(({s,f})=>`<div class="card row" style="justify-content:space-between"><div><b>${h(sessLabel(s))}</b><div class="mut small">${f?`Subbing for ${h(nm(f[0]))}${f[1].from>1?` from Round ${f[1].from}`:''}`:isAvail(me,s)?'Available':'Not available'}</div></div>${f?'<span class="pill g">Assigned</span>':`<button class="b s ${isAvail(me,s)?'p':''}" data-a="avail" data-v="${s}">${isAvail(me,s)?'Available ✓':'Not available'}</button>`}</div>`).join('')}`}
+  const mine=Object.entries(docs.subs||{}).filter(([k,v])=>v.pid===me&&v.sess).map(([k,v])=>Object.assign({id:k},v)).sort((a,b)=>b.at-a.at);
+  const opts=subOpts().filter(o=>!SF(o.s)[me]&&!mine.some(q=>q.sess===o.s&&q.status==='pending'));
+  const d=ui.subReq;if(d.opt==null||!opts[d.opt])d.opt=opts.length?0:null;const o=opts[d.opt];
+  const avail=o?pool().filter(x=>isAvail(x.id,o.s)&&!subTaken(x.id,o.s)):[];
+  const status=mine.length?`<div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="lbl">Your requests</div>${mine.map(q=>`<div class="row" style="justify-content:space-between"><span class="small">${h(sessLabel(q.sess))}${q.from>1?` · R${q.from}+`:''}${q.assigned?` · <b>${h(nm(q.assigned))}</b>`:q.pick?` · picked ${h(sn(q.pick))}`:''}</span><span class="pill ${q.status==='approved'?'g':q.status==='declined'?'r':'y'}">${q.status==='approved'?'Approved':q.status==='declined'?'Declined':'Pending'}</span></div>`).join('')}</div>`:'';
+  if(!opts.length)return `<h1 class="h1">Request a sub</h1><div class="card mut">Nothing left to request. Your requests are below.</div>${status}`;
+  return `<div><div class="lbl">Request a sub</div><h1 class="h1">Can't make it?</h1><div class="mut small" style="font-weight:600">Your sub's scores count toward your standings.</div></div>
+  <section class="q"><div class="qh"><span class="qn">1</span>Which session?</div>${opts.slice(0,6).map((x,i)=>`<button class="ch" data-a="srOpt" data-v="${i}" aria-pressed="${d.opt===i}"><span style="display:flex;flex-direction:column"><span>${h(x.label.split(' · ').slice(0,-1).join(' · '))}</span><span class="mut small">${h(x.label.split(' · ').pop())} · ${h(S.startTime)}</span></span>${d.opt===i?icon.chk:''}</button>`).join('')}</section>
+  <section class="q"><div class="qh"><span class="qn">2</span>Pick your sub</div><div class="mut small">From the league's sub list, available ${o?h(dlabel(o.s)):''}. Optional: the League Admin can assign someone.</div>${avail.map(x=>`<button class="ch" data-a="srPick" data-v="${h(x.id)}" aria-pressed="${d.pick===x.id}"><span class="wd" style="width:36px;height:36px;border:0;background:var(--pri2);color:var(--pri)">${h(ini(x.id))}</span><span style="display:flex;flex-direction:column">${h(x.name)}<span class="mut small">Available ${h(o?dlabel(o.s):'')}</span></span>${d.pick===x.id?icon.chk:''}</button>`).join('')||'<div class="mut small">No subs available that date.</div>'}</section>
+  <label class="fld">Reason (optional)<input id="srreason" type="text" data-f="srReason" value="${h(d.reason)}"></label>
+  <button class="btn" data-a="sendSub">Send to League Admin</button>${status}`;
+}
+
+/* ---------- TD ---------- */
+function tdView(){
+  const S=SET(),R=RD();
+  const disputes=allGames().filter(g=>g.status==='disputed').length;
+  const pendSubs=Object.values(docs.subs||{}).filter(q=>q.status==='pending'&&q.sess).length;
+  const navs=[['setup','Event setup',icon.setup],['roster','Roster',icon.roster],['tables','Table assignments',icon.table],['round','Round control',icon.round],['subs','Sub requests',icon.sub,pendSubs],['corr','Score corrections',icon.score,disputes],['msgs','Messages',icon.msg]];
+  const body={setup:tdSetup,roster:tdRoster,round:tdRound,tables:tdTables,subs:tdSubs,corr:tdCorr,msgs:tdMsgs}[ui.td]||tdSetup;
+  return `<header class="stripes ahead">${logo(44)}<div style="display:flex;flex-direction:column"><span class="serif" style="font-size:22px">Mahj League</span><span style="font:700 13px var(--f);color:var(--pri)">League Admin</span></div><div style="margin-left:auto" class="row"><button class="b d" data-a="role" data-v="display">${icon.tv}Open TV display</button></div></header><div class="scallop"></div>
+  <div class="aband"><span class="serif" style="font-size:22px">${h(S.name)}</span><span style="color:#E8ECF5">${S.type==='league'?`Session ${SESS()} of ${S.sessions} · `:''}${h(dlabel(SESS()))}, ${h(S.startTime)}${S.venue?' · '+h(S.venue):''}</span><span class="row" style="font-weight:800;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:${R.status==='live'?'#CFE0C8':'#D7DCE8'}"></span>${M().seasonOver?'Season complete':`Round ${R.num} of ${S.rounds} ${{idle:'not started',live:'live',paused:'paused',called:'time called'}[R.status]}`}${(R.status==='live'||R.status==='paused')?` · <span class="tmr num">${tfmt(timeLeft())}</span>`:''}</span>
+  <span style="margin-left:auto" class="row">${disputes?`<button class="alert r" data-a="td" data-v="corr">⚠ ${disputes} dispute${disputes>1?'s':''}</button>`:''}${pendSubs?`<button class="alert" data-a="td" data-v="subs">${pendSubs} sub request${pendSubs>1?'s':''}</button>`:''}</span></div>
+  <div class="awrap"><nav class="anav" aria-label="League Admin">${navs.map(([k,l,ico,c])=>`<button data-a="td" data-v="${k}" ${ui.td===k?'aria-current="page"':''}>${ico}${l}${c?`<span class="cnt">${c}</span>`:''}</button>`).join('')}</nav><main class="amain">${oldData()?'<div class="card" style="border-color:#C7A64A"><b>This tournament was made with the earlier prototype.</b> Tap Load test data or Reset tournament to start fresh with sessions.</div>':''}${body()}</main></div>`;
+}
+const allGames=()=>Object.keys(docs).filter(k=>/^s\d+r\d+$/.test(k)).flatMap(k=>{const s=+k.match(/^s(\d+)/)[1];return Object.entries(docs[k]).filter(([i,g])=>g&&g.t).map(([i,g])=>Object.assign({id:i,doc:k,s},g))});
+function tdSetup(){
+  const S=ui.sDirty||SET();const lg=S.type==='league';
+  const stepper=(f,v,min,max,unit='')=>`<div class="row" style="gap:6px"><button class="b s" data-a="sStep" data-v="${f}|-1|${min}|${max}" aria-label="Less">−</button><b class="num" style="min-width:44px;text-align:center;font-size:20px">${v}</b><button class="b s" data-a="sStep" data-v="${f}|1|${min}|${max}" aria-label="More">+</button>${unit?`<span class="mut small">${unit}</span>`:''}</div>`;
+  const opt=(f,v,l,sub)=>`<button class="ch" style="min-height:64px" data-a="sOpt" data-v="${f}|${v}" aria-pressed="${String(S[f])===String(v)}"><span style="display:flex;flex-direction:column;gap:2px">${l}${sub?`<span class="mut" style="font:600 13px/1.3 var(--f)">${sub}</span>`:''}</span>${String(S[f])===String(v)?icon.chk:''}</button>`;
+  const sc=S.scoring;const pr=(k,l,who)=>`<tr><td>${l}</td><td class="mut">${who}</td><td class="r"><input id="sc_${k}" type="number" step="5" style="max-width:100px;text-align:right" data-f="sc.${k}" value="${sc[k]}" aria-label="${l} points"></td></tr>`;
+  const dates=[];if(lg)for(let n=1;n<=S.sessions;n++){const [y,m,d]=(S.firstDate||'2026-12-01').split('-').map(Number);dates.push(new Date(y,m-1,d+(n-1)*(+S.everyDays||7)).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}))}
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 class="at">Event setup</h1><div class="mut" style="margin-top:6px">Changes apply to rounds and sessions that haven't started.</div></div><div class="row">${ui.sDirty?'<button class="b" data-a="sDiscard">Discard</button><button class="b p" data-a="sSave">Save changes</button>':'<span class="pill g">Saved</span>'}</div></div>
+  <div class="cols">
+   <div class="card" style="display:flex;flex-direction:column;gap:14px"><b class="serif" style="font-size:22px">Event</b>
+    <div class="fld">Logo<div class="row" style="gap:14px">${logo(64,11)}<button class="b" data-a="pickLogo">${M().logo?'Replace logo':'Upload logo'}</button>${M().logo?'<button class="b r" data-a="rmLogo">Remove</button>':''}</div><span class="mut small" style="font-weight:500">PNG, JPG or SVG. Shows on players' phones, this admin screen, and the TV. Saves right away.</span></div>
+    <div class="fld">Type<div class="grid2">${opt('type','league','League season','Many sessions, season standings')}${opt('type','tournament','One-day tournament','A single session')}</div></div>
+    <label class="fld">${lg?'Season name':'Tournament name'}<input id="s_name" type="text" data-f="s.name" value="${h(S.name)}"></label>
+    <label class="fld">Club or league<input id="s_club" type="text" data-f="s.club" value="${h(S.club)}"></label>
+    <div style="display:grid;gap:14px"><div class="fld">${lg?'First session':'Date'}${(()=>{const [y,mo,dd]=(S.firstDate||'2026-12-01').split('-').map(Number);const dim=new Date(y,mo,0).getDate();const cy=new Date().getFullYear();return `<div class="row" style="gap:6px;flex-wrap:nowrap"><select class="in" id="s_m" data-f="s.date.m" aria-label="Month" style="width:96px;flex:none">${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((n,i)=>`<option value="${i+1}" ${i+1===mo?'selected':''}>${n}</option>`).join('')}</select><select class="in" id="s_d" data-f="s.date.d" aria-label="Day" style="width:84px;flex:none">${Array.from({length:dim},(_,i)=>`<option value="${i+1}" ${i+1===dd?'selected':''}>${i+1}</option>`).join('')}</select><select class="in" id="s_y" data-f="s.date.y" aria-label="Year" style="width:104px;flex:none">${[cy-1,cy,cy+1,cy+2].map(v=>`<option value="${v}" ${v===y?'selected':''}>${v}</option>`).join('')}</select></div><span class="mut small" style="font-weight:600">${new Date(y,mo-1,dd).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</span>`})()}</div><label class="fld">Start time<input id="s_time" type="text" data-f="s.startTime" value="${h(S.startTime)}"></label></div>
+    <label class="fld">Venue<input id="s_venue" type="text" data-f="s.venue" value="${h(S.venue)}"></label>
+    ${lg?`<div class="fld">Sessions in season${stepper('sessions',S.sessions,1,20)}</div><div class="fld">Meets every${stepper('everyDays',S.everyDays,1,28,'days')}<span class="mut small" style="font-weight:500">${dates.map((d,i)=>`S${i+1} ${d}`).join(' · ')}</span></div>`:''}
+   </div>
+   <div class="card" style="display:flex;flex-direction:column;gap:14px"><b class="serif" style="font-size:22px">Rounds</b>
+    <div class="fld">Rounds per session${stepper('rounds',S.rounds,1,6)}</div>
+    <div class="fld">A round ends at<div class="row">${stepper('maxGames',S.maxGames,1,8,'games')}<span class="mut">or</span>${stepper('roundMin',S.roundMin,15,120,'min')}</div><span class="mut small" style="font-weight:500">Whichever comes first. A table stops entering scores at the game goal.</span></div>
+    <div class="fld">Games that count${stepper('countBest',S.countBest==='all'?S.maxGames:S.countBest,1,S.maxGames,`best of ${S.maxGames}`)}<button class="ch" style="min-height:44px" data-a="sOpt" data-v="countBest|all" aria-pressed="${S.countBest==='all'}">Count all games${S.countBest==='all'?icon.chk:''}</button></div>
+    <div class="fld">Auto-confirm a game after${stepper('autoConfirmMin',S.autoConfirmMin,0,30,'min (0 = instantly)')}</div>
+   </div>
+   <div class="card" style="display:flex;flex-direction:column;gap:14px"><b class="serif" style="font-size:22px">Seating</b>
+    <div class="fld">Round 1${opt('round1','random','Random draw')}${opt('round1','seeded','Seeded by rating','Top 4 ratings at Table 1')}</div>
+    <div class="fld">Later rounds${opt('seating','rotation','Fixed rotation (SLMC)','East moves up a table, West moves down, North slides to East, South stays')}${opt('seating','ranked','Ranked by standings','Ranks 1 to 4 at Table 1, 5 to 8 at Table 2, and so on')}</div>
+    <div class="fld">Avoid repeat opponents${opt('avoidRepeats',true,'Yes, when possible','Swaps with the next table if it cuts repeats (ranked and Round 1)')}${opt('avoidRepeats',false,'No')}</div>
+    <div class="mut small">Uneven counts: tap a sub on the bench in Table assignments. If there's none, the app builds the fewest 3-player tables, scored like 4-player tables.</div>
+   </div>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px"><b class="serif" style="font-size:22px">Scoring rules · NMJL Tournament preset</b><div class="mut small">Mahjong: winner gets the card value of the hand, plus bonuses below.</div>
+   <div style="overflow-x:auto"><table class="t"><thead><tr><th>Rule</th><th>Who</th><th class="r">Points</th></tr></thead><tbody>${pr('selfPick','Self-picked win','Winner')}${pr('jokerless','Jokerless hand','Winner')}${pr('discLow','Threw winning tile (winner has 0 to 1 exposures)','Discarder')}${pr('discHigh','Threw winning tile (winner has 2 or more exposures)','Discarder')}${pr('wall','Wall game','All players')}</tbody></table></div>
+   <div class="mut small">Self-picked wins have no discard penalty. Other non-winners get 0.</div></div>
+  <div class="card row" style="justify-content:space-between"><div><b>Testing tools</b><div class="mut small">Load test data fills 36 players and 6 subs. Reset clears everything but your rules.</div></div><div class="row"><button class="b" data-a="loadTest">Load test data</button><button class="b r" data-a="askReset">Reset tournament</button></div></div>`;
+}
+function seatList(t,r){return t.seats.map(x=>`${x.w} ${sn(actor(x.p,r))}`).join(' · ')}
+function tdRoster(){
+  const R=RD(),r=viewRound(),ps=roster();const cnt=k=>ps.filter(p=>st(p.id)===k).length;
+  const subN=Object.keys(SF()).length;
+  const f=ui.rf,q=ui.rq.toLowerCase();
+  let list=f==='pool'?pool():ps;
+  if(f==='none')list=ps.filter(p=>['none','eta'].includes(st(p.id)));if(f==='late')list=ps.filter(p=>st(p.id)==='late');if(f==='noshow')list=ps.filter(p=>['noshow','out'].includes(st(p.id)));
+  if(q)list=list.filter(p=>p.name.toLowerCase().includes(q));
+  list=list.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const lbl={in:['g','Checked in'],late:['y','Late'],eta:['b','On the way'],noshow:['r','No-show'],out:['r','Out'],none:['','Not here yet']};
+  const A=ui.add;
+  return `<div><h1 class="at">Roster</h1><div class="mut" style="margin-top:6px">${ps.length} players, ${pool().length} subs in the pool. ${h(sessLabel())} check-in is live.</div></div>
+  <div class="stat"><div><b>${cnt('in')}</b>Checked in</div><div><b>${cnt('late')}</b>Late arrival</div><div><b>${subN}</b>Playing as sub</div><div><b>${cnt('none')+cnt('eta')}</b>Not here yet</div><div><b>${cnt('noshow')+cnt('out')}</b>No-show or out</div></div>
+  <div class="cols"><div class="card" style="display:flex;flex-direction:column;gap:10px"><b class="serif" style="font-size:20px">Add a player</b>
+   <div class="row">${[['player','Registered player'],['walkin','Walk-in (checked in now)'],['sub','Sub pool']].map(([k,l])=>`<button class="b ${A.as===k?'d':''}" data-a="addAs" data-v="${k}">${l}</button>`).join('')}</div>
+   <label class="fld">Full name<input id="a_name" type="text" data-f="add.name" value="${h(A.name)}"></label>
+   <div class="grid2"><label class="fld">Phone<input id="a_phone" type="tel" data-f="add.phone" value="${h(A.phone)}"></label><label class="fld">Email<input id="a_email" type="email" data-f="add.email" value="${h(A.email)}"></label></div>
+   <label class="fld">Skill level<select class="in" id="a_skill" data-f="add.skill"><option value="">Choose</option>${['Beginner','Intermediate','Advanced'].map(s=>`<option ${A.skill===s?'selected':''}>${s}</option>`).join('')}</select></label>
+   <button class="b p" data-a="addPlayer">Add to roster</button></div>
+   <div style="display:flex;flex-direction:column;gap:18px"><div class="card row" style="gap:16px;flex-wrap:nowrap"><div style="flex:none">${qrBox(120)}</div><div><b class="serif" style="font-size:20px">QR check-in</b><div class="mut small">Players scan this (it's also on the TV), find their name, and tap “I'm here.”</div><button class="b s" style="margin-top:8px" data-a="role" data-v="display">Show on TV</button></div></div>
+   <div class="card" style="display:flex;flex-direction:column;gap:10px"><b class="serif" style="font-size:20px">Import from CSV</b><div class="mut small">Columns: Full name, Phone, Email, Skill level. Matching emails update existing players.</div><textarea id="csvtxt" placeholder="Jane Doe, 801-555-0100, jane@email.com, Beginner"></textarea><div class="row"><button class="b p" data-a="importCsv">Import pasted rows</button><button class="b" data-a="pickCsv">Choose file</button><button class="b" data-a="checkAll">Check in everyone (test)</button></div></div></div></div>
+  <div class="row"><input id="rq" type="text" data-f="rq" placeholder="Find a player" value="${h(ui.rq)}" style="max-width:260px">${[['all',`All ${ps.length}`],['none','Not here'],['late','Late'],['noshow','No-show'],['pool',`Sub pool ${pool().length}`]].map(([k,l])=>`<button class="b s ${f===k?'d':''}" data-a="rf" data-v="${k}">${l}</button>`).join('')}</div>
+  <div style="overflow-x:auto"><table class="t"><thead><tr><th>Player</th><th>Skill</th><th>Status</th><th>Round ${r} table</th><th class="r">Actions</th></tr></thead><tbody>${list.map(p=>{const s=st(p.id),L=lbl[s]||lbl.none,sf=SF()[p.id];const subbing=Object.entries(SF()).find(([k,v])=>v.sub===p.id);
+    const T=tableOfPid(subbing?subbing[0]:p.id,r);const open=ui.rt===p.id&&T;
+    return `<tr><td><b>${h(p.name)}</b>${p.walkIn?' <span class="pill b">Walk-in</span>':''}<div class="mut small">${h([p.phone,p.email].filter(Boolean).join(' · '))}</div></td><td class="small">${h(p.skill||'')}</td>
+    <td>${p.pool==='sub'?(subbing?`<span class="pill b">Subbing for ${h(sn(subbing[0]))}</span>`:'<span class="pill">Sub pool</span>'):`<span class="pill ${L[0]}">${L[1]}${(s==='in'||s==='late')&&(CK()[p.id]||{}).at?' · '+clock(CK()[p.id].at):''}</span>`}${sf?` <span class="pill b">Sub: ${h(sn(sf.sub))}${sf.from>1?' from R'+sf.from:''}</span>`:''}</td>
+    <td>${T?`<button class="b s ${open?'d':''}" data-a="rt" data-v="${p.id}" title="Table ${T.n}: ${h(seatList(T,r))}" aria-expanded="${!!open}">Table ${T.n} ${open?'▴':'▾'}</button>`:'<span class="mut small">Not seated</span>'}</td>
+    <td class="r"><div class="row" style="justify-content:flex-end;gap:6px">${p.pool==='sub'?'':(['in','late'].includes(s)?`<button class="b s" data-a="markOut" data-v="${p.id}">Mark out</button>`:`<button class="b s p" data-a="ck" data-v="${p.id}|in">Check in</button>${s!=='noshow'?`<button class="b s r" data-a="ck" data-v="${p.id}|noshow">No-show</button>`:''}`)}${s!=='none'&&p.pool!=='sub'?`<button class="b s" data-a="ck" data-v="${p.id}|none">Undo</button>`:''}<button class="b s" data-a="edit" data-v="${p.id}">Edit</button></div></td></tr>
+    ${open?`<tr><td colspan="5" style="background:#FBFAF5"><div class="row" style="gap:8px"><b>Table ${T.n}, Round ${r}:</b>${T.seats.map(x=>{const a=actor(x.p,r);return `<span class="pill ${a===p.id||x.p===p.id?'g':''}">${x.w} · ${h(nm(a))}${a!==x.p?` (for ${h(sn(x.p))})`:''}</span>`}).join('')}</div></td></tr>`:''}`}).join('')||'<tr><td colspan="5" class="mut">No players match. Load test data or add players above.</td></tr>'}</tbody></table></div>`;
+}
+function tdRound(){
+  const S=SET(),R=RD(),r=R.num,sea=seatingOf(r);const tl=timeLeft();
+  const nextSea=seatingOf(r+1);
+  let ctl='';
+  if(M().seasonOver)ctl=`<span class="pill g">Season complete</span><button class="b" data-a="reopen">Reopen last session</button>`;
+  else if(R.status==='idle')ctl=sea&&sea.published?`<button class="b p" data-a="startRound">Start Round ${r}</button>`:`<button class="b p" data-a="td" data-v="tables">Build Round ${r} tables</button>`;
+  else if(R.status==='live')ctl=`<button class="b" data-a="pause">Pause</button><button class="b" data-a="plus5">+5 min</button><button class="b r" data-a="askCall">Call time</button>`;
+  else if(R.status==='paused')ctl=`<button class="b p" data-a="resume">Resume</button><button class="b" data-a="plus5">+5 min</button><button class="b r" data-a="askCall">Call time</button>`;
+  else if(R.status==='called')ctl=nextSea&&nextSea.published?`<button class="b p" data-a="nextRound">Start Round ${r+1}</button>`:`<button class="b p" data-a="buildNext">Build Round ${r+1} tables</button>`;
+  const alerts=[];
+  allGames().filter(g=>g.status==='disputed').forEach(g=>alerts.push(`<div class="card row" style="justify-content:space-between;border-color:var(--red)"><div><b>${g.s!==SESS()?`S${g.s} · `:''}Table ${g.t} · Game ${g.k} sent to you</b><div class="small mut">${h(sn(g.flag&&g.flag.by))} flagged: “${h(g.flag&&g.flag.note||'No note')}”. East kept the score.</div></div><button class="b r" data-a="openCorr" data-v="${g.id}|${g.doc}">Review</button></div>`));
+  if(sea)sea.tables.forEach(t=>gamesAt(r,t.n).forEach(g=>{if(g.status==='review')alerts.push(`<div class="card row" style="justify-content:space-between;border-color:#C7A64A"><div><b>Table ${t.n} · Game ${g.k} under table review</b><div class="small mut">${h(sn(g.flag.by))} flagged it. East is fixing it. Nothing needed unless it comes to you.</div></div><button class="b" data-a="openCorr" data-v="${g.id}|${gkey(r)}">Look</button></div>`);
+    else if(eff(g)==='submitted'&&now()-g.at>=120000){const miss=(g.seats||[]).filter(s=>s.p!==g.byP&&!(g.confirms||{})[s.p]).map(s=>sn(actor(s.p,r)));alerts.push(`<div class="card row" style="justify-content:space-between"><div><b>Table ${t.n} · Game ${g.k} unconfirmed</b><div class="small mut">Waiting ${Math.round((now()-g.at)/60000)} min on ${h(miss.join(', '))}. Auto-confirms at ${S.autoConfirmMin} min.</div></div><button class="b" data-a="tdConfirm" data-v="${g.id}|${gkey(r)}">Confirm</button></div>`)}}));
+  const pendSubs=Object.values(docs.subs||{}).filter(q=>q.status==='pending'&&q.sess).length;
+  if(pendSubs)alerts.push(`<div class="card row" style="justify-content:space-between"><b>${pendSubs} sub request${pendSubs>1?'s':''}</b><button class="b" data-a="td" data-v="subs">Open</button></div>`);
+  const legend=[['g','Done'],['b','In play'],['y','Waiting or table review'],['r','With you'],['','Not started']];
+  const justDone=M().lastDone&&M().lastDone.s===SESS()-1&&R.num===1&&R.status==='idle';
+  return `${justDone?`<div class="card" style="background:var(--pri2);border-color:var(--pri);display:flex;flex-direction:column;gap:8px"><b class="serif" style="font-size:22px">Session ${SESS()-1} is complete. ${h(sessLabel())} is ready.</b><div class="small">Final Session ${SESS()-1} scores are saved and added to the season. Check-in for ${h(dlabel(SESS()))} is open.</div><div class="row"><button class="b p" data-a="td" data-v="tables">Build Round 1 tables</button><button class="b" data-a="undoAdvance">Undo, reopen Session ${SESS()-1}</button></div></div>`:''}
+  <div><h1 class="at">Round control</h1><div class="mut" style="margin-top:6px">${h(sessLabel())} · Round ${r}${R.startedAt?` started at ${clock(R.startedAt)}`:''}. Goal: ${S.maxGames} games or ${S.roundMin} minutes.</div></div>
+  <div class="card row" style="justify-content:space-between;gap:18px;background:var(--ink);color:#fff;border:0"><div><div class="lbl" style="color:#D7DCE8">Round ${r} of ${S.rounds} · ${R.status==='paused'?'Paused':'Time left'}</div><div class="big tmr ${R.status==='live'&&tl<=0?'flash':''}">${R.status==='called'?'Time':tfmt(tl)}</div>${R.status==='live'&&tl<=0?'<div style="color:#F2B8B0;font-weight:800">Time is up. Call time when you\'re ready.</div>':''}</div><div class="row">${ctl}</div></div>
+  <div class="mut small">Tables stop at ${S.maxGames} games on their own. Call time voids any game still in play (0 for everyone at that table). ${r===S.rounds?`Calling time on Round ${r} finishes ${S.type==='league'&&SESS()<S.sessions?`the session and opens ${h(sessLabel(SESS()+1))}`:'the event'}.`:'The next round unlocks after.'}</div>
+  ${R.status==='live'||R.status==='paused'?`<div class="row"><button class="b" data-a="simulate">Fill remaining games with random scores (test)</button><button class="b" data-a="confirmAll">Confirm all waiting games</button></div>`:''}
+  <div class="cols"><div style="display:flex;flex-direction:column;gap:12px"><div class="row" style="justify-content:space-between"><b class="serif" style="font-size:22px">Tables</b><div class="row small">${legend.map(([k,l])=>`<span class="pill ${k}">${l}</span>`).join('')}</div></div>
+   ${sea?`<div class="tables" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">${sea.tables.map(t=>{const ts=tableStatus(r,t);return `<div class="tstat" title="${h(seatList(t,r))}"><div class="row" style="justify-content:space-between"><b class="serif" style="font-size:18px">Table ${t.n}</b><span class="small mut">${ts.done} of ${S.maxGames}</span></div><div class="bar"><i style="width:${ts.done/S.maxGames*100}%"></i></div><span class="pill ${ts.k}">${ts.txt}</span></div>`}).join('')}</div>`:`<div class="empty">No tables for Round ${r} yet.<button class="b p" data-a="td" data-v="tables">Build tables</button></div>`}</div>
+   <div style="display:flex;flex-direction:column;gap:10px"><b class="serif" style="font-size:22px">Needs you ${alerts.length?`<span class="pill r">${alerts.length}</span>`:''}</b>${alerts.join('')||'<div class="mut">All clear.</div>'}</div></div>`;
+}
+function tdTables(){
+  const S=SET(),R=RD();const maxR=Math.min(S.rounds,R.status==='called'?R.num+1:R.num);
+  if(ui.tr==null||ui.tr>maxR)ui.tr=R.status==='called'&&R.num<S.rounds?R.num+1:R.num;
+  const r=ui.tr,sea=seatingOf(r);const locked=r<R.num||(r===R.num&&R.status!=='idle');
+  const prevSt=r>1?standings(r-1):[];const rk={};prevSt.forEach(x=>rk[x.id]=x.rl);
+  const met=metPairs(r);
+  const seated=sea?sea.tables.flatMap(t=>t.seats.map(s=>s.p)):[];
+  const unseated=present(r).filter(p=>!seated.includes(p));
+  const absent=seated.filter(p=>!present(r).includes(p));
+  const freeSubs=pool().filter(x=>isAvail(x.id,SESS())&&!subTaken(x.id,SESS()));
+  const sel=ui.sel;const selSeat=sel&&sel.t>0?sea&&sea.tables.find(t=>t.n===sel.t):null;
+  const bench=`<div class="card" style="display:flex;flex-direction:column;gap:8px;border-color:#C7A64A"><b>Bench</b>
+    ${unseated.length?`<div class="row" style="gap:6px"><span class="small mut">Checked in, not seated:</span>${unseated.map(p=>`<button class="b s ${sel&&sel.t===0&&sel.p===p?'d':''}" data-a="pick" data-v="0|${p}">${h(nm(p))}</button>`).join('')}</div>`:''}
+    <div class="row" style="gap:6px"><span class="small mut">Subs available ${h(dlabel(SESS()))}:</span>${freeSubs.map(x=>`<button class="b s ${sel&&sel.t===-1&&sel.p===x.id?'d':''}" data-a="pick" data-v="-1|${x.id}">${h(x.name)}</button>`).join('')||'<span class="small mut">None. Add one in Sub requests or Roster.</span>'}</div>
+    <div class="mut small">${sel&&sel.t===-1?`Now tap the seat ${h(first(sel.p))} should take. ${locked?'They join at the next game.':''}`:sel&&sel.t===0?(locked?'Tap “Add seat” on a 3-player table. They join at the next game; games already played count 0 for them.':'Now tap a seat to swap them in, or “Add seat” on a 3-player table.'):`Tap a sub, then a seat, to put them in for that player${locked?' (works mid-round: they join at the next game)':''}. Their scores count for the seated player.`}</div></div>`;
+  const selBar=selSeat?(()=>{const sx=selSeat.seats.find(x=>x.p===sel.p);if(!sx)return '';const a=actor(sel.p,r);return `<div class="card" style="position:sticky;top:60px;z-index:5;border:2px solid var(--slate);display:flex;flex-direction:column;gap:8px"><b>${h(nm(a))}${a!==sel.p?` (sub for ${h(nm(sel.p))})`:''} · Table ${selSeat.n} ${WN[sx.w]}</b><div class="row">${locked?'':'<span class="small mut">Tap another seat to swap.</span>'}${a!==sel.p?`<button class="b s" data-a="unsubSeat" data-v="${sel.p}">Remove sub</button>`:''}${freeSubs.map(x=>`<button class="b s p" data-a="seatSub" data-v="${x.id}">Put in ${h(x.name)}</button>`).join('')}${locked?'':`<button class="b s r" data-a="unseat">Remove from table</button>`}<button class="b s" data-a="clearSel">Cancel</button></div></div>`})():'';
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 class="at">Table assignments</h1><div class="mut" style="margin-top:6px">${h(sessLabel())}. Tap a player for options, or tap two players to swap. On a computer you can also drag one onto another.</div></div>
+   <div class="row">${locked?'<span class="pill">Round in play: seats locked, subs can still be added</span>':`<button class="b" data-a="regen">${sea?'Regenerate':'Generate tables'}</button>${sea?(sea.published?'<span class="pill g">Published</span><button class="b" data-a="unpub">Unpublish</button>':'<button class="b p" data-a="publish">Publish to players and TV</button>'):''}`}</div></div>
+  <div class="row">${Array.from({length:maxR},(_,i)=>i+1).map(x=>`<button class="b ${x===r?'d':''}" data-a="tr" data-v="${x}">Round ${x}${seatingOf(x)&&seatingOf(x).published?' ✓':''}</button>`).join('')}</div>
+  ${sea?`<div class="card small" style="background:#FBFAF5"><b>${h(sea.method||'')}</b>${sea.note?`<div class="mut" style="margin-top:4px">${h(sea.note)}</div>`:''}</div>`:''}
+  ${sea&&sea.basis&&!locked&&sea.basis!==(present(r).slice().sort().join()+'#'+(r>1&&S.seating==='ranked'&&!/rotation/i.test(sea.method||'')?standings(r-1).map(x=>x.id).join():''))?`<div class="card" style="border-color:#C7A64A;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Standings or attendance changed since these tables were built.</b> <span class="mut small">A score was corrected, or someone checked in or left.</span></span><button class="b p" data-a="regen">Regenerate Round ${r}</button></div>`:''}
+  ${absent.length?`<div class="card" style="border-color:var(--red)"><b>No longer here:</b> ${absent.map(p=>h(nm(p))).join(', ')}. Tap their seat to put in a sub${locked?'':', swap them out, or regenerate'}.</div>`:''}
+  ${bench}${selBar}
+  ${sea?`<div class="tables">${sea.tables.map(t=>{let reps=0;for(let i=0;i<t.seats.length;i++)for(let j=i+1;j<t.seats.length;j++)if(met[[t.seats[i].p,t.seats[j].p].sort().join('|')])reps++;
+    return `<div class="tcard"><h3>Table ${t.n}<span class="small mut" style="font-family:var(--f)">${t.seats.length<4?t.seats.length+' players':''}${reps?` <span class="pill y">${reps} repeat</span>`:''}</span></h3>${t.seats.map(s=>{const isSel=sel&&sel.t===t.n&&sel.p===s.p;const a=actor(s.p,r);const gone=!present(r).includes(s.p);return `<button class="sbtn ${isSel?'sel':''}" style="${gone?'border-color:var(--red)':''}" draggable="${!locked}" data-drag="${t.n}|${s.p}" data-a="pick" data-v="${t.n}|${s.p}"><span class="wd">${s.w}</span><span>${h(nm(a))}${a!==s.p?`<span class="mut" style="display:block;font-size:12px">sub for ${h(nm(s.p))}</span>`:''}${gone?'<span style="display:block;font-size:12px;color:var(--red)">Not here</span>':''}</span>${rk[s.p]?`<span class="rkc">${String(rk[s.p]).startsWith('T')?rk[s.p]:'#'+rk[s.p]}</span>`:''}</button>`}).join('')}${t.seats.length<4?`<button class="b s" data-a="addSeat" data-v="${t.n}">Add seat</button>`:''}</div>`}).join('')}</div>`:`<div class="empty"><b>No tables for Round ${r} yet</b><span>${present(r).length} players are checked in or covered by a sub.</span><button class="b p" data-a="regen">Generate tables</button></div>`}`;
+}
+function tdSubs(){
+  const R=RD(),f=ui.sf,S=SET();const all=Object.entries(docs.subs||{}).filter(([k,v])=>v.sess).map(([k,v])=>Object.assign({id:k},v)).sort((a,b)=>b.at-a.at);
+  const list=all.filter(q=>q.status===f);const sel=all.find(q=>q.id===ui.subSel)||list[0];
+  const freeFor=s=>pool().filter(x=>isAvail(x.id,s)&&!subTaken(x.id,s));
+  const W=ui.wi;const fs=sel?freeFor(sel.sess):[];
+  const activeAll=[];for(let s=SESS();s<=(S.type==='league'?S.sessions:SESS());s++)Object.entries(SF(s)).forEach(([pid,v])=>activeAll.push({s,pid,v}));
+  return `<div><h1 class="at">Sub requests</h1><div class="mut" style="margin-top:6px">Players request a sub and may pick one. You approve, or assign someone else. The sub's scores count toward the registered player. Approving drafts a text for each person in Messages.</div></div>
+  <div class="row">${['pending','approved','declined'].map(k=>`<button class="b s ${f===k?'d':''}" data-a="sf" data-v="${k}">${k[0].toUpperCase()+k.slice(1)} ${all.filter(q=>q.status===k).length}</button>`).join('')}</div>
+  <div class="cols"><div style="display:flex;flex-direction:column;gap:8px">${list.map(q=>`<button class="sbtn ${sel&&sel.id===q.id?'sel':''}" style="min-height:64px" data-a="subSel" data-v="${q.id}"><span style="display:flex;flex-direction:column;gap:2px"><b>${h(nm(q.pid))}</b><span class="mut small">${h(sessLabel(q.sess))}${q.from>1?` · R${q.from}+`:''}${q.pick?` · Picked ${h(nm(q.pick))}`:''}${q.assigned?` · ${h(nm(q.assigned))} assigned`:''}</span></span></button>`).join('')||'<div class="mut">None here.</div>'}</div>
+  ${sel?`<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="lbl">Request · sent ${clock(sel.at)}</div><b class="serif" style="font-size:24px">${h(nm(sel.pid))} needs a sub</b>
+   <div class="small">${h(sessLabel(sel.sess))} · ${sel.from>1?`Round ${sel.from} onward`:'Whole session'}${sel.reason?` · “${h(sel.reason)}”`:''}</div>
+   ${sel.status==='pending'?`${sel.pick?`<div class="card" style="background:#FBFAF5"><div class="lbl">Their pick</div><b>${h(nm(sel.pick))}</b> · ${h(P(sel.pick)&&P(sel.pick).phone||'')} ${fs.some(x=>x.id===sel.pick)?`<span class="pill g">Available ${h(dlabel(sel.sess))} ✓</span>`:'<span class="pill r">Not available</span>'}</div>${fs.some(x=>x.id===sel.pick)?`<button class="b p" data-a="approve" data-v="${sel.id}|${sel.pick}">Approve ${h(nm(sel.pick))}</button>`:''}`:''}<button class="b r" data-a="decline" data-v="${sel.id}">Decline</button>
+   <div class="lbl">${sel.pick?'Or assign a different sub':'Assign a sub'} · ${fs.length} available ${h(dlabel(sel.sess))}</div>${fs.filter(x=>x.id!==sel.pick).map(x=>`<div class="row" style="justify-content:space-between"><span><b>${h(x.name)}</b> <span class="mut small">${h(x.phone||'')}</span></span><button class="b s" data-a="approve" data-v="${sel.id}|${x.id}">Assign instead</button></div>`).join('')||'<div class="mut small">No free subs that date. Add a walk-in sub below.</div>'}`:`<span class="pill ${sel.status==='approved'?'g':'r'}">${sel.status==='approved'?`Approved · ${h(nm(sel.assigned))}`:'Declined'}</span>${sel.status==='approved'?`<button class="b" data-a="unsub" data-v="${sel.pid}|${sel.sess}">Remove this sub</button>`:''}`}</div>`:''}</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px"><b class="serif" style="font-size:20px">Add a walk-in sub on the spot</b><div class="mut small">No request needed. Covers no-shows, players who leave, or an uneven count. You can also tap a sub on the bench in Table assignments.</div>
+   <div class="grid2"><label class="fld">Sub's name<input id="wi_name" type="text" list="poolnames" data-f="wi.name" value="${h(W.name)}" placeholder="New name or pick from pool"></label><datalist id="poolnames">${freeFor(SESS()).map(x=>`<option value="${h(x.name)}">`).join('')}</datalist>
+   <label class="fld">Subbing for<select class="in" id="wi_for" data-f="wi.for"><option value="">Choose a player</option>${roster().filter(p=>!SF()[p.id]).sort((a,b)=>{const o=x=>['noshow','out','none','eta'].includes(st(x.id))?0:1;return o(a)-o(b)||a.name.localeCompare(b.name)}).map(p=>`<option value="${p.id}" ${W.for===p.id?'selected':''}>${h(p.name)}${st(p.id)==='noshow'?' (no-show)':st(p.id)==='out'?' (out)':['none','eta'].includes(st(p.id))?' (not here yet)':''}</option>`).join('')}</select></label></div>
+   <label class="fld">Starting<select class="in" id="wi_from" data-f="wi.from">${Array.from({length:S.rounds},(_,i)=>i+1).filter(x=>x>=R.num).map(x=>`<option value="${x}" ${String(W.from)===String(x)?'selected':''}>Round ${x}${x===R.num&&R.status!=='idle'?' (now, joins next game)':''}</option>`).join('')}</select></label>
+   <button class="b p" data-a="walkinSub">Assign sub</button></div>
+  ${activeAll.length?`<div class="card"><b>Scheduled subs</b>${activeAll.map(({s,pid,v})=>`<div class="row" style="justify-content:space-between;padding:6px 0"><span><b>${h(nm(v.sub))}</b> for ${h(nm(pid))} · ${h(sessLabel(s))}${v.from>1?` from Round ${v.from}`:''}</span><button class="b s" data-a="unsub" data-v="${pid}|${s}">Remove</button></div>`).join('')}</div>`:''}`;
+}
+function tdCorr(){
+  const S=SET();let gs=allGames().sort((a,b)=>b.at-a.at);const fl=gs.filter(g=>blocking(g));
+  const showAll=ui.cf==='all'||!fl.length;const list=showAll?gs:fl;
+  const g=gs.find(x=>ui.corr&&x.id===ui.corr.id&&x.doc===ui.corr.doc)||fl[0];
+  const audit=Object.values(docs.audit||{}).sort((a,b)=>b.at-a.at);
+  let det='<div class="empty">Pick a game to review or correct it.</div>';
+  if(g&&g.status!=='voided'){
+    if(!ui.cd||ui.cd.id!==g.id||ui.cd.doc!==g.doc)ui.cd={seats:clone(g.seats),t:g.t,id:g.id,doc:g.doc,outcome:g.outcome,winner:g.winner,value:g.value,self:g.self,jokerless:g.jokerless,disc:g.disc,exp:g.exp,reason:'',note:''};
+    const d=ui.cd,r=g.r,nw=calc(d,d.seats,S),A=p=>{const x=d.seats.find(s=>s.p===p);return x&&x.a||actor(p,r,g.s)};
+    const sel=(f,opts,v)=>`<select class="in" id="cd_${f}" data-f="cd.${f}">${opts.map(([k,l])=>`<option value="${h(k)}" ${String(v)===String(k)?'selected':''}>${h(l)}</option>`).join('')}</select>`;
+    det=`<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="lbl">Session ${g.s} · Round ${r} · ${g.edited?'fixed':'submitted'} by ${h(nm(g.by))} ${clock(g.at)}</div><div class="row" style="justify-content:space-between"><b class="serif" style="font-size:26px">Table ${g.t} · Game ${g.k}</b>${g.status==='disputed'?'<span class="pill r">Table paused</span>':statusPill(g)}</div>
+     ${g.flag?`<div class="card" style="background:var(--redbg);border:0"><b>Flagged by ${h(nm(g.flag.by))} · ${clock(g.flag.at)}</b><div>“${h(g.flag.note||'No note')}”</div>${g.status==='review'?'<div class="small mut">East is reviewing this at the table. You can step in now if you want.</div>':''}</div>`:''}
+     <div class="grid2"><label class="fld">Winner${sel('winner',[['','No winner (wall game)'],...d.seats.map(s=>[s.p,`${nm(A(s.p))} (${WN[s.w]})`])],d.outcome==='wall'?'':d.winner)}</label>
+     ${d.outcome==='win'?`<label class="fld">Hand value<input id="cd_value" type="number" step="5" data-f="cd.value" value="${d.value||''}"></label>
+     <label class="fld">Self-picked?${sel('self',[['true','Yes'],['false','No']],d.self)}</label><label class="fld">Jokerless?${sel('jokerless',[['true','Yes'],['false','No']],d.jokerless)}</label>
+     ${d.self?'':`<label class="fld">Threw the winning tile${sel('disc',[['','Choose'],...d.seats.filter(s=>s.p!==d.winner).map(s=>[s.p,nm(A(s.p))])],d.disc||'')}</label><label class="fld">Winner's exposures${sel('exp',[['low','0 to 1'],['high','2 or more']],d.exp||'low')}</label>`}`:''}</div>
+     <details ${d.t!==g.t||JSON.stringify(d.seats)!==JSON.stringify(g.seats)?'open':''} style="background:#FBFAF5;border-radius:12px;padding:10px 12px"><summary style="font-weight:800;cursor:pointer">Who played · wrong table or wrong player?</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><label class="fld">Table${sel('t',(seatingOf(r,g.s)||{tables:[]}).tables.map(t=>[t.n,`Table ${t.n}: ${t.seats.map(x=>sn(actor(x.p,r,g.s))).join(', ')}`]),d.t)}</label>${d.seats.map(s=>`<label class="fld"><span>${WN[s.w]}</span><select class="in" id="cd_seat_${s.w}" data-f="cd.seat_${s.w}">${(M().players||[]).filter(p=>p.pool!=='sub').slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${h(p.id)}" ${p.id===s.p?'selected':''}>${h(p.name)}</option>`).join('')}</select></label>`).join('')}<div class="mut small">Picking a table fills in its seated players. Scores move with the seat wind, so the winner and thrower stay in the same seats.</div></div></details>
+     <table class="t"><thead><tr><th></th><th>Player</th><th class="r">Was</th><th class="r">Now</th></tr></thead><tbody>${d.seats.map(s=>{const os=g.seats.find(o=>o.w===s.w)||{};const w=os.p?(g.scores||{})[os.p]||0:0,n2=nw[s.p]||0;return `<tr><td><span class="wd">${s.w}</span></td><td>${h(nm(A(s.p)))}${os.p&&os.p!==s.p?` <span class="mut small">(was ${h(sn(os.p))})</span>`:''}</td><td class="r num">${sgn(w)}</td><td class="r num" style="font-weight:800;${n2!==w?'color:var(--slate)':''}">${sgn(n2)}</td></tr>`}).join('')}</tbody></table>
+     <div class="fld">Reason (required)<div class="row">${['Self-pick missed','Wrong winner','Wrong hand value','Wrong discarder','Wrong table','Other'].map(x=>`<button class="b s ${d.reason===x?'d':''}" data-a="cdReason" data-v="${x}">${x}</button>`).join('')}</div></div>
+     <label class="fld">Note for the log<input id="cd_note" type="text" data-f="cd.note" value="${h(d.note)}"></label>
+     <div class="row"><button class="b p" data-a="saveCorr" ${d.reason?'':'disabled'}>Save correction</button>${blocking(g)?'<button class="b" data-a="keepOrig">Keep original score</button>':''}<button class="b r" data-a="voidGame">Void game</button></div></div>`;
+  }
+  return `<div><h1 class="at">Score corrections</h1><div class="mut" style="margin-top:6px">Flags go to East first. Games East sends on land here. Every change is saved to the audit log with who, when, and why.</div></div>
+  <div class="row"><button class="b s ${!showAll?'d':''}" data-a="cf" data-v="flag">Flagged ${fl.length}</button><button class="b s ${showAll?'d':''}" data-a="cf" data-v="all">All games ${gs.length}</button></div>
+  <div class="cols"><div style="display:flex;flex-direction:column;gap:8px;max-height:640px;overflow:auto">${list.map(x=>`<button class="sbtn ${g&&x.id===g.id&&x.doc===g.doc?'sel':''}" style="min-height:58px" data-a="openCorr" data-v="${x.id}|${x.doc}"><span style="display:flex;flex-direction:column"><b>S${x.s} R${x.r} · Table ${x.t} · Game ${x.k}</b><span class="mut small">${x.status==='voided'?'Voided':x.outcome==='wall'?'Wall game':h(first(gA(x,x.winner)))+' won'} · ${clock(x.at)}</span></span><span style="margin-left:auto">${statusPill(x)}</span></button>`).join('')||'<div class="mut">No games entered yet.</div>'}</div>${det}</div>
+  <div class="card"><b class="serif" style="font-size:20px">Audit log</b><div class="log">${audit.slice(0,80).map(a=>`<div><b>${a.sess?`S${a.sess} · `:''}${clock(a.at)}</b> · ${h(a.text)}${a.reason?` <span class="pill">${h(a.reason)}</span>`:''}${a.note?` <span class="mut">“${h(a.note)}”</span>`:''}</div>`).join('')||'<div class="mut">Nothing logged yet.</div>'}</div></div>`;
+}
+function tdMsgs(){const ms=Object.entries(docs.outbox||{}).map(([k,v])=>Object.assign({id:k},v)).sort((a,b)=>b.at-a.at);
+  return `<div><h1 class="at">Messages</h1><div class="mut" style="margin-top:6px">Texts and emails the app would send. This prototype can't reach phones or inboxes, so each one is drafted here with a Copy button. In the real app they go out automatically.</div></div>
+  ${ms.map(m=>`<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row" style="justify-content:space-between"><b>To ${h(m.name)}</b><span class="mut small">${clock(m.at)}</span></div><div class="mut small">Text ${h(m.phone||'no phone')} · Email ${h(m.email||'no email')}</div><div style="background:#FBFAF5;border-radius:12px;padding:10px 12px">${h(m.text)}</div><div class="row"><button class="b s" data-a="copyMsg" data-v="${m.id}">Copy text</button></div></div>`).join('')||'<div class="empty">No messages yet. Approving a sub drafts texts for the sub and the player.</div>'}`}
+
+/* ---------- DISPLAY ---------- */
+function displayView(){
+  const S=SET(),R=RD(),r=viewRound(),sea=seatingOf(r);const lg=S.type==='league';
+  const showSeason=lg&&(M().seasonOver||(SESS()>1&&Math.floor(now()/12000)%2===1));
+  let rows=(showSeason?seasonMoves():withMoves());let seasonShown=showSeason;if(!rows.some(x=>x.gp)){if(!showSeason&&lg&&SESS()>1){rows=seasonMoves();seasonShown=true}else rows=[]}rows=rows.slice(0,10);
+  const showTables=sea&&sea.published;
+  const ps=roster(),inN=ps.filter(p=>['in','late'].includes(st(p.id))).length;
+  let right;
+  if(showTables&&!M().seasonOver){
+    const T=sea.tables.length,cols=T<=9?3:4,per=cols*3,pages=Math.ceil(T/per),pg=Math.floor(now()/12000)%pages;const ts=sea.tables.slice(pg*per,pg*per+per);
+    right=`<section style="flex:1;display:flex;flex-direction:column;gap:14px;min-width:0"><h2 style="margin:0;display:flex;justify-content:space-between;align-items:baseline;font:700 40px/1 var(--s);color:#fff">${R.num===r&&R.status!=='idle'?`Round ${r} tables`:`Next up: Round ${r} tables`}<span style="font:700 20px var(--f);color:#E8ECF5">${pages>1?`Page ${pg+1} of ${pages} · `:''}Find your name</span></h2>
+    <div style="flex:1;display:grid;grid-template-columns:repeat(${cols},1fr);grid-auto-rows:1fr;gap:14px">${ts.map(t=>`<div style="background:#fff;border-radius:16px;padding:12px 18px;display:flex;flex-direction:column;justify-content:center;gap:2px"><div style="font:700 28px/1.1 var(--s)">Table ${t.n}</div>${t.seats.map(s=>{const a=actor(s.p,r);return `<div style="display:flex;align-items:center;gap:10px;font:700 ${cols===3?21:18}px/1.25 var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="width:24px;font-weight:800;color:var(--pri)">${s.w}</span>${h(nm(a))}${a!==s.p?`<span style="font-size:14px;color:var(--mut)"> sub for ${h(sn(s.p))}</span>`:''}</div>`}).join('')}</div>`).join('')}</div></section>`;
+  }else if(M().seasonOver){
+    right=`<section style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;color:#fff;text-align:center"><div style="font:700 72px/1.05 var(--s)">${h(S.name)} is a wrap!</div><div style="font:700 32px var(--f);color:#E8ECF5">Congratulations, ${h(rows[0]?rows[0].name:'everyone')}. Thanks for playing.</div></section>`;
+  }else{
+    right=`<section style="flex:1;display:flex;align-items:center;justify-content:center;gap:56px;color:#fff"><div style="flex:none">${qrBox(360)}</div><div style="display:flex;flex-direction:column;gap:18px"><div style="font:700 60px/1.05 var(--s)">Scan to check in</div><div style="font:700 26px/1.3 var(--f);color:#E8ECF5">Find your name, tap “I'm here.”</div><div style="font:800 120px/1 var(--f)" class="num">${inN}<span style="font-size:52px;color:#D7DCE8"> of ${ps.length}</span></div><div style="font:700 24px var(--f);color:#E8ECF5">checked in · tables post here soon</div><div style="width:560px;height:20px;border-radius:10px;background:rgba(255,255,255,.2);overflow:hidden"><div style="height:100%;width:${ps.length?inN/ps.length*100:0}%;background:#CFE0C8"></div></div></div></section>`;
+  }
+  const ties=rows.some(x=>x.tie);
+  return `<div class="dwrap"><div class="stage" id="stage"><div class="stripes" style="height:150px;padding:0 56px;display:flex;align-items:center;gap:28px">${logo(96,13)}<div style="flex:1"><div style="font:700 26px/1.1 var(--s);color:var(--pri)">${h(S.club)} · ${h(S.name)}</div><div style="font:italic 800 54px/1.1 var(--f)">${h(sessLabel())}</div></div>
+  <div style="display:flex;gap:56px;align-items:center"><div style="text-align:right"><div style="font:800 20px var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)">Round</div><div style="font:700 76px/1 var(--s)">${M().seasonOver?'Final':`${R.num}<span style="font-size:44px;color:var(--mut)"> of ${S.rounds}</span>`}</div></div>
+  <div style="background:var(--ink);color:#fff;border-radius:24px;padding:14px 32px;text-align:center;min-width:300px"><div style="font:800 18px var(--f);letter-spacing:.14em;text-transform:uppercase;color:#D7DCE8">${R.status==='paused'?'Paused':R.status==='called'?'Time called':'Time left'}</div><div class="tmr num" style="font:800 84px/1 var(--f)">${tfmt(timeLeft())}</div></div></div></div>
+  <div class="scallop" style="height:18px;background-size:30px 18px;background-image:radial-gradient(circle at 15px 18px,var(--slate) 14px,transparent 15px)"></div>
+  <div style="flex:1;background:var(--slate);display:flex;gap:40px;padding:28px 56px 36px;min-height:0"><section style="flex:0 0 720px;display:flex;flex-direction:column;gap:14px"><h2 style="margin:0;display:flex;align-items:baseline;justify-content:space-between;font:700 40px/1 var(--s);color:#fff">${seasonShown?'Season top 10':'Tonight\'s top 10'} <span style="font:700 20px var(--f);color:#E8ECF5">Live · ${ps.length} players</span></h2>
+  <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px">${rows.map((x,i)=>`<li style="display:flex;align-items:center;gap:22px;padding:0 24px;min-height:62px;border-radius:12px;${i%2?'':'background:rgba(255,255,255,.06)'}"><span style="width:84px;font:800 30px/1 var(--f);color:${x.rank<=3?'#CFE0C8':'#D7DCE8'}" class="num">${x.rl}</span><span style="flex:1;font:700 32px/1.1 var(--f);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h(x.name)}</span><span style="width:80px;font:800 20px var(--f);color:${x.mv<0?'#F2B8B0':'#CFE0C8'}">${x.mv>0?'▲ '+x.mv:x.mv<0?'▼ '+(-x.mv):''}</span><span class="num" style="font:800 36px/1 var(--f);color:#fff">${x.pts}</span></li>`).join('')||'<li style="color:#fff;font:700 28px var(--f)">Standings appear after the first confirmed game.</li>'}</ol>
+  ${ties?'<div style="font:600 18px var(--f);color:#E8ECF5;margin-top:auto">T- means tied: same points, mahjongs and throw-ins.</div>':''}</section>${right}</div></div></div>`;
+}
+function fitStage(){const s=$('#stage');if(!s)return;const w=s.parentElement.clientWidth,hh=s.parentElement.clientHeight;s.style.transform=`scale(${Math.min(w/1920,hh/1080)})`}
+window.addEventListener('resize',fitStage);
+
+function modalView(){const m=ui.modal;
+  if(m.k==='csv')return `<div class="modal"><div><b class="serif" style="font-size:22px">Standings CSV</b><div class="mut small">${h(m.msg)}</div><textarea id="csvout" style="min-height:220px;font-family:monospace;font-size:13px" readonly>${h(m.csv)}</textarea><div class="row"><button class="b p" data-a="copyCsv">Copy CSV</button><button class="b" data-a="closeModal">Close</button></div></div></div>`;
+  if(m.k==='edit'){const f=m.f;return `<div class="modal" role="dialog" aria-modal="true"><div><b class="serif" style="font-size:22px">Edit ${h(nm(m.pid))}</b>
+    <label class="fld">Full name<input id="e_name" type="text" data-f="ed.name" value="${h(f.name)}"></label><div class="grid2"><label class="fld">Phone<input id="e_phone" type="tel" data-f="ed.phone" value="${h(f.phone)}"></label><label class="fld">Email<input id="e_email" type="email" data-f="ed.email" value="${h(f.email)}"></label></div>
+    <div class="grid2"><label class="fld">Skill level<select class="in" id="e_skill" data-f="ed.skill"><option value="">Choose</option>${['Beginner','Intermediate','Advanced'].map(s=>`<option ${f.skill===s?'selected':''}>${s}</option>`).join('')}</select></label><label class="fld">Rating (for seeding)<input id="e_rating" type="number" data-f="ed.rating" value="${h(f.rating)}"></label></div>
+    <label class="fld">Type<select class="in" id="e_pool" data-f="ed.pool"><option value="player" ${f.pool!=='sub'?'selected':''}>Registered player</option><option value="sub" ${f.pool==='sub'?'selected':''}>Sub pool</option></select></label>
+    ${m.confirmDel?`<div class="card" style="background:var(--redbg);border:0"><b>Delete ${h(nm(m.pid))}?</b><div class="small">They're removed from the roster, any unstarted tables, and sub assignments. Games they already played stay in the record as “Removed player.” This can't be undone.</div><div class="row" style="margin-top:8px"><button class="b r" data-a="doDelete">Delete player</button><button class="b" data-a="cancelDel">Keep</button></div></div>`:''}
+    <div class="row" style="justify-content:space-between"><div class="row"><button class="b p" data-a="saveEdit">Save</button><button class="b" data-a="closeModal">Cancel</button></div>${m.confirmDel?'':'<button class="b r" data-a="askDelete">Delete player</button>'}</div></div></div>`}
+  if(m.k==='out'){const subs=pool().filter(x=>isAvail(x.id,SESS())&&!subTaken(x.id,SESS()));return `<div class="modal" role="dialog" aria-modal="true"><div><b class="serif" style="font-size:22px">${h(nm(m.pid))} is leaving</b><div>${m.table?`They're at Table ${m.table}. `:''}Put in a sub so the table keeps four players? The sub's scores count for ${h(first(m.pid))}.</div><div style="display:flex;flex-direction:column;gap:8px">${subs.map(x=>`<button class="b" data-a="outSub" data-v="${x.id}">Put in ${h(x.name)}</button>`).join('')||'<div class="mut small">No subs available. Add one in Sub requests.</div>'}</div><div class="row"><button class="b r" data-a="outNoSub">Mark out, no sub (games count 0)</button><button class="b" data-a="closeModal">Cancel</button></div></div></div>`}
+  return `<div class="modal" role="dialog" aria-modal="true"><div><b class="serif" style="font-size:22px">${h(m.title)}</b><div>${h(m.body)}</div><div class="row">${m.no?`<button class="b p" data-a="${m.no}">${h(m.noL)}</button>`:''}<button class="b ${m.danger||m.no?'r':'p'}" data-a="${m.yes}">${h(m.yesL)}</button><button class="b" data-a="closeModal">Cancel</button></div></div></div>`}
+function toast(t){let e=$('.toast');if(!e){e=document.createElement('div');e.className='toast';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>e.remove(),3400)}
+
+/* ---------- actions ---------- */
+function setMeta(fn){const m=clone(M());m.v=2;fn(m);setDoc('meta',m)}
+function clearGames(){for(const k of Object.keys(docs))if(/^s\d+r\d+$/.test(k)||/^ck\d+$/.test(k))setDoc(k,{})}
+function loadTest(){
+  const names=['Joan Whitaker','Priya Shah','Lauren Ostler','Alicia Moreno','Dana Kim','Shelley Barnes','Mei Chen','Rachel Ford','Kristen Hale','Tami Nguyen','Gwen Larsen','Beth Rowe','Marcy Lund','Carol Jensen','Nora Patel','Heather Young','Amy Sorensen','Lisa Draper','Jill Mortensen','Sara Benson','Kim Taylor','Denise Allred','Paula Ruiz','Wendy Clark','Holly Peterson','Cindy Walsh','Megan Pratt','Erin Howe','Tracy Burke','Janet Olsen','Laura Gibbs','Kathy Moss','Robin Steele','Anne Fisher','Leslie Grant','Brenda Cole'];
+  const subs=['Gina Alvarez','Maren Holt','Colleen Price','Natalie Webb','Debbie Shaw','Sue Larkin'];
+  const sk=['Beginner','Intermediate','Advanced'];
+  const mk=(n,i,pl)=>({id:'p'+uid(),name:n,phone:'801-555-0'+String(100+i*3).padStart(3,'0'),email:n.split(' ')[0].toLowerCase()+'.'+n.split(' ')[1][0].toLowerCase()+'@email.com',skill:sk[i%3],rating:Math.round(1500-i*9+Math.random()*80),pool:pl});
+  const players=names.map((n,i)=>mk(n,i,'player')).concat(subs.map((n,i)=>mk(n,i+40,'sub')));
+  const m=freshMeta();m.settings=Object.assign(clone(DEF),SET(),{v:2});m.players=players;
+  const ck={};players.filter(p=>p.pool==='player').forEach(p=>{if(['Tami Nguyen','Carol Jensen'].includes(p.name))return;ck[p.id]=p.name==='Mei Chen'?{s:'eta',at:now()}:{s:'in',at:now()-Math.random()*900000}});
+  clearGames();
+  setDoc('meta',m);setDoc('ck1',ck);setDoc('subs',{});setDoc('audit',{});setDoc('outbox',{});setDoc('avail',{});
+  ui.me=players[3].id;ui.sel=null;ui.corr=null;ui.cd=null;ui.tr=null;ui.draft=null;ui.fixGid=null;saveUI();
+  addAudit({text:'Loaded 36 test players and 6 subs. 33 checked in, Mei Chen on the way, Tami Nguyen and Carol Jensen not here yet.'});
+  toast('Loaded 36 test players and 6 subs');
+}
+function doReset(){clearGames();const m=freshMeta();m.settings=Object.assign(clone(DEF),oldData()?{}:SET(),{v:2});setDoc('meta',m);setDoc('ck1',{});setDoc('subs',{});setDoc('audit',{});setDoc('outbox',{});setDoc('avail',{});ui.modal=null;ui.me=null;ui.sel=null;ui.corr=null;ui.cd=null;ui.tr=null;saveUI();toast('Tournament reset');}
+function checkin(pid,s){const R=RD();const id='ck'+SESS();if(s==='none'){patch(id,{[pid]:{s:'none',at:null}});return}
+  if(s==='in'&&(R.status!=='idle'||R.num>1))s='late';patch(id,{[pid]:{s,at:now()}});
+  if(s==='noshow'||s==='out')addAudit({text:`${nm(pid)} marked ${s==='out'?'out':'no-show'}.`})}
+function assignSub(pid,sub,s,from,reqId){setMeta(m=>{m.subFor=m.subFor||{};m.subFor[s]=m.subFor[s]||{};m.subFor[s][pid]={sub,from,req:reqId||null}});
+  const S=SET();const when=`${sessLabel(s)}${from>1?`, starting Round ${from}`:''}, ${S.startTime}${S.venue?' at '+S.venue:''}`;
+  outbox(sub,`Hi ${first(sub)}! You're subbing for ${nm(pid)} at ${S.club}, ${when}. Check in when you arrive. Your scores count for ${first(pid)}.`);
+  outbox(pid,`Hi ${first(pid)}, ${nm(sub)} will play your seat for ${when}. Their scores count toward your standings.`);
+  addAudit({text:`${nm(sub)} subbing for ${nm(pid)} · ${sessLabel(s)}${from>1?' from Round '+from:''}.`})}
+function exportCsv(){
+  const S=SET(),rows=season(),sess=standings();const sr={};sess.forEach(x=>sr[x.id]=x);
+  const ns=SESS();const head=['Season rank','Player','Season points','Season mahjongs','Season throw-ins',...Array.from({length:ns},(_,i)=>`Session ${i+1} (${dlabel(i+1)})`),`Session ${ns} rank`,...Array.from({length:S.rounds},(_,i)=>`S${ns} Round ${i+1}`),`S${ns} sub`];
+  const q=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const csv=[head,...rows.map(x=>{const t=sr[x.id]||{rp:{}};const sf=SF()[x.id];return [x.rl,x.name,x.pts,x.mj,x.ti,...Array.from({length:ns},(_,i)=>x.sp[i+1]||0),t.rl,...Array.from({length:S.rounds},(_,i)=>t.rp[i+1]||0),sf?nm(sf.sub):'']})].map(r=>r.map(q).join(',')).join('\n');
+  const fn=(S.name||'standings').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+`-through-session-${ns}.csv`;
+  const fallback=msg=>{ui.modal={k:'csv',csv,msg};render()};
+  const anchor=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();return true}catch(e){return false}};
+  if(typeof claude!=='undefined'&&claude.use){claude.use('downloads').then(d=>{if(!d){anchor();fallback('If the download did not start, copy the CSV below.');return}d.save({filename:fn,data:csv}).then(()=>toast('Standings downloaded')).catch(e=>{if(e&&e.code==='declined')return;fallback('Download is not available here. Copy the CSV below.')})})}
+  else if(anchor())toast('Standings downloaded');else fallback('Copy the CSV below.');
+}
+function submitGame(){
+  const me=ui.me,R=RD(),r=R.num,ms=mySeat(me,r),S=SET();if(!ms)return;const t=ms.t,d=ui.draft;
+  const gs=gamesAt(r,t.n);
+  if(!(R.status==='live'||R.status==='paused')){toast('Score entry is closed for this round.');return}
+  const base={outcome:d.outcome,winner:d.outcome==='win'?d.winner:null,disc:d.outcome==='win'&&!d.self?d.disc:null,value:d.outcome==='win'?+d.value:null,self:!!d.self,jokerless:!!d.jokerless,exp:d.outcome==='win'&&!d.self?d.exp:null,scores:calc(d,t.seats,S)};
+  if(ui.fixGid){const g=gdoc(r)[ui.fixGid];const conf={};g.seats.forEach(s=>conf[s.p]=s.p===ms.seat.p);
+    patch(gkey(r),{[ui.fixGid]:Object.assign(base,{status:'submitted',by:me,byP:ms.seat.p,at:now(),confirms:conf,flag:null,edited:true})});
+    addAudit({text:`Table ${t.n} · Game ${g.k}: ${nm(me)} fixed the flagged score. Was ${g.seats.map(s=>sn(s.p)+' '+sgn((g.scores||{})[s.p]||0)).join(', ')}. Now ${g.seats.map(s=>sn(s.p)+' '+sgn(base.scores[s.p]||0)).join(', ')}.`});
+    ui.fixGid=null;ui.draft=null;ui.step='form';toast(`Game ${g.k} fixed. The table confirms again.`);return}
+  const k=gs.length+1;const gid='t'+t.n+'g'+k;
+  if(gdoc(r)[gid]){toast(`Game ${k} was already entered for Table ${t.n}.`);ui.step='form';render();return}
+  if(gs.filter(live).length>=S.maxGames||gs.some(blocking)){toast('Score entry is locked for this table.');return}
+  const g=Object.assign(base,{r,t:t.n,k,status:'submitted',seats:t.seats.map(s=>({w:s.w,p:s.p,a:actor(s.p,r)})),by:me,byP:ms.seat.p,at:now(),confirms:{[ms.seat.p]:true},flag:null});
+  patch(gkey(r),{[gid]:g});ui.draft=null;ui.step='form';ui.eastOverride=false;toast(`Game ${k} submitted. Tablemates confirm on their phones.`);
+  addAudit({text:`Table ${t.n} · Game ${k}: ${nm(me)} submitted ${g.outcome==='wall'?'a wall game':nm(actor(g.winner,r))+' +'+g.scores[g.winner]+(g.disc?', '+nm(actor(g.disc,r))+' '+g.scores[g.disc]:'')}.`});
+}
+function startRound(r){const S=SET();setMeta(m=>{m.round={num:r,status:'live',startedAt:now(),endsAt:now()+S.roundMin*60000};m.lastDone=null});if(!seen[gkey(r)])setDoc(gkey(r),docs[gkey(r)]||{});addAudit({text:`Round ${r} started.`})}
+function callTime(){const R=RD(),r=R.num,S=SET(),sea=seatingOf(r);const add={};
+  if(sea)sea.tables.forEach(t=>{const gs=gamesAt(r,t.n);if(gs.filter(live).length<S.maxGames&&!gs.some(blocking)){const k=gs.length+1;add['t'+t.n+'g'+k]={r,t:t.n,k,status:'voided',seats:t.seats.map(s=>({w:s.w,p:s.p,a:actor(s.p,r)})),scores:{},at:now(),by:null,note:'Time called'}}});
+  const last=r>=S.rounds;
+  if(last){Object.entries(gdoc(r)).forEach(([k,g])=>{if(g&&eff(g)==='submitted'){const c={};g.seats.forEach(s=>c[s.p]=true);add[k]={confirms:c}}})}
+  if(Object.keys(add).length)patch(gkey(r),add);
+  ui.modal=null;
+  const voided=Object.values(add).filter(x=>x.status==='voided').length;
+  addAudit({text:`Time called for Round ${r}. ${voided} in-progress game${voided!==1?'s':''} voided (0 for all at those tables).`});
+  if(!last){setMeta(m=>{m.round.status='called';m.round.calledAt=now()});return}
+  const s=SESS();
+  if(S.type==='league'&&s<S.sessions){setMeta(m=>{m.lastDone={s,at:now()};m.sess=s+1;m.round={num:1,status:'idle'}});setDoc('ck'+(s+1),docs['ck'+(s+1)]||{});ui.tr=null;ui.sel=null;
+    addAudit({text:`Session ${s} complete. Scores saved to the season. ${sessLabel(s+1)} is ready for check-in.`});toast(`Session ${s} saved. ${sessLabel(s+1)} is ready.`)}
+  else{setMeta(m=>{m.round.status='called';m.seasonOver=true});addAudit({text:`${S.type==='league'?'Season':'Tournament'} complete. Standings final.`});toast('All done! Export results from the top bar.')}
+}
+function simulate(){const R=RD(),r=R.num,S=SET(),sea=seatingOf(r);if(!sea)return;const add={};const vals=[25,25,25,30,30,35,35,40,50];
+  sea.tables.forEach(t=>{const gs=gamesAt(r,t.n);if(gs.some(blocking))return;let n=gs.filter(live).length,k=gs.length;while(n<S.maxGames){k++;n++;const d={outcome:Math.random()<.12?'wall':'win'};if(d.outcome==='win'){const w=t.seats[Math.floor(Math.random()*t.seats.length)];d.winner=w.p;d.value=vals[Math.floor(Math.random()*vals.length)];d.self=Math.random()<.25;d.jokerless=Math.random()<.1;if(!d.self){const o=t.seats.filter(s=>s.p!==w.p);d.disc=o[Math.floor(Math.random()*o.length)].p;d.exp=Math.random()<.5?'low':'high'}}
+    const E=t.seats.find(s=>s.w==='E')||t.seats[0];const conf={};t.seats.forEach(s=>conf[s.p]=true);
+    add['t'+t.n+'g'+k]=Object.assign({r,t:t.n,k,status:'submitted',seats:t.seats.map(s=>({w:s.w,p:s.p,a:actor(s.p,r)})),scores:calc(d,t.seats,S),by:actor(E.p,r),byP:E.p,at:now()-60000,confirms:conf,flag:null,winner:null,disc:null,value:null,self:false,jokerless:false,exp:null},d)}});
+  if(Object.keys(add).length){patch(gkey(r),add);addAudit({text:`Test: filled ${Object.keys(add).length} games with random scores in Round ${r}.`});toast(`Filled ${Object.keys(add).length} games`)}else toast('Every table already has its games.')}
+function swapSeats(a,b){const r=ui.tr;setMeta(m=>{const s=((m.seating||{})[SESS()]||{})[r];if(!s)return;
+  if(a.t===0){const x=s.tables.find(t=>t.n===b.t).seats.find(x=>x.p===b.p);x.p=a.p;return}
+  const A=s.tables.find(t=>t.n===a.t).seats.find(x=>x.p===a.p),B=s.tables.find(t=>t.n===b.t).seats.find(x=>x.p===b.p);const tmp=A.p;A.p=B.p;B.p=tmp});ui.sel=null}
+const seatLocked=()=>{const R=RD();return ui.tr<R.num||(ui.tr===R.num&&R.status!=='idle')};
+
+const A={
+  role:v=>{ui.role=v;saveUI();render()},
+  ptab:v=>{ui.ptab=v;ui.flagFor=null;render()},
+  sview:v=>{ui.sview=v;render()},
+  td:v=>{ui.td=v;ui.sel=null;saveUI();render()},
+  pickMe:v=>{ui.me=v;ui.find='';saveUI();render()},
+  notMe:()=>{ui.me=null;saveUI();render()},
+  loadTest:()=>{if(roster().length){ui.modal={title:'Load test data?',body:'This replaces the current players, scores, sessions, and seating with 36 test players and 6 subs.',yes:'doLoad',yesL:'Load test data',danger:true};render()}else loadTest()},
+  doLoad:()=>{ui.modal=null;loadTest()},
+  export:exportCsv,
+  closeModal:()=>{ui.modal=null;render()},
+  copyCsv:()=>{const t=$('#csvout');navigator.clipboard.writeText(t.value).then(()=>toast('Copied')).catch(()=>{t.select();toast('Selected. Press Ctrl+C or Cmd+C to copy.')})},
+  copyMsg:v=>{const m=docs.outbox[v];navigator.clipboard.writeText(m.text).then(()=>toast('Copied')).catch(()=>toast('Copy blocked here. Select the text instead.'))},
+  askReset:()=>{ui.modal={title:'Reset the tournament?',body:'Clears every player, check-in, score, session, sub, message, and log entry. Your rule settings stay. This cannot be undone.',yes:'doReset',yesL:'Reset everything',danger:true};render()},
+  doReset,
+  checkin:()=>{checkin(ui.me,'in');ui.qrIn=false},
+  eta:()=>{patch('ck'+SESS(),{[ui.me]:{s:'eta',at:now()}});toast('The League Admin knows you\'re on the way')},
+  startEntry:()=>{ui.ptab='score';ui.step='form';render()},
+  eastOverride:()=>{ui.eastOverride=true;render()},eastOff:()=>{ui.eastOverride=false;render()},
+  dWin:v=>{const d=ui.draft;d.outcome='win';if(d.winner!==v){d.winner=v;d.disc=null}render()},
+  dWall:()=>{const d=ui.draft;d.outcome='wall';d.winner=null;d.disc=null;render()},
+  dVal:v=>{ui.draft.value=+v;ui.draft.otherOn=false;render()},
+  dOther:()=>{ui.draft.otherOn=true;ui.draft.value=null;render();const e=$('#oval');if(e)e.focus()},
+  dSelf:v=>{ui.draft.self=v==='1';if(ui.draft.self){ui.draft.disc=null;ui.draft.exp=null}render()},
+  dJ:v=>{ui.draft.jokerless=v==='1';render()},
+  dDisc:v=>{ui.draft.disc=v;render()},dExp:v=>{ui.draft.exp=v;render()},
+  review:()=>{ui.step='review';render();scrollTo(0,0)},
+  openCorr:v=>{const [id,doc]=v.split('|');ui.corr={id,doc};ui.cd=null;ui.td='corr';render()},
+  backFix:()=>{ui.step='form';render()},
+  submitGame,
+  fixGame:v=>{ui.fixGid=v;ui.draft=null;ui.step='form';render();scrollTo(0,0)},
+  cancelFix:()=>{ui.fixGid=null;ui.draft=null;ui.step='form';render()},
+  keepAsIs:v=>{const r=RD().num,g=gdoc(r)[v];patch(gkey(r),{[v]:{status:'disputed'}});addAudit({text:`East kept Table ${g.t} · Game ${g.k} as entered. Sent to the League Admin.`});toast('Sent to the League Admin')},
+  confirm:v=>{const r=RD().num,ms=mySeat(ui.me,r);if(!ms)return;patch(gkey(r),{[v]:{confirms:{[ms.seat.p]:true}}});toast('Confirmed. Thanks!')},
+  flag:v=>{ui.flagFor=v;ui.flagNote='';render()},cancelFlag:()=>{ui.flagFor=null;render()},
+  sendFlag:v=>{const r=RD().num,ms=mySeat(ui.me,r);if(!ms)return;const g=gdoc(r)[v];patch(gkey(r),{[v]:{status:'review',flag:{by:ui.me,note:ui.flagNote,at:now()}}});addAudit({text:`${nm(ui.me)} flagged Table ${g.t} · Game ${g.k}. Sent back to East for review.`,note:ui.flagNote});ui.flagFor=null;toast('Sent back to East to review.')},
+  srOpt:v=>{ui.subReq.opt=+v;ui.subReq.pick=null;render()},srPick:v=>{ui.subReq.pick=ui.subReq.pick===v?null:v;render()},
+  sendSub:()=>{const d=ui.subReq;const o=subOpts().filter(o=>!SF(o.s)[ui.me]&&!Object.values(docs.subs||{}).some(q=>q.pid===ui.me&&q.sess===o.s&&q.status==='pending'))[d.opt];if(!o)return;const id='s'+uid();patch('subs',{[id]:{pid:ui.me,sess:o.s,from:o.from,pick:d.pick,reason:d.reason,status:'pending',at:now()}});addAudit({text:`${nm(ui.me)} requested a sub for ${sessLabel(o.s)}${o.from>1?' from Round '+o.from:''}${d.pick?' (picked '+nm(d.pick)+')':''}.`});ui.subReq={opt:null,pick:null,reason:''};toast('Sub request sent')},
+  avail:v=>{const s=+v;patch('avail',{[ui.me]:{[s]:!isAvail(ui.me,s)}})},
+  sStep:v=>{const [f,dl,mn,mx]=v.split('|');const S=ui.sDirty||SET();let cur=f==='countBest'&&S.countBest==='all'?S.maxGames:+S[f];S[f]=Math.max(+mn,Math.min(+mx,cur+(+dl)*(f==='roundMin'?5:1)));if(f==='maxGames'&&S.countBest!=='all'&&S.countBest>S.maxGames)S.countBest=S.maxGames;ui.sDirty=S;render()},
+  sOpt:v=>{const [f,x]=v.split('|');const S=ui.sDirty||SET();S[f]=x==='true'?true:x==='false'?false:x;ui.sDirty=S;render()},
+  sSave:()=>{const S=ui.sDirty;setMeta(m=>{m.settings=S});addAudit({text:'Event settings updated.'});ui.sDirty=null;toast('Settings saved')},
+  sDiscard:()=>{ui.sDirty=null;render()},
+  pickLogo:()=>{logoPick.value='';logoPick.click()},
+  pickCsv:()=>{csvPick.value='';csvPick.click()},
+  rmLogo:()=>{setMeta(m=>{delete m.logo});addAudit({text:'Removed the club logo.'})},
+  addAs:v=>{ui.add.as=v;render()},
+  addPlayer:()=>{const a=ui.add;if(!a.name.trim()){toast('Enter a name first');return}const p={id:'p'+uid(),name:a.name.trim(),phone:a.phone.trim(),email:a.email.trim(),skill:a.skill,rating:1400,pool:a.as==='sub'?'sub':'player',walkIn:a.as==='walkin'};setMeta(m=>m.players.push(p));if(!seen['ck'+SESS()]&&!docs['ck'+SESS()])setDoc('ck'+SESS(),{});if(a.as==='walkin')checkin(p.id,'in');addAudit({text:`Added ${p.name} as ${a.as==='sub'?'a sub':a.as==='walkin'?'a walk-in':'a player'}.`});ui.add={as:a.as,name:'',phone:'',email:'',skill:''};toast(p.name+' added')},
+  importCsv:()=>importRows($('#csvtxt').value),
+  checkAll:()=>{const p={};roster().forEach(x=>{if(!['in','late'].includes(st(x.id)))p[x.id]={s:RD().status==='idle'&&RD().num===1?'in':'late',at:now()}});if(Object.keys(p).length){patch('ck'+SESS(),p);toast(`Checked in ${Object.keys(p).length}`)}},
+  rf:v=>{ui.rf=v;render()},rt:v=>{ui.rt=ui.rt===v?null:v;render()},
+  ck:v=>{const [p,s]=v.split('|');checkin(p,s)},
+  markOut:v=>{const R=RD();const T=tableOfPid(v,viewRound());if(T&&(R.status==='live'||R.status==='paused'||(seatingOf(viewRound())||{}).published)){ui.modal={k:'out',pid:v,table:T.n};render()}else checkin(v,'out')},
+  outSub:v=>{const m=ui.modal,R=RD();checkin(m.pid,'out');const from=R.status==='idle'?R.num:(R.status==='called'?R.num+1:R.num);assignSub(m.pid,v,SESS(),from);ui.modal=null;toast(`${nm(v)} is in for ${first(m.pid)}`)},
+  outNoSub:()=>{checkin(ui.modal.pid,'out');ui.modal=null;render()},
+  edit:v=>{const p=P(v);ui.modal={k:'edit',pid:v,f:{name:p.name,phone:p.phone||'',email:p.email||'',skill:p.skill||'',rating:p.rating||1400,pool:p.pool}};render()},
+  saveEdit:()=>{const m=ui.modal,f=m.f;if(!f.name.trim()){toast('Name is required');return}setMeta(x=>{const p=x.players.find(y=>y.id===m.pid);Object.assign(p,{name:f.name.trim(),phone:f.phone.trim(),email:f.email.trim(),skill:f.skill,rating:+f.rating||1400,pool:f.pool})});addAudit({text:`Edited ${f.name.trim()}'s profile.`});ui.modal=null;toast('Saved')},
+  askDelete:()=>{ui.modal.confirmDel=true;render()},cancelDel:()=>{ui.modal.confirmDel=false;render()},
+  doDelete:()=>{const pid=ui.modal.pid,name=nm(pid),R=RD();setMeta(m=>{m.players=m.players.filter(p=>p.id!==pid);Object.values(m.subFor||{}).forEach(o=>{delete o[pid];Object.keys(o).forEach(k=>{if(o[k].sub===pid)delete o[k]})});const ss=(m.seating||{})[SESS()]||{};Object.entries(ss).forEach(([r,s])=>{const lockedR=+r<R.num||(+r===R.num&&R.status!=='idle');if(lockedR)return;s.tables.forEach(t=>t.seats=t.seats.filter(x=>x.p!==pid))})});addAudit({text:`Deleted ${name} from the roster.`});ui.modal=null;toast(name+' deleted')},
+  startRound:()=>{const ab=absentSeated(RD().num);if(ab.length){ui.modal={title:`${ab.length} seated player${ab.length>1?'s are':' is'} not here`,body:`${ab.map(nm).join(', ')} ${ab.length>1?'are':'is'} on the posted tables but marked no-show or out. Put in a sub from the Bench, or regenerate tables. If you start anyway, their seats score 0.`,yes:'forceStart',yesL:'Start anyway',no:'goTables',noL:'Fix in Table assignments'};render();return}startRound(RD().num)},
+  forceStart:()=>{ui.modal=null;startRound(RD().num)},goTables:()=>{ui.modal=null;ui.td='tables';ui.tr=RD().num;render()},
+  pause:()=>setMeta(m=>{m.round.left=m.round.endsAt-now();m.round.status='paused'}),
+  resume:()=>setMeta(m=>{m.round.endsAt=now()+(m.round.left||0);m.round.status='live'}),
+  plus5:()=>setMeta(m=>{if(m.round.status==='paused')m.round.left=(m.round.left||0)+300000;else m.round.endsAt=Math.max(m.round.endsAt,now())+300000}),
+  askCall:()=>{const S=SET(),last=RD().num>=S.rounds;ui.modal={title:`Call time on Round ${RD().num}?`,body:`Score entry locks. Any game still in play is voided, 0 for everyone at that table. Games already submitted still count.${last?(S.type==='league'&&SESS()<S.sessions?` This is the last round, so Session ${SESS()} is saved and ${sessLabel(SESS()+1)} opens for check-in.`:' This is the last round, so standings become final.'):''}`,yes:'doCall',yesL:'Call time',danger:true};render()},
+  doCall:callTime,
+  undoAdvance:()=>{const S=SET();setMeta(m=>{const s=m.lastDone.s;m.sess=s;m.round={num:S.rounds,status:'called'};m.lastDone=null});addAudit({text:'Reopened the previous session.'})},
+  reopen:()=>setMeta(m=>{m.seasonOver=false}),
+  buildNext:()=>{ui.td='tables';ui.tr=RD().num+1;const s=genSeating(ui.tr);if(s.err){toast(s.err);render();return}setMeta(m=>{m.seating[SESS()]=m.seating[SESS()]||{};m.seating[SESS()][ui.tr]=s})},
+  nextRound:()=>{const r=RD().num+1;const ab=absentSeated(r);if(ab.length){ui.modal={title:`${ab.length} seated player${ab.length>1?'s are':' is'} not here`,body:`${ab.map(nm).join(', ')} ${ab.length>1?'are':'is'} on the Round ${r} tables but marked no-show or out. Put in a sub or regenerate. If you start anyway, their seats score 0.`,yes:'forceNext',yesL:'Start anyway',no:'goTables',noL:'Fix in Table assignments'};render();return}startRound(r)},
+  forceNext:()=>{ui.modal=null;startRound(RD().num+1)},
+  simulate,
+  confirmAll:()=>{const r=RD().num,p={};Object.entries(gdoc(r)).forEach(([k,g])=>{if(g&&eff(g)==='submitted'){const c={};g.seats.forEach(s=>c[s.p]=true);p[k]={confirms:c}}});if(Object.keys(p).length){patch(gkey(r),p);addAudit({text:`Admin confirmed ${Object.keys(p).length} waiting game${Object.keys(p).length>1?'s':''}.`})}else toast('Nothing waiting')},
+  tdConfirm:v=>{const [id,doc]=v.split('|');const g=docs[doc][id];const c={};g.seats.forEach(s=>c[s.p]=true);patch(doc,{[id]:{confirms:c}});addAudit({text:`Admin confirmed Table ${g.t} · Game ${g.k}.`})},
+  tr:v=>{ui.tr=+v;ui.sel=null;render()},
+  regen:()=>{const r=ui.tr;const s=genSeating(r);if(s.err){toast(s.err);return}setMeta(m=>{m.seating[SESS()]=m.seating[SESS()]||{};m.seating[SESS()][r]=s});ui.sel=null;toast(`Round ${r} tables generated. Review, then publish.`)},
+  publish:()=>{const r=ui.tr;setMeta(m=>{m.seating[SESS()][r].published=true});addAudit({text:`Round ${r} tables published.`});toast('Published to players and the TV')},
+  unpub:()=>setMeta(m=>{m.seating[SESS()][ui.tr].published=false}),
+  clearSel:()=>{ui.sel=null;render()},
+  pick:v=>{const [t,p]=v.split('|');const cur={t:+t,p};const lk=seatLocked();
+    if(cur.t<=0){ui.sel=ui.sel&&ui.sel.t===cur.t&&ui.sel.p===p?null:cur;render();return}
+    if(!ui.sel){ui.sel=cur;render();return}
+    if(ui.sel.t===cur.t&&ui.sel.p===cur.p){ui.sel=null;render();return}
+    if(ui.sel.t===-1){const sub=ui.sel.p;ui.sel=null;assignSub(cur.p,sub,SESS(),ui.tr);toast(`${nm(sub)} is in for ${first(cur.p)}. Their scores count for ${first(cur.p)}.`);return}
+    if(lk){ui.sel=cur;render();return}
+    swapSeats(ui.sel,cur)},
+  seatSub:v=>{const s=ui.sel;ui.sel=null;assignSub(s.p,v,SESS(),ui.tr);ui.sel=null;toast(`${nm(v)} is in for ${first(s.p)}`)},
+  unsubSeat:v=>{ui.sel=null;setMeta(m=>{delete m.subFor[SESS()][v]});addAudit({text:`Removed the sub for ${nm(v)}.`});ui.sel=null},
+  unseat:()=>{const s=ui.sel;const T0=seatingOf(ui.tr).tables.find(t=>t.n===s.t);if(T0.seats.length<=3){toast(`Table ${s.t} would drop to ${T0.seats.length-1} players. Put in a sub, move someone over, or regenerate.`);return}ui.sel=null;setMeta(m=>{const T=m.seating[SESS()][ui.tr].tables.find(t=>t.n===s.t);T.seats=T.seats.filter(x=>x.p!==s.p)});addAudit({text:`Removed ${nm(s.p)} from Table ${s.t}, Round ${ui.tr}.`});ui.sel=null},
+  addSeat:v=>{if(!ui.sel||ui.sel.t>0){toast('Tap a bench player or sub first');return}const p=ui.sel.p;
+    if(ui.sel.t===-1){toast('Subs fill a player\'s seat. Tap a seat, or add the sub as a walk-in player on the Roster.');return}
+    setMeta(m=>{const T=m.seating[SESS()][ui.tr].tables.find(t=>t.n===+v);const used=T.seats.map(s=>s.w);T.seats.push({w:WINDS.find(w=>!used.includes(w)),p});T.seats.sort((a,b)=>WINDS.indexOf(a.w)-WINDS.indexOf(b.w))});ui.sel=null},
+  sf:v=>{ui.sf=v;ui.subSel=null;render()},subSel:v=>{ui.subSel=v;render()},
+  approve:v=>{const [id,sub]=v.split('|');const q=docs.subs[id];assignSub(q.pid,sub,q.sess,q.from,id);patch('subs',{[id]:{status:'approved',assigned:sub}});toast(`${nm(sub)} assigned. Texts drafted in Messages.`)},
+  decline:v=>{const q=docs.subs[v];patch('subs',{[v]:{status:'declined'}});outbox(q.pid,`Hi ${first(q.pid)}, we couldn't approve your sub request for ${sessLabel(q.sess)}. Please reach out to the League Admin.`);addAudit({text:`Declined ${nm(q.pid)}'s sub request.`})},
+  unsub:v=>{const [pid,s]=v.split('|');const x=SF(+s)[pid];setMeta(m=>{delete m.subFor[s][pid]});if(x&&x.req)patch('subs',{[x.req]:{status:'declined'}});addAudit({text:`Removed sub ${x?nm(x.sub):''} for ${nm(pid)}.`})},
+  walkinSub:()=>{const W=ui.wi,R=RD();if(!W.name.trim()||!W.for){toast('Enter a sub name and who they\'re subbing for');return}const from=+(W.from||R.num);let ex=pool().find(x=>x.name.toLowerCase()===W.name.trim().toLowerCase());
+    if(!ex){ex={id:'p'+uid(),name:W.name.trim(),pool:'sub',rating:1400,walkIn:true};const e2=ex;setMeta(m=>{m.players.push(e2)})}assignSub(W.for,ex.id,SESS(),from);toast('Sub assigned');ui.wi={name:'',for:'',from:''}},
+  cf:v=>{ui.cf=v;render()},
+  cdReason:v=>{ui.cd.reason=v;render()},
+  saveCorr:()=>{const d=ui.cd,g=docs[d.doc][d.id],S=SET();if(!d.reason)return;if(d.outcome==='win'&&(!d.value||(!d.self&&!d.disc))){toast('Fill in hand value and who threw the tile');return}
+    const nw={outcome:d.outcome,winner:d.outcome==='win'?d.winner:null,value:d.outcome==='win'?+d.value:null,self:!!d.self,jokerless:!!d.jokerless,disc:d.outcome==='win'&&!d.self?d.disc:null,exp:d.outcome==='win'&&!d.self?(d.exp||'low'):null};
+    const sc=calc(nw,d.seats,S);const before=`T${g.t}: `+g.seats.map(s=>`${sn(s.p)} ${sgn((g.scores||{})[s.p]||0)}`).join(', '),after=`T${d.t}: `+d.seats.map(s=>`${sn(s.p)} ${sgn(sc[s.p]||0)}`).join(', ');
+    const moved=d.t!==g.t,reseat=JSON.stringify(d.seats)!==JSON.stringify(g.seats);
+    if(moved){const k2=gamesAt(g.r,d.t,g.s).length+1;const nid='t'+d.t+'g'+k2;const full=Object.assign(clone(g),nw,{t:d.t,k:k2,seats:clone(d.seats),scores:sc,status:'confirmed',flag:null,corrected:true,correctedAt:now(),movedFrom:`Table ${g.t} · Game ${g.k}`});delete full.id;delete full.doc;delete full.s;patch(d.doc,{[d.id]:null,[nid]:full});ui.corr={id:nid,doc:d.doc}}
+    else patch(d.doc,{[d.id]:Object.assign(nw,{seats:clone(d.seats),scores:sc,status:'confirmed',flag:null,corrected:true,correctedAt:now()})});{const nx=seatingOf(g.r+1,g.s);if(g.s===SESS()&&nx&&!(RD().num>g.r)&&SET().seating==='ranked')setTimeout(()=>toast(`Round ${g.r+1} tables were built from the old standings. Regenerate them in Table assignments.`),400)}
+    addAudit({text:`Admin corrected Table ${g.t} · Game ${g.k}. Was: ${before}. Now: ${after}.`,reason:d.reason,note:d.note});ui.cd=null;toast('Correction saved and logged')},
+  keepOrig:()=>{const d=ui.cd,g=docs[d.doc][d.id];patch(d.doc,{[d.id]:{status:'submitted',flag:null,confirms:Object.fromEntries(g.seats.map(s=>[s.p,true]))}});addAudit({text:`Admin kept the original score for Table ${g.t} · Game ${g.k}. Table unpaused.`,note:d.note});ui.cd=null;toast('Original kept. Table unpaused.')},
+  voidGame:()=>{const d=ui.cd,g=docs[d.doc][d.id];patch(d.doc,{[d.id]:{status:'voided',flag:null}});addAudit({text:`Admin voided Table ${g.t} · Game ${g.k} (0 for all).`,reason:d.reason||'Voided',note:d.note});ui.cd=null}
+};
+const mkPick=(accept,fn)=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.style.display='none';i.addEventListener('change',()=>{if(i.files&&i.files[0])fn(i.files[0])});document.body.appendChild(i);return i};
+function saveLogo(file){toast('Reading logo…');const fr=new FileReader();fr.onerror=()=>toast('Could not read that file. Try a PNG or JPG.');fr.onload=()=>{const img=new Image();img.onerror=()=>toast('That image type can\'t be shown here. Try a PNG or JPG (iPhone HEIC photos won\'t work).');img.onload=()=>{let w=img.naturalWidth||img.width||320,hh=img.naturalHeight||img.height||320;const sc=Math.min(1,320/Math.max(w,hh));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*sc));c.height=Math.max(1,Math.round(hh*sc));c.getContext('2d').drawImage(img,0,0,c.width,c.height);let d=c.toDataURL('image/png');if(d.length>150000)d=c.toDataURL('image/webp',.85);if(d.length>150000||!/^data:image\/(png|webp)/.test(d))d=c.toDataURL('image/jpeg',.85);if(d.length>150000){toast('That image is too detailed. Try a smaller file.');return}setMeta(m=>{m.logo=d});addAudit({text:'Uploaded a club logo.'});toast('Logo saved')};img.src=fr.result};fr.readAsDataURL(file)}
+const logoPick=mkPick('image/png,image/jpeg,image/webp,image/svg+xml,image/gif',saveLogo);
+const csvPick=mkPick('.csv,text/csv,text/plain',f=>f.text().then(importRows));
+function importRows(txt){const lines=(txt||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);const ps=[];
+  lines.forEach(l=>{const c=l.split(',').map(x=>x.trim().replace(/^"|"$/g,''));if(!c[0]||/^full name$/i.test(c[0]))return;ps.push({id:'p'+uid(),name:c[0],phone:c[1]||'',email:c[2]||'',skill:c[3]||'',rating:1400,pool:'player'})});
+  if(!ps.length){toast('No rows found');return}
+  setMeta(m=>{ps.forEach(p=>{const ex=p.email&&m.players.find(x=>x.email&&x.email.toLowerCase()===p.email.toLowerCase());if(ex)Object.assign(ex,{name:p.name,phone:p.phone,skill:p.skill});else m.players.push(p)})});
+  if(!seen['ck'+SESS()]&&!docs['ck'+SESS()])setDoc('ck'+SESS(),{});
+  addAudit({text:`Imported ${ps.length} player${ps.length>1?'s':''} from CSV.`});toast(`Imported ${ps.length}`)}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=A[b.dataset.a];if(f){e.preventDefault();f(b.dataset.v,b)}});
+document.addEventListener('input',e=>{const t=e.target,f=t.dataset.f;if(!f)return;const v=t.value;
+  if(f==='flagNote')ui.flagNote=v;else if(f==='srReason')ui.subReq.reason=v;else if(f==='rq'){ui.rq=v;render()}else if(f==='find'){ui.find=v;render()}
+  else if(f==='dvalue'){ui.draft.value=+v||null;const b=$('[data-a=review]');const d=ui.draft;if(b)b.disabled=!(d.value>0&&d.self!=null&&d.jokerless!=null&&(d.self||(d.disc&&d.exp)));}
+  else if(f.startsWith('add.'))ui.add[f.slice(4)]=v;else if(f.startsWith('wi.'))ui.wi[f.slice(3)]=v;else if(f.startsWith('ed.'))ui.modal.f[f.slice(3)]=v;
+  else if(f.startsWith('s.date.'))return;
+  else if(f.startsWith('s.')){ui.sDirty=ui.sDirty||SET();ui.sDirty[f.slice(2)]=v;if(!$('[data-a=sSave]'))render()}
+  else if(f.startsWith('sc.')){ui.sDirty=ui.sDirty||SET();ui.sDirty.scoring[f.slice(3)]=+v||0;if(!$('[data-a=sSave]'))render()}
+  else if(f.startsWith('cd.')){const k=f.slice(3),d=ui.cd;if(k==='note'){d.note=v;return}if(k==='value'){d.value=+v||null;render();return}}
+});
+document.addEventListener('change',e=>{const t=e.target,f=t.dataset.f,c=t.dataset.c;
+  if(c==='me'){ui.me=t.value||null;ui.draft=null;ui.step='form';ui.eastOverride=false;ui.flagFor=null;ui.fixGid=null;saveUI();render();return}
+
+  if(!f)return;const v=t.value;
+  if(f.startsWith('add.'))ui.add[f.slice(4)]=v;else if(f.startsWith('wi.'))ui.wi[f.slice(3)]=v;else if(f.startsWith('ed.'))ui.modal.f[f.slice(3)]=v;
+  else if(f.startsWith('s.date.')){ui.sDirty=ui.sDirty||SET();const [y,mo,dd]=(ui.sDirty.firstDate||'2026-12-01').split('-').map(Number);const p={y,m:mo,d:dd};p[f.slice(7)]=+v;p.d=Math.min(p.d,new Date(p.y,p.m,0).getDate());ui.sDirty.firstDate=`${p.y}-${String(p.m).padStart(2,'0')}-${String(p.d).padStart(2,'0')}`;render()}
+  else if(f.startsWith('cd.')&&(f==='cd.t'||f.startsWith('cd.seat_'))){const d=ui.cd,g=docs[d.doc][d.id];const byW=x=>{const s=d.seats.find(y=>y.p===x);return s?s.w:null};const ww=byW(d.winner),dw=byW(d.disc);
+    if(f==='cd.t'){const T=(seatingOf(g.r,g.s)||{tables:[]}).tables.find(t=>t.n===+v);if(T){d.t=+v;d.seats=T.seats.map(s=>({w:s.w,p:s.p,a:actor(s.p,g.r,g.s)}))}}
+    else{const w=f.slice(8);const s=d.seats.find(y=>y.w===w);s.p=v;s.a=actor(v,g.r,g.s)}
+    const at=w=>{const s=d.seats.find(y=>y.w===w);return s?s.p:null};if(ww)d.winner=at(ww);if(dw)d.disc=at(dw);if(d.outcome==='win'&&!d.winner)d.winner=d.seats[0].p;if(!d.reason)d.reason='Wrong table';render()}
+  else if(f.startsWith('cd.')){const k=f.slice(3),d=ui.cd;if(k==='winner'){if(v===''){d.outcome='wall';d.winner=null}else{d.outcome='win';if(d.winner!==v)d.disc=null;d.winner=v;if(d.value==null)d.value=25;if(d.self==null)d.self=false;if(d.jokerless==null)d.jokerless=false}}else if(k==='self'||k==='jokerless'){d[k]=v==='true';if(k==='self'&&d.self)d.disc=null}else d[k]=v||null;render()}
+});
+document.addEventListener('dragstart',e=>{const b=e.target.closest('[data-drag]');if(b)e.dataTransfer.setData('text/plain',b.dataset.drag)});
+document.addEventListener('dragover',e=>{if(e.target.closest('[data-drag]'))e.preventDefault()});
+document.addEventListener('drop',e=>{const b=e.target.closest('[data-drag]');if(!b||seatLocked())return;e.preventDefault();const s=e.dataTransfer.getData('text/plain');if(!s||s===b.dataset.drag)return;const [t1,p1]=s.split('|'),[t2,p2]=b.dataset.drag.split('|');swapSeats({t:+t1,p:p1},{t:+t2,p:p2})});
+
+function tick(){const t=tfmt(timeLeft());const R=RD();document.querySelectorAll('.tmr').forEach(e=>{if(e.textContent!=='Time')e.textContent=R.status==='called'&&e.classList.contains('big')?'Time':t})}
+let ticks=0;setInterval(()=>{tick();ticks++;const a=document.activeElement;const typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);if(ticks%(ui.role==='display'?6:15)===0&&!typing&&!ui.modal)render()},1000);
+window.addEventListener('load',()=>{qrImg=null;render()});
+
+render();
+initShared();
+}
+
+</script>
+</body>
+</html>

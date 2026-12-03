@@ -1,3 +1,4 @@
+import { NightContext } from "@/app/admin/(console)/night-context";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Live } from "@/app/components/live";
@@ -37,12 +38,10 @@ export default async function LivePage({ params, searchParams }: {
       <Live orgId={org.id} seconds={20} />
       <div className="row" style={{ alignItems: "center" }}>
         <div style={{ flex: 1 }}>
-          <Link href={`/admin/sessions/${session.id}/seating`} className="sub">← {L.seating.title}</Link>
-          <h1>{L.live.nav} · {session.league.name} · {L.league.sessionName(session.number)}</h1>
-          <p className="muted" style={{ margin: "4px 0 0" }}>{L.league.status[session.status]}</p>
+          <h1>{L.live.nav}</h1>
+          <NightContext session={session} />
         </div>
         <a className="btn secondary" href={`/admin/export/${session.id}`} download title={L.export.help}>{L.export.button}</a>
-        <Link className="btn" href={`/admin/tv/${session.id}`} target="_blank">{L.live.tv} ↗</Link>
       </div>
 
       {sp.error && !absent.length && <div className="error" role="alert">{sp.error}</div>}
@@ -51,7 +50,7 @@ export default async function LivePage({ params, searchParams }: {
       {rounds.length > 1 && (
         <nav className="row" aria-label="Rounds">
           {rounds.map((r) => (
-            <Link key={r.id} href={`?round=${r.number}`} className={`btn small ${r.id === round?.id ? "" : "secondary"}`}>{L.seating.round(r.number)}</Link>
+            <Link key={r.id} href={`?round=${r.number}`} className={`btn small ${r.id === round?.id ? "dark" : "secondary"}`}>{L.seating.round(r.number)}</Link>
           ))}
         </nav>
       )}
@@ -68,7 +67,7 @@ export default async function LivePage({ params, searchParams }: {
       )}
 
       {!round ? <div className="notice">{T.noRound}</div> : (
-        <form action={timerAction} className="card row" style={{ alignItems: "center", gap: 24 }}>
+        <form action={timerAction} className="card row timer-card" style={{ alignItems: "center", gap: 24 }}>
           <input type="hidden" name="session" value={session.id} />
           <input type="hidden" name="round_id" value={round.id} />
           <RoundClock timer={round.timer} minutes={live.minutes} serverNow={live.serverNow}

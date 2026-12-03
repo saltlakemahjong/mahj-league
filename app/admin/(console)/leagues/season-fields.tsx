@@ -1,5 +1,5 @@
 import { L } from "@/lib/labels";
-import { FREQUENCIES, type SeasonSettings } from "@/lib/season-plan";
+import { FREQUENCIES, LOCATION_MAX, timeInput, type NightPlace, type SeasonSettings } from "@/lib/season-plan";
 
 const S = L.season;
 
@@ -14,7 +14,7 @@ const Radio = ({ name, value, checked, label }: { name: string; value: string; c
 );
 
 /** Every setting a season owns. Used on "New season" and on the season's own page. */
-export function SeasonFields({ s }: { s: SeasonSettings }) {
+export function SeasonFields({ s, place }: { s: SeasonSettings; place?: Partial<NightPlace> }) {
   return (
     <div className="stack">
       <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
@@ -28,6 +28,11 @@ export function SeasonFields({ s }: { s: SeasonSettings }) {
           </label>
           <Num name="nights_count" label={S.nightsCount} value={s.nights_count} min={1} max={52} />
         </div>
+        <div className="row">
+          <label style={{ flex: "0 1 180px" }}>{S.startTime}<input type="time" name="start_time" defaultValue={timeInput(place?.start_time)} /></label>
+          <label style={{ flex: "1 1 260px" }}>{S.location}<input name="location" defaultValue={place?.location ?? ""} maxLength={LOCATION_MAX} placeholder={S.locationPlaceholder} /></label>
+        </div>
+        <p className="muted" style={{ margin: 0, fontSize: 14 }}>{S.placeHelp}</p>
       </fieldset>
 
       <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>

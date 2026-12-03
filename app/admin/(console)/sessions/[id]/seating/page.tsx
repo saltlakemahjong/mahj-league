@@ -1,3 +1,4 @@
+import { NightContext } from "@/app/admin/(console)/night-context";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/app/components/auto-refresh";
@@ -32,8 +33,8 @@ export default async function SeatingPage({ params, searchParams }: {
       <AutoRefresh seconds={15} />
       <div className="row" style={{ alignItems: "center" }}>
         <div style={{ flex: 1 }}>
-          <Link href={`/admin/sessions/${t.session.id}/check-in`} className="sub">← {L.checkin.title}</Link>
-          <h1>{L.seating.title} · {t.session.league.name} · {L.league.sessionName(t.session.number)}</h1>
+          <h1>{L.seating.title}</h1>
+          <NightContext session={t.session} />
           <p className="muted" style={{ margin: "4px 0 0" }}>
             {here.players.length} {L.league.players} {L.checkin.here.toLowerCase()} · {here.subs.length} {L.checkin.subs.toLowerCase()} {L.checkin.here.toLowerCase()}
           </p>
@@ -44,7 +45,7 @@ export default async function SeatingPage({ params, searchParams }: {
 
       <nav className="row" aria-label="Rounds">
         {Array.from({ length: total }, (_, i) => i + 1).map((k) => (
-          <Link key={k} href={`?round=${k}`} className={`btn small ${k === n ? "" : "secondary"}`}>
+          <Link key={k} href={`?round=${k}`} className={`btn small ${k === n ? "dark" : "secondary"}`}>
             {L.seating.round(k)}{t.rounds.some((r) => r.number === k) ? "" : " ·  —"}
           </Link>
         ))}

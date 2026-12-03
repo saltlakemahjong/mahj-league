@@ -8,16 +8,16 @@ import { pingLive } from "./live-ping";
 import { serviceDb } from "./supabase";
 import type { Layout, Method, Wind } from "./seating";
 import type { TimerState } from "./timer";
-import { planNights, type SeasonSettings } from "./season-plan";
+import { planNights, type NightPlace, type SeasonSettings } from "./season-plan";
 
 /** A league. Its settings live on each season. */
 export type League = { id: string; organization_id: string; name: string; status: "active" | "archived" };
-export type Season = SeasonSettings & {
+export type Season = SeasonSettings & Partial<NightPlace> & {
   id: string; organization_id: string; event_id: string; number: number; name: string;
   status: "active" | "ended"; copied_from_season_id: string | null;
 };
 /** A night. The table is called "sessions". 'scheduled' = planned, not open for check-in yet. */
-export type Session = {
+export type Session = Partial<NightPlace> & {
   id: string; organization_id: string; event_id: string; season_id: string; number: number; date: string;
   status: "scheduled" | "check_in" | "live" | "closed";
 };
@@ -149,6 +149,18 @@ async function usedNightIds(orgId: string, ids: string[]): Promise<Set<string>> 
   ]);
   const rows = [...(must(att) as { session_id: string }[]), ...(must(rounds) as { session_id: string }[])];
   return new Set(rows.map((r) => r.session_id));
+}
+
+// ---------- Start time and location (migration 0011) ----------
+/** Saves a season's usual start time and location, or one night's own (null = use the season's).
+ *  Returns false if the database doesn't have these columns yet (run 0011_night_time_location.sql). */
+export async function savePlace(orgId: string, table: "seasons" | "sessions", id: string, p: NightPlace): Promise<boolean> {
+  const { error } = await db().from(table).update({ start_time: p.start_time, location: p.location, updated_at: now() })
+    .eq("organization_id", orgId).eq("id", id);
+  if (error && /start_time|location|column/i.test(error.message)) return false;
+  if (error) throw new Error(`Database error: ${error.message}`);
+  await pingLive(orgId);
+  return true;
 }
 
 // ---------- Season players ----------

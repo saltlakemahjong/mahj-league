@@ -14,6 +14,24 @@ export const L = {
     notAdmin: "That login isn't an Admin for any club yet.",
     platformLink: "Platform console",
     nav: { roster: "Roster", leagues: "Leagues", subs: "Subs", qr: "Player sign-in QR", settings: "Club settings" },
+    // "Tonight" menu and night band, shown while a night is open
+    tonight: {
+      menu: "Tonight",
+      club: "Club",
+      checkin: "Check-in & roster",
+      tables: "Table assignments",
+      round: "Round control",
+      subRequests: "Sub requests",
+      corrections: "Score corrections",
+      openTv: "Open TV display",
+      nightOf: (n: number, total: number) => `Night ${n} of ${total}`,
+      roundOf: (n: number, total: number) => `Round ${n} of ${total}`,
+      noRound: "Tables not built yet",
+      phase: { not_started: "not started", running: "live", paused: "paused", time_up: "time's up", called: "time called" } as Record<string, string>,
+      disputes: (n: number) => `⚠ ${n} dispute${n === 1 ? "" : "s"}`,
+      subRequestsCount: (n: number) => `${n} sub request${n === 1 ? "" : "s"}`,
+      alsoOpen: "Also open:",
+    },
     signedInAs: "Signed in:",
   },
   settings: {
@@ -165,6 +183,10 @@ export const L = {
       `After ${ends}, the club is locked: Admins and players can't view anything and no new nights can be opened. Your data is kept until ${kept}, then deleted unless you renew or upgrade.`,
     banner: (days: number, ends: string, kept: string) =>
       `Your Season Pass ends ${ends} (${days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`}). After that the club is locked. Your data is kept until ${kept}, then deleted unless you renew or upgrade.`,
+    bar: (days: number, ends: string, kept: string) =>
+      `Season Pass ends ${ends} (${days === 0 ? "today" : days === 1 ? "tomorrow" : `${days} days left`}) · data kept until ${kept}`,
+    barMore: "Plan details",
+    barHide: "Hide for today",
     lockedTitle: "Your club is locked",
     lockedEnded: (ends: string, kept: string) =>
       `Your Season Pass ended on ${ends}. Nobody can view the club or open new nights. Your leagues, players and scores are kept until ${kept}. Renew or upgrade before then to keep everything.`,
@@ -299,6 +321,16 @@ export const L = {
     kept: (nights: number[]) => `Night ${nights.join(", ")} already has check-ins or tables, so it was kept.`,
     settings: "Season settings",
     datesHelp: "Changing dates moves only planned nights. Nights already opened keep their date.",
+    startTime: "Start time",
+    location: "Location",
+    locationPlaceholder: "e.g. Community room",
+    placeHelp: "Shown in the night band at the top of the Admin screens. You can change it for one night below.",
+    nightPlace: "Time & place",
+    nightPlaceHelp: (dflt: string) => `Leave blank to use the season's${dflt ? ` (${dflt})` : ""}.`,
+    saveNight: "Save night",
+    nightSaved: (n: number) => `Night ${n} saved.`,
+    startTimeError: "That start time doesn't look right. Pick a time like 6:30 PM.",
+    needMigration: "Start time and location aren't set up in the database yet. Run supabase/migrations/0011_night_time_location.sql in Supabase (SQL Editor), then save again. Everything else was saved.",
     startDateError: "Pick the date of the first night.",
     nameError: "Give the season a name.",
     summary: (nights: number, freq: string, rounds: number) =>
@@ -332,7 +364,7 @@ export const L = {
     phonePill: "by phone",
   },
   seating: {
-    title: "Seating",
+    title: "Table assignments",
     build: (n: number) => `Start Round ${n}: make tables`,
     buildHelp: "Seats everyone who's checked in. Only you see the tables until you show them on phones.",
     nextPublish: "Next: check the tables below, then tap \"Show tables on phones\". Players can enter scores after that.",
@@ -596,7 +628,7 @@ export const L = {
   },
   live: {
     title: "Live",
-    nav: "Timer & standings",
+    nav: "Round control",
     tv: "Open TV display",
     tvHelp: "Open this on the laptop connected to the TV, then make it full screen.",
     // Table status grid
@@ -618,6 +650,8 @@ export const L = {
     title: "Subs",
     help: "Players ask for a sub on their phone, maybe naming one. You approve, decline or pick someone else. Subs' scores count for the player they sit in for.",
     needMigration: "Subs aren't set up in the database yet. Run supabase/migrations/0009_subs.sql in Supabase (SQL Editor).",
+    tonightHelp: (night: string) => `Requests and booked subs for ${night}. The full sub pool is on the Subs page.`,
+    wholePool: "Whole sub pool",
     pending: "Waiting for you",
     noPending: "No sub requests waiting.",
     approved: "Subs booked",

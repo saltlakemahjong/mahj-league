@@ -1,14 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { useRefreshWhenIdle } from "./typing";
 
-/** Re-reads the page every few seconds so phones and the Admin stay in step. */
+/** Re-reads the page every few seconds so phones and the Admin stay in step.
+ *  Waits while a text box or dropdown has focus (see useRefreshWhenIdle). */
 export function AutoRefresh({ seconds = 10 }: { seconds?: number }) {
-  const router = useRouter();
+  const refresh = useRefreshWhenIdle();
   useEffect(() => {
-    const id = setInterval(() => router.refresh(), seconds * 1000);
+    const id = setInterval(refresh, seconds * 1000);
     return () => clearInterval(id);
-  }, [router, seconds]);
+  }, [refresh, seconds]);
   return null;
 }

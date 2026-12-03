@@ -113,3 +113,29 @@ export function settingsFromForm(get: (k: string) => string, defaults: SeasonSet
     avoid_repeats: get("avoid_repeats") === "on",
   };
 }
+
+// ---------- Night start time and location ----------
+/** Usual start time ("18:30") and location. On a season these are the defaults;
+ *  on a night, null means "use the season's". */
+export type NightPlace = { start_time: string | null; location: string | null };
+export const LOCATION_MAX = 120;
+
+/** Reads a start time and location from a form. Blank = null. A bad time is an error. */
+export function placeFromForm(get: (k: string) => string): NightPlace | { error: "start_time" } {
+  const t = get("start_time").trim();
+  const m = t.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (t && (!m || +m[1] > 23 || +m[2] > 59)) return { error: "start_time" };
+  const location = get("location").trim().replace(/\s+/g, " ").slice(0, LOCATION_MAX);
+  return { start_time: m ? `${m[1].padStart(2, "0")}:${m[2]}` : null, location: location || null };
+}
+
+/** What a night actually uses: its own time/location, else the season's. */
+export function nightPlace(night: Partial<NightPlace>, season: Partial<NightPlace>): NightPlace {
+  return {
+    start_time: night.start_time ?? season.start_time ?? null,
+    location: night.location ?? season.location ?? null,
+  };
+}
+
+/** For a <input type="time">: "18:30:00" -> "18:30". */
+export const timeInput = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");

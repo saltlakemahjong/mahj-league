@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CopyMessage } from "@/app/components/copy-button";
 import { AutoRefresh } from "@/app/components/auto-refresh";
 import { listMembers, type MemberWithRoles } from "@/lib/db";
@@ -18,7 +19,7 @@ const selectStyle = { minHeight: 44, borderRadius: 10, font: "600 15px var(--f-b
 const POOL_NIGHTS = 6; // columns in the availability grid
 
 export default async function SubsPage({ searchParams }: {
-  searchParams: Promise<{ error?: string; booked?: string; declined?: string; removed?: string }>;
+  searchParams: Promise<{ error?: string; booked?: string; declined?: string; removed?: string; night?: string }>;
 }) {
   const { org } = (await getAdmin())!;
   const sp = await searchParams;
@@ -27,17 +28,22 @@ export default async function SubsPage({ searchParams }: {
   }
   const nights = await upcomingSessions(org.id);
   const ids = nights.map((n) => n.id);
-  const [members, pending, bookings, avail, url] = await Promise.all([
+  const [members, allPending, allBookings, avail, url] = await Promise.all([
     listMembers(org.id), listRequests(org.id, { sessionIds: ids, status: ["pending"] }),
     listAssignments(org.id, ids), listAvailability(org.id, ids), leagueUrl(org.slug),
   ]);
+  // "Sub requests" in the Tonight menu: only this night's requests and bookings, no pool grid.
+  const tonight = nights.find((n) => n.id === sp.night) ?? null;
+  const pending = tonight ? allPending.filter((r) => r.session_id === tonight.id) : allPending;
+  const bookings = tonight ? allBookings.filter((b) => b.session_id === tonight.id) : allBookings;
+  const nightField = tonight ? <input type="hidden" name="night" value={tonight.id} /> : null;
   const byId = new Map(members.map((m) => [m.id, m]));
   const name = (id: string | null) => fullName(id ? byId.get(id) : undefined);
   const night = new Map(nights.map((n) => [n.id, n]));
   const nightLabel = (n: SessionFull) => S.night(n.league.name, n.number, fmtDate(n.date));
   const pool = members.filter((m) => m.is_active && m.roles.includes("sub"));
   const players = members.filter((m) => m.is_active && m.roles.includes("player"));
-  const bookedOn = (sessionId: string) => new Set(bookings.filter((b) => b.session_id === sessionId).map((b) => b.sub));
+  const bookedOn = (sessionId: string) => new Set(allBookings.filter((b) => b.session_id === sessionId).map((b) => b.sub));
   const choices = (sessionId: string, exclude: string) =>
     rankSubs(pool.filter((m) => m.id !== exclude).map((m) => ({ id: m.id, name: fullName(m) })),
       avail.get(sessionId) ?? new Map(), bookedOn(sessionId));
@@ -46,9 +52,12 @@ export default async function SubsPage({ searchParams }: {
   return (
     <>
       <AutoRefresh seconds={20} />
-      <div>
-        <h1>{S.title}</h1>
-        <p className="muted" style={{ margin: "4px 0 0", maxWidth: 760 }}>{S.help}</p>
+      <div className="row" style={{ alignItems: "end" }}>
+        <div style={{ flex: 1 }}>
+          <h1>{tonight ? L.admin.tonight.subRequests : S.title}</h1>
+          <p className="muted" style={{ margin: "4px 0 0", maxWidth: 760 }}>{tonight ? S.tonightHelp(nightLabel(tonight)) : S.help}</p>
+        </div>
+        {tonight && <Link className="btn secondary" href="/admin/subs#pool">{S.wholePool}</Link>}
       </div>
       {sp.error && <div className="error" role="alert">{S.errors[sp.error] ?? S.errors.pick}</div>}
       {sp.declined && <div className="notice" role="status">{S.declinedDone}</div>}
@@ -80,12 +89,14 @@ export default async function SubsPage({ searchParams }: {
                         {pickAvail.booked ? S.alreadyBooked : availNote(pickAvail.availability)}</span>}
                     </div>
                     <form action={approveRequestAction}>
+                      {nightField}
                       <input type="hidden" name="request" value={r.id} />
                       <button className="btn">{S.approve(byId.get(pick)?.first_name ?? "")}</button>
                     </form>
                   </div>
                 ) : <p className="muted" style={{ margin: 0 }}>{S.noPick}</p>}
                 <form action={approveRequestAction} className="row" style={{ alignItems: "end" }}>
+                  {nightField}
                   <input type="hidden" name="request" value={r.id} />
                   <label style={{ flex: 1 }}>{pick ? S.assignInstead : S.pickSub}
                     <SubSelect subs={choices(r.session_id, r.member_id)} note={availNote} />
@@ -93,6 +104,7 @@ export default async function SubsPage({ searchParams }: {
                   <button className="btn secondary">{S.assign}</button>
                 </form>
                 <form action={declineRequestAction}>
+                  {nightField}
                   <input type="hidden" name="request" value={r.id} />
                   <button className="btn link">{S.decline}</button>
                 </form>
@@ -106,13 +118,14 @@ export default async function SubsPage({ searchParams }: {
           {bookings.length === 0 && <p className="muted" style={{ margin: 0 }}>{S.noApproved}</p>}
           {bookings.map((b) => (
             <Booking key={b.id} b={b} n={night.get(b.session_id)!} byId={byId} url={url} club={org.name}
-              open={sp.booked === `${b.player}:${b.session_id}`} nightLabel={nightLabel} />
+              open={sp.booked === `${b.player}:${b.session_id}`} nightLabel={nightLabel} nightId={tonight?.id} />
           ))}
         </div>
 
         <div className="stack">
           {/* ---- Admin books a sub directly ---- */}
           <form action={bookSubAction} className="card stack">
+            {nightField}
             <h2>{S.bookTitle}</h2>
             <p className="muted" style={{ margin: 0, fontSize: 14 }}>{S.bookHelp}</p>
             <label>{S.player}
@@ -122,7 +135,7 @@ export default async function SubsPage({ searchParams }: {
               </select>
             </label>
             <label>{S.whichNight}
-              <select name="session" required style={selectStyle} defaultValue="">
+              <select name="session" required style={selectStyle} defaultValue={tonight?.id ?? ""}>
                 <option value="" disabled>{S.whichNight}…</option>
                 {nights.map((n) => <option key={n.id} value={n.id}>{nightLabel(n)}</option>)}
               </select>
@@ -144,8 +157,8 @@ export default async function SubsPage({ searchParams }: {
         </div>
       </div>
 
-      {/* ---- Sub pool and who can play which night ---- */}
-      <div id="pool" className="stack">
+      {/* ---- Sub pool and who can play which night (full Subs page only) ---- */}
+      {!tonight && <div id="pool" className="stack">
         <h2>{S.pool} ({pool.length})</h2>
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>{S.poolHelp}</p>
         {pool.length === 0 ? <p className="muted" style={{ margin: 0 }}>{S.noPool}</p> : (
@@ -163,7 +176,7 @@ export default async function SubsPage({ searchParams }: {
             </table>
           </div>
         )}
-      </div>
+      </div>}
     </>
   );
 }
@@ -179,9 +192,9 @@ function SubSelect({ subs, note }: { subs: ReturnType<typeof rankSubs<{ id: stri
   );
 }
 
-function Booking({ b, n, byId, url, club, open, nightLabel }: {
+function Booking({ b, n, byId, url, club, open, nightLabel, nightId }: {
   b: SubAssignment; n: SessionFull; byId: Map<string, MemberWithRoles>; url: string; club: string; open: boolean;
-  nightLabel: (n: SessionFull) => string;
+  nightLabel: (n: SessionFull) => string; nightId?: string;
 }) {
   const player = byId.get(b.player), sub = byId.get(b.sub);
   const event = `${n.league.name}, ${L.league.sessionName(n.number)}`;
@@ -195,6 +208,7 @@ function Booking({ b, n, byId, url, club, open, nightLabel }: {
           <div className="sub">{[nightLabel(n), S.fromRound(b.from_round), sub?.phone].filter(Boolean).join(" · ")}</div>
         </div>
         <form action={cancelBookingAction}>
+          {nightId && <input type="hidden" name="night" value={nightId} />}
           <input type="hidden" name="id" value={b.id} />
           <button className="btn link">{S.removeBooking}</button>
         </form>

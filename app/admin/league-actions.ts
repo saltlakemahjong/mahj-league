@@ -5,10 +5,10 @@ import { revalidatePath } from "next/cache";
 import { addMembers, getMember, listMembers, type Role } from "@/lib/db";
 import {
   archiveLeague, countLeaguesAndSeasons, createLeague, createSeason, createSession, deleteLeague, getLeague, getSeason, getSession, listRegistrations,
-  listRounds, publishRound, registerMembers, rewriteRoundSeats, saveRound, setAttendance, setSessionStatus, undoAttendance,
+  listRounds, publishRound, registerMembers, rewriteRoundSeats, saveRound, savePlace, setAttendance, setSessionStatus, undoAttendance,
   updateSeason, type AttendanceStatus,
 } from "@/lib/db-league";
-import { defaultSettings, settingsFromForm, settingsOf } from "@/lib/season-plan";
+import { defaultSettings, placeFromForm, settingsFromForm, settingsOf, type NightPlace } from "@/lib/season-plan";
 import { canAdd } from "@/lib/plan";
 import { formatPhone } from "@/lib/roster-import";
 import { L } from "@/lib/labels";
@@ -54,11 +54,14 @@ export async function createSeasonAction(form: FormData) {
   if (!name) redirect(`${back}${sep}error=name`);
   const settings = settingsFromForm((k) => str(form, k), from ? settingsOf(from) : defaultSettings(""));
   if ("error" in settings) redirect(`${back}${sep}error=start_date`);
+  const place = placeFromForm((k) => str(form, k));
+  if ("error" in place) redirect(`${back}${sep}error=start_time`);
   const players = from && str(form, "players") === "same"
     ? await listRegistrations(org.id, from.id)
     : (await listMembers(org.id)).filter((m) => m.is_active && m.roles.includes("player")).map((m) => m.id);
   const season = await createSeason(org.id, league.id, name, settings, from?.id ?? null, players);
-  redirect(`/admin/seasons/${season.id}`);
+  const placed = await savePlaceIfSet(org.id, "seasons", season.id, place);
+  redirect(`/admin/seasons/${season.id}${placed ? "" : "?error=migration"}`);
 }
 
 export async function saveSeasonAction(form: FormData) {
@@ -68,8 +71,29 @@ export async function saveSeasonAction(form: FormData) {
   const back = `/admin/seasons/${season.id}`;
   const settings = settingsFromForm((k) => str(form, k), settingsOf(season));
   if ("error" in settings) redirect(`${back}?error=start_date`);
+  const place = placeFromForm((k) => str(form, k));
+  if ("error" in place) redirect(`${back}?error=start_time`);
   const kept = await updateSeason(org.id, season.id, str(form, "name") || season.name, settings);
-  redirect(`${back}?saved=1${kept.length ? `&kept=${kept.join(",")}` : ""}`);
+  const placed = await savePlaceIfSet(org.id, "seasons", season.id, place);
+  redirect(`${back}?saved=1${kept.length ? `&kept=${kept.join(",")}` : ""}${placed ? "" : "&error=migration"}`);
+}
+
+/** Saves a start time / location. Before migration 0011 that only fails if something was filled in. */
+async function savePlaceIfSet(orgId: string, table: "seasons" | "sessions", id: string, place: NightPlace): Promise<boolean> {
+  const ok = await savePlace(orgId, table, id, place);
+  return ok || (!place.start_time && !place.location);
+}
+
+/** One night's own start time and location (blank = use the season's). */
+export async function saveNightPlaceAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const night = await getSession(org.id, str(form, "session"));
+  if (!night) redirect("/admin/leagues");
+  const back = `/admin/seasons/${night.season_id}`;
+  const place = placeFromForm((k) => str(form, k));
+  if ("error" in place) redirect(`${back}?error=start_time&night=${night.id}`);
+  const ok = await savePlaceIfSet(org.id, "sessions", night.id, place);
+  redirect(`${back}?${ok ? "night_saved" : "error=migration&night"}=${night.id}`);
 }
 
 /** Opens a planned night for check-in (phones can then tap "I'm here"). */

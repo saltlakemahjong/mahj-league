@@ -1,3 +1,4 @@
+import { NightContext } from "@/app/admin/(console)/night-context";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/app/components/auto-refresh";
@@ -50,8 +51,8 @@ export default async function ScoresPage({ params, searchParams }: {
       <AutoRefresh seconds={20} />
       <div className="row" style={{ alignItems: "center" }}>
         <div style={{ flex: 1 }}>
-          <Link href={`/admin/sessions/${t.session.id}/seating`} className="sub">← {L.seating.title}</Link>
-          <h1>{C.title} · {t.session.league.name} · {L.league.sessionName(t.session.number)}</h1>
+          <h1>{C.title}</h1>
+          <NightContext session={t.session} />
           <p className="muted" style={{ margin: "4px 0 0" }}>{C.help}</p>
         </div>
         {t.rounds.some((r) => r.status === "published") && (

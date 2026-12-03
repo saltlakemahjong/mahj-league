@@ -89,7 +89,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
       {all.length === 0 ? (
         <div className="notice">{L.roster.empty}</div>
       ) : (
-        <table className="list">
+        <table className="list rows-on-phone">
           <thead>
             <tr><th>Name</th><th>{L.roster.role}</th>{tonight && <th>{L.roster.seat}</th>}<th>{L.roster.pin}</th><th></th></tr>
           </thead>

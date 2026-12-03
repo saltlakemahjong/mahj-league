@@ -3,6 +3,11 @@
 import { fmtLongDate } from "@/lib/format";
 import { L } from "@/lib/labels";
 import type { Access } from "@/lib/plan";
+import Link from "next/link";
+import { HideForToday } from "./hide-for-today";
+
+/** Cookie set by "Hide for today" on the Season Pass bar. */
+export const PLAN_BAR_COOKIE = "plan_bar_hidden";
 
 const P = L.plan;
 const support = () => process.env.PLATFORM_SUPPORT_EMAIL || null;
@@ -35,14 +40,16 @@ export function PlanSummary({ access }: { access: Access }) {
   );
 }
 
-/** Top of every Admin page from 60 days before a Season Pass ends; stronger from 30 days. */
-export function EndingBanner({ access }: { access: Access }) {
-  if (!access.warning || !access.endsOn || !access.keepUntil) return null;
+/** Slim one-line bar on Admin pages from 60 days before a Season Pass ends (red from 30 days).
+ *  "Hide for today" sets a cookie that runs out at midnight; the layout skips the bar while it's set. */
+export function EndingBanner({ access, hidden }: { access: Access; hidden?: boolean }) {
+  if (hidden || !access.warning || !access.endsOn || !access.keepUntil) return null;
   const urgent = access.warning === 30;
   return (
-    <div className="notice no-print" role={urgent ? "alert" : "status"}
-      style={{ borderRadius: 0, background: urgent ? "color-mix(in srgb, var(--c-alert) 14%, white)" : "var(--c-soft)", fontWeight: urgent ? 800 : 600 }}>
-      {P.banner(access.daysLeft ?? 0, fmtLongDate(access.endsOn), fmtLongDate(access.keepUntil))}
+    <div className={`plan-bar no-print${urgent ? " urgent" : ""}`} role={urgent ? "alert" : "status"}>
+      <span className="plan-bar-text">{P.bar(access.daysLeft ?? 0, fmtLongDate(access.endsOn), fmtLongDate(access.keepUntil))}</span>
+      <Link href="/admin/settings">{P.barMore}</Link>
+      <HideForToday cookie={PLAN_BAR_COOKIE} label={P.barHide} />
     </div>
   );
 }

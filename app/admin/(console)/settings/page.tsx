@@ -67,7 +67,7 @@ export default async function SettingsPage({ searchParams }: {
         {added && <div className="notice" role="status">{S.added(added)}</div>}
         {sp.admins === "removed" && <div className="notice" role="status">{S.removed}</div>}
         {errorText(sp.admins_error) && <div className="error" role="alert">{errorText(sp.admins_error)}</div>}
-        <table className="list">
+        <table className="list rows-on-phone">
           <tbody>
             {admins.map((a) => (
               <tr key={a.id}>

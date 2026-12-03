@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NightContext } from "@/app/admin/(console)/night-context";
 import { notFound } from "next/navigation";
 import { ScoreEntry } from "@/app/components/score-entry";
 import { listGames, rulesFor } from "@/lib/db-games";
@@ -20,7 +20,6 @@ export default async function AdminEnterPage({ params, searchParams }: {
   const t = await loadTonight(org.id, (await params).id);
   if (!t) notFound();
   const sp = await searchParams;
-  const back = `/admin/sessions/${t.session.id}/scores`;
   const posted = t.rounds.filter((r) => r.status === "published");
   const round = posted.find((r) => r.id === sp.round) ?? posted.at(-1);
   const rules = rulesFor(t.session.season);
@@ -32,8 +31,8 @@ export default async function AdminEnterPage({ params, searchParams }: {
   return (
     <>
       <div>
-        <Link href={back} className="sub">← {C.title}</Link>
-        <h1>{C.enterTitle} · {t.session.league.name} · {L.league.sessionName(t.session.number)}</h1>
+        <h1>{C.enterTitle}</h1>
+        <NightContext session={t.session} />
         <p className="muted" style={{ margin: "4px 0 0" }}>{C.enterHelp}</p>
       </div>
       {sp.error && <div className="error" role="alert">{sp.error}</div>}

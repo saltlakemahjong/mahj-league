@@ -53,12 +53,13 @@ export default async function NewSeasonPage({ params, searchParams }: {
       {from && <div className="notice" role="status">{S.copied(`${from.league.name} · ${from.name}`)}</div>}
       {sp.error === "name" && <div className="error" role="alert">{S.nameError}</div>}
       {sp.error === "start_date" && <div className="error" role="alert">{S.startDateError}</div>}
+      {sp.error === "start_time" && <div className="error" role="alert">{S.startTimeError}</div>}
 
       <form action={createSeasonAction} className="card stack" style={{ maxWidth: 720 }}>
         <input type="hidden" name="league" value={league.id} />
         <input type="hidden" name="from" value={from?.id ?? ""} />
         <label>{S.name}<input name="name" required placeholder={S.namePlaceholder} /></label>
-        <SeasonFields s={settings} />
+        <SeasonFields s={settings} place={from ?? undefined} />
         <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 4 }}>
           <legend><h3 style={{ margin: "0 0 6px" }}>{S.players}</h3></legend>
           {from && (

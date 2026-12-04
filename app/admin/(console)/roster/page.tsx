@@ -209,9 +209,12 @@ async function sessionTiles(orgId: string, sessionId: string) {
   ];
 }
 
-/** The most recent open session: status tiles, plus its latest round for "tap a table to see who's there". */
+/**
+ * The open session the night band shows (the first open one, same as usePickedNight in nav.tsx):
+ * status tiles, plus its latest round for "tap a table to see who's there".
+ */
 async function tonightTables(orgId: string) {
-  const session = (await openSessions(orgId)).at(-1);
+  const session = (await openSessions(orgId))[0];
   if (!session) return null;
   const tiles = await sessionTiles(orgId, session.id);
   const sessionLabel = session.league.name;

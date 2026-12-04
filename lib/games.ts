@@ -213,3 +213,20 @@ export function tableState(games: Pick<Game, "status">[], allPlayed: boolean, ca
   if (games.some((g) => g.status === "submitted")) return "waiting";
   return allPlayed || called ? "done" : "playing";
 }
+
+/** The five states on Round control's table cards (the prototype's legend). */
+export const TILE_STATES = ["done", "playing", "waiting", "with_you", "not_started"] as const;
+export type TileState = (typeof TILE_STATES)[number];
+
+/**
+ * Round control card state. Disputes are "with you" (Admin); a submitted game or one East
+ * is checking is "waiting for table review"; nothing played and the round not started yet
+ * is "not started".
+ */
+export function tileState(games: Pick<Game, "status">[], allPlayed: boolean, called: boolean, started: boolean): TileState {
+  const s = tableState(games, allPlayed, called);
+  if (s === "disputed") return "with_you";
+  if (s === "waiting" || s === "review") return "waiting";
+  if (s === "playing" && !started && games.length === 0) return "not_started";
+  return s;
+}

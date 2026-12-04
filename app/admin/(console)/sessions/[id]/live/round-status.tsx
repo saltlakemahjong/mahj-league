@@ -2,16 +2,16 @@ import Link from "next/link";
 import { listGames, rulesFor, type GameRow } from "@/lib/db-games";
 import type { Round, SessionFull } from "@/lib/db-league";
 import { listRequests, type SubRequest } from "@/lib/db-subs";
-import { gameCounter, tableState, type ScoringRules } from "@/lib/games";
+import { gameCounter, TILE_STATES, tileState, type ScoringRules, type TileState } from "@/lib/games";
 import { L } from "@/lib/labels";
 
 const V = L.live;
-/** Chip color for each table state (same legend as the prototype). */
-const PILL: Record<string, string> = { done: "ok", playing: "info", waiting: "wait", review: "wait", disputed: "warn" };
+/** Fixed chip color for each table state (same legend as the prototype). */
+const PILL: Record<TileState, string> = { done: "ok", playing: "info", waiting: "wait", with_you: "warn", not_started: "grey" };
 
 /** Round control: table status grid and the "Needs you" list. */
-export async function RoundStatus({ orgId, session, round, rounds, names, called }: {
-  orgId: string; session: SessionFull; round: Round; rounds: Round[]; names: Map<string, string>; called: boolean;
+export async function RoundStatus({ orgId, session, round, rounds, names, called, started }: {
+  orgId: string; session: SessionFull; round: Round; rounds: Round[]; names: Map<string, string>; called: boolean; started: boolean;
 }) {
   let games: GameRow[] = [];
   try {
@@ -21,13 +21,15 @@ export async function RoundStatus({ orgId, session, round, rounds, names, called
   }
   const requests = await listRequests(orgId, { sessionIds: [session.id], status: ["pending"] });
   return <RoundStatusView sessionId={session.id} games={games} requests={requests} rules={rulesFor(session.season)}
-    round={round} names={names} called={called} />;
+    round={round} names={names} called={called} started={started} />;
 }
 
 /** The view, no database (also used by /demo/round-control). */
-export function RoundStatusView({ sessionId, games, requests, rules, round, names, called }: {
+export function RoundStatusView({ sessionId, games, requests, rules, round, names, called, started = true }: {
   sessionId: string; games: GameRow[]; requests: Pick<SubRequest, "id" | "member_id" | "from_round" | "requested_sub_id">[];
   rules: ScoringRules; round: Pick<Round, "id" | "number" | "layout">; names: Map<string, string>; called: boolean;
+  /** false until the round timer is started: empty tables show "Not started". */
+  started?: boolean;
 }) {
   const name = (id: string | null) => (id ? names.get(id) ?? "?" : "?");
   const scores = `/admin/sessions/${sessionId}/scores`;
@@ -43,13 +45,18 @@ export function RoundStatusView({ sessionId, games, requests, rules, round, name
   return (
     <div className="grid2">
       <section className="stack" style={{ gap: 10 }}>
-        <h2>{V.tablesTitle(round.number)}</h2>
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <h2 style={{ margin: 0 }}>{V.tablesTitle(round.number)}</h2>
+          <div className="status-legend" aria-label={V.legend}>
+            {TILE_STATES.map((s) => <span key={s} className={`pill ${PILL[s]}`}>{V.tileState[s]}</span>)}
+          </div>
+        </div>
         <div className="table-grid">
           {round.layout.map((t) => {
             const at = thisRound.filter((g) => g.table === t.table);
             const { current, total } = gameCounter(at, t.table, rules);
             const done = current ? current - 1 : total;
-            const state = tableState(at, !current, called);
+            const state = tileState(at, !current, called, started);
             const problem = at.find((g) => g.status === "disputed") ?? at.find((g) => g.status === "review") ?? at.find((g) => g.status === "submitted");
             return (
               <Link key={t.table} href={problem ? `${scores}?game=${problem.id}` : scores} className={`table-tile ${state}`}>
@@ -59,7 +66,7 @@ export function RoundStatusView({ sessionId, games, requests, rules, round, name
                 </span>
                 <span className="bar" aria-hidden><i style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></span>
                 <span className={`pill ${PILL[state]}`}>
-                  {state === "done" ? "✓ " : ""}{V.tableState[state]}
+                  {state === "done" ? "✓ " : ""}{V.tileState[state]}
                 </span>
               </Link>
             );

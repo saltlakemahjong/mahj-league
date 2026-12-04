@@ -8,7 +8,7 @@ import { getAdmin } from "@/lib/session";
 import { defaultMethod, fullName, hereIds, loadTonight, roundWarnings } from "@/lib/tonight";
 import { buildRoundAction, publishRoundAction } from "../../../../league-actions";
 import { SeatEditor } from "./seat-editor";
-import { TablesGrid } from "./tables-grid";
+import { Bench } from "./bench";
 
 export default async function SeatingPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ round?: string; error?: string; done?: string }>;
@@ -27,6 +27,10 @@ export default async function SeatingPage({ params, searchParams }: {
   const warn = round ? roundWarnings(t, round) : null;
   const method: Method = round?.seating_method ?? defaultMethod(t, n);
   const methods: Method[] = n === 1 ? ["random", "seeded"] : ["rotation", "ranked", "random"];
+  // Sub-pool members not at a table this round (Bench and "Change seats" both use this).
+  const benchSubs = round ? t.subs.filter((m) => !seatedIds(round.layout).includes(m.id)).map((m) => ({
+    id: m.id, name: fullName(m), note: t.att.get(m.id)?.status === "here" ? undefined : L.seating.edit.notHere,
+  })) : [];
 
   return (
     <>
@@ -94,20 +98,21 @@ export default async function SeatingPage({ params, searchParams }: {
             {round.notes.map((note) => <span key={note} className="pill">{note}</span>)}
             {warn && warn.unseatedSubs.length > 0 && <span className="pill grey">{L.seating.subsBench}: {warn.unseatedSubs.map(name).join(", ")}</span>}
           </div>
-          <TablesGrid
+          <Bench
+            sessionId={t.session.id} roundId={round.id}
             tables={round.layout.map((tb) => ({
               table: tb.table, size: tb.size,
               seats: WINDS.filter((w) => tb.seats[w]).map((w) => {
                 const credit = round.credited[`${tb.table}${w}`];
-                return { wind: w, name: name(tb.seats[w]!), sub: isSub(tb.seats[w]!), note: credit ? L.seating.forPlayer(name(credit)) : undefined };
+                return { wind: w, key: `${tb.table}${w}`, name: name(tb.seats[w]!), sub: isSub(tb.seats[w]!), note: credit ? L.seating.forPlayer(name(credit)) : undefined };
               }),
             }))}
+            waiting={(warn?.unseated ?? []).map((id) => ({ id, name: name(id) }))}
+            subs={benchSubs}
           />
           <SeatEditor
             sessionId={t.session.id} roundId={round.id} layout={round.layout} name={name}
-            subs={t.subs.filter((m) => !seatedIds(round.layout).includes(m.id)).map((m) => ({
-              id: m.id, name: fullName(m), note: t.att.get(m.id)?.status === "here" ? undefined : L.seating.edit.notHere,
-            }))}
+            subs={benchSubs}
             waiting={[...(warn?.unseated ?? []), ...(warn?.unseatedSubs ?? [])].map((id) => ({ id, name: name(id) }))}
           />
         </>

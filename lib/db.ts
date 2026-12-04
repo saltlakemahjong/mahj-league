@@ -214,6 +214,12 @@ export async function getRosterImport(orgId: string, id: string): Promise<Roster
   return must(await db().from("roster_imports").select("*").eq("organization_id", orgId).eq("id", id).maybeSingle());
 }
 
+/** Save the column choices and the add / update / skip list on a preview import. */
+export async function updateRosterImport(orgId: string, id: string,
+  patch: Pick<RosterImport, "plan" | "rows_total" | "rows_added" | "rows_matched" | "rows_skipped">) {
+  must(await db().from("roster_imports").update(patch).eq("organization_id", orgId).eq("id", id).eq("status", "preview"));
+}
+
 export async function setRosterImportStatus(orgId: string, id: string, status: RosterImport["status"]) {
   must(await db().from("roster_imports").update({ status }).eq("organization_id", orgId).eq("id", id));
 }

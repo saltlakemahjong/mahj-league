@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  NMJL_DEFAULT as R, afterConfirmation, checkAnswers, correctGame, gameCounter, scoreGame, seatedAt, seatsFromTable, tableState, totalsByPlayer, withPoints,
+  NMJL_DEFAULT as R, afterConfirmation, checkAnswers, correctGame, gameCounter, scoreGame, seatedAt, seatsFromTable, tableState, tileState, totalsByPlayer, withPoints,
   type CorrectionContext, type Game, type GameAnswers,
 } from "./games.ts";
 import type { Layout } from "./seating.ts";
@@ -194,4 +194,14 @@ test("Round control: table state, worst problem first", () => {
   assert.equal(tableState([g("confirmed")], true, false), "done");
   assert.equal(tableState([g("confirmed")], false, true), "done"); // time called
   assert.equal(tableState([g("submitted")], true, true), "waiting"); // still needs a confirm
+});
+
+test("Round control card state follows the legend", () => {
+  const g = (status: string) => ({ status }) as Parameters<typeof tileState>[0][number];
+  assert.equal(tileState([], false, false, false), "not_started");
+  assert.equal(tileState([], false, false, true), "playing");
+  assert.equal(tileState([g("submitted")], false, false, true), "waiting");
+  assert.equal(tileState([g("review")], false, false, true), "waiting");
+  assert.equal(tileState([g("disputed")], false, false, true), "with_you");
+  assert.equal(tileState([g("confirmed")], true, false, true), "done");
 });

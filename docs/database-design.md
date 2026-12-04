@@ -29,7 +29,7 @@ Rules that apply to every table:
 | `member_roles` | Owner, Admin, Player, Sub (a person can hold several) | member_id, role |
 | `device_sessions` | Phone stays signed in all season | member_id, token_hash, device_label, expires_at, revoked_at |
 | `sign_in_qr_codes` | Admin-printed personal QR | member_id, token_hash, expires_at, used_at |
-| `roster_imports` | Acuity CSV import history | file_name, rows_total, rows_added, rows_matched, mapping (json) |
+| `roster_imports` | CSV roster import history | file_name, rows_total, rows_added, rows_matched, mapping (json) |
 
 Admins sign in with Supabase Auth (email + password). Players/subs use name + 4-digit PIN → `device_sessions`.
 

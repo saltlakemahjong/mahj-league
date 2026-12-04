@@ -4,12 +4,15 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
   addMembers, createRosterImport, deleteMember, getRosterImport, listMembers,
-  resetMemberPin, setRosterImportStatus, updateMember, type Role,
+  resetMemberPin, setRosterImportStatus, updateMember, updateRosterImport, type Role,
 } from "@/lib/db";
 import { hasGameHistory } from "@/lib/db-games";
 import { cookies } from "next/headers";
 import { endAdminSession, getAdmin, getPlatformOwner, signInAdmin, requireOpenAdmin, VIEW_AS_COOKIE } from "@/lib/session";
-import { formatPhone, normalizeEmail, planImport, rowsFromCsv, type PlanItem } from "@/lib/roster-import";
+import {
+  formatPhone, IMPORT_FIELDS, normalizeEmail, planImport, readStored, rowsFromTable, splitCsv,
+  type ColumnMap, type PlanItem, type StoredImport,
+} from "@/lib/roster-import";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const orNull = (s: string) => (s === "" ? null : s);
@@ -77,39 +80,69 @@ export async function resetPin(form: FormData) {
   redirect(`${str(form, "back") || "/admin/roster"}?pinReset=1`);
 }
 
-// ---------- Acuity CSV import ----------
+// ---------- CSV import ----------
+// Step 1: upload. Keep the raw file on a preview record, then the Admin matches columns.
 export async function previewImport(form: FormData) {
   const { org, member } = await requireAdmin();
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) redirect("/admin/roster?error=nofile");
   if (file.size > 2_000_000) redirect("/admin/roster?error=big");
-  const { rows, error } = rowsFromCsv(await file.text());
+  const { header, rows, error } = splitCsv(await file.text());
   if (error) redirect(`/admin/roster?error=csv&msg=${encodeURIComponent(error)}`);
-  const plan = planImport(rows, await listMembers(org.id));
+  const stored: StoredImport = { header, rows };
   const rec = await createRosterImport({
-    organization_id: org.id, file_name: file.name, status: "preview", plan,
-    rows_total: plan.length,
-    rows_added: plan.filter((p) => p.action === "add").length,
-    rows_matched: plan.filter((p) => p.action === "update").length,
-    rows_skipped: plan.filter((p) => p.action === "skip").length,
+    organization_id: org.id, file_name: file.name, status: "preview", plan: stored,
+    rows_total: rows.length, rows_added: 0, rows_matched: 0, rows_skipped: 0,
     created_by: member.id,
   });
   redirect(`/admin/import/${rec.id}`);
 }
 
+// Step 2: the Admin's column choices -> add / update / skip list. Nothing saved to the roster yet.
+export async function matchImportColumns(form: FormData) {
+  const { org } = await requireAdmin();
+  const id = str(form, "id");
+  const rec = await getRosterImport(org.id, id);
+  if (!rec || rec.status !== "preview") redirect("/admin/roster");
+  const stored = readStored(rec.plan);
+  const map: ColumnMap = {};
+  for (const f of IMPORT_FIELDS) {
+    const v = str(form, `col_${f}`);
+    const n = Number(v);
+    if (v !== "" && Number.isInteger(n) && n >= 0 && n < stored.header.length) map[f] = n;
+  }
+  const { rows, error } = rowsFromTable(stored.rows, map);
+  if (error) redirect(`/admin/import/${id}?step=match&error=${encodeURIComponent(error)}`);
+  const items = planImport(rows, await listMembers(org.id));
+  await updateRosterImport(org.id, id, {
+    plan: { ...stored, map, items } satisfies StoredImport,
+    rows_total: items.length,
+    rows_added: items.filter((p) => p.action === "add").length,
+    rows_matched: items.filter((p) => p.action === "update").length,
+    rows_skipped: items.filter((p) => p.action === "skip").length,
+  });
+  redirect(`/admin/import/${id}`);
+}
+
+// Step 3: write it to the roster.
 export async function applyImport(form: FormData) {
   const { org } = await requireAdmin();
   const rec = await getRosterImport(org.id, str(form, "id"));
   if (!rec || rec.status !== "preview") redirect("/admin/roster");
-  const plan = rec.plan as PlanItem[];
+  const plan = readStored(rec.plan).items;
+  if (!plan) redirect(`/admin/import/${rec.id}`);
   const toData = (row: PlanItem["row"]) =>
     ({ first_name: row.firstName, last_name: row.lastName, email: orNull(row.email), phone: orNull(row.phone) });
-  await addMembers(org.id, plan.filter((p) => p.action === "add").map((p) => toData(p.row)));
+  const adds = plan.filter((p) => p.action === "add");
+  // New people join as a Sub when the file says so, otherwise as a Player.
+  await addMembers(org.id, adds.filter((p) => p.row.role !== "sub").map((p) => toData(p.row)), "player");
+  await addMembers(org.id, adds.filter((p) => p.row.role === "sub").map((p) => toData(p.row)), "sub");
   for (const item of plan) {
     if (item.action !== "update") continue;
     // Fill in from the file, but never blank out something we already have.
     const patch = Object.fromEntries(Object.entries(toData(item.row)).filter(([, v]) => v));
-    await updateMember(org.id, item.memberId, patch);
+    // Change Player/Sub only when the file's role column says which.
+    await updateMember(org.id, item.memberId, patch, item.row.role ? [item.row.role] : undefined);
   }
   await setRosterImportStatus(org.id, rec.id, "applied");
   redirect(`/admin/roster?imported=${rec.rows_added}&updated=${rec.rows_matched}`);

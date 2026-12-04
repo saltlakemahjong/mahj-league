@@ -69,7 +69,7 @@ Fixed so far: TV table assignments, and (2026-11-28) the 7 items marked "Built 2
 - [ ] **LATER** · Missing · Rank number and "MOVED" tag on each seat; browse any past night/round's tables.
 
 ## Admin · A Roster (AdminRoster)
-- [x] Built · add, edit, delete, Acuity CSV import with duplicate matching, PIN reset, tonight's table per player.
+- [x] Built · add, edit, delete, CSV import with column matching and duplicate matching, PIN reset, tonight's table per player.
 - [ ] **LATER** · Missing · Check-in status + filter chips on the Roster (they live on the Check-in page instead).
 - [ ] **LATER** · Missing · Skill level field.
 
@@ -143,7 +143,7 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 | TV arrows, tonight ↔ season top 10 | Built |
 | Phone "I'm here" / "Running late" | Built |
 | Admin check-in, no-show, mark out, undo, walk-ins | Built |
-| CSV import | Built (Acuity) |
+| CSV import | Built (any CSV, Admin matches columns) |
 | QR on TV and Roster | Built |
 | Roster add / edit / delete | Built |
 | Tap a table to see who's seated there | Built |

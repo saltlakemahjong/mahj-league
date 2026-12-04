@@ -95,7 +95,7 @@ export default async function LivePage({ params, searchParams }: {
       )}
 
       {round && round.status === "published" && (
-        <RoundStatus orgId={org.id} session={session} round={round} rounds={rounds} names={live.names} called={phase === "called"} />
+        <RoundStatus orgId={org.id} session={session} round={round} rounds={rounds} names={live.names} called={phase === "called"} started={phase !== "not_started"} />
       )}
 
       <p className="sub" style={{ margin: 0 }}>{L.standings.tieHelp(live.counted)}</p>

@@ -504,7 +504,7 @@ export const L = {
     mixedCount: (n: number) => `${n} mixed-level table${n === 1 ? "" : "s"}.`,
     noLevels: "Nobody here has a level yet, so this is the same as Random. Set levels on the Roster.",
     noLevelWarn: (n: number, names: string) =>
-      `${n === 1 ? "1 player has" : `${n} players have`} no level and will be seated last: ${names}. Set their level on the Roster first?`,
+      `${n === 1 ? "1 person has" : `${n} people have`} no level and will be seated last: ${names}. Set their level on the Roster first?`,
     noLevelRoster: "Open Roster (No level)",
     buildAnyway: "Build anyway",
     subTag: "(sub)",

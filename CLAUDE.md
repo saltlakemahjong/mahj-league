@@ -28,37 +28,63 @@ A multi-tenant American Mahjong league and tournament web app.
 - No sending in the MVP. Keep the prototype's drafted text with a Copy button for sub assignments.
 - Email notifications are a possible Phase 2 item, not required.
 
-## Roster import
-- CSV import that maps an Acuity Scheduling client export (first name, last name, email, phone). Duplicates matched on email or phone.
+## CSV import
+- Generic CSV import (no service names on screen). After upload, the Admin matches columns to fields (first name, last name, email, phone, level, role). Duplicates matched on email or phone.
 
 ## Non-negotiables
 - Multi-tenant from day one: organization_id on every record, enforced with Row Level Security
-- Roles: Platform Owner (Katie only), Club Owner, Club Admin, Player, Sub
+- Roles: see the Roles section
 - Mobile-first for Player screens; desktop Admin console; TV Display screen
 - Server-authoritative round timer; realtime sync across phones, Admin and TV
 - Every Admin change to a game is written to an audit log with a required reason
 - No secrets in code. Keys live in environment variables.
 
-## Structure (decided; the database must follow this exactly)
-- Platform (the product, owned by Katie)
-  - Club (an organization that bought the app, e.g. SLMC). Many clubs.
-    - Leagues: a club can run several at the same time (e.g. Monday Mahj Night, Wednesday League)
-      - Seasons: each league has seasons (e.g. Jan to Mar)
-        - Nights: weekly sessions in a season
-          - Rounds: rounds within a night
-    - Tournaments: one-day events, separate from leagues
+## Roles
+- Platform Owner (Katie only, unchanged)
+- Admin (one Admin per club is the Owner; only the Owner can add or remove Admins)
+- Team member: can run a session (check-in, table assignments, round control, score corrections, subs). Cannot change club settings, branding, Admins, plans, or delete players.
+- Player
+- Sub
+- Roster can be filtered by: All, Players, Subs, Team members, Admins.
+
+## Structure and words (decided; the database must follow this exactly)
+- Club > League > Season > Session > Round > Table > Game
+- On screen, never say "Night". Use "Session". In code use leagueSession (never plain "session", which means a login).
+- Table is a real record: Rounds contain Tables, Tables contain Games. Scores and seat rotation are per table.
+- Platform (the product, owned by Katie) sits above Clubs. Many clubs.
+- A club can run several leagues at the same time. Tournaments are one-day events, separate from leagues.
 - Players and the sub pool belong to the Club, so one person can play in several leagues and seasons.
-- Standings are per season (and per night). A player's history spans all seasons.
+- Standings are per season (and per session). A player's history spans all seasons.
+
+## League settings (Admin chooses)
+- Sessions per season. Session dates come from first date + how often + number of sessions, are listed on screen, and each date can be edited or skipped.
+- Rounds per session: league default, can be changed for one session.
+- Round ends by: number of games, time limit, or whichever comes first (default: 4 games or 60 minutes, whichever first). A table's round ends when it has played its games.
+- Games that count per round: best N (default best 3 of 4).
+- Allow 3-player tables: on/off (default off).
+- Season standings: total points, or total points minus lowest session (default total points).
+- Player levels: set in Club settings. Defaults:
+  - Beginner: A player who is learning the tiles, basic rules, and how to build winning hands.
+  - Intermediate: A player who understands the rules, recognizes patterns, and uses strategy to improve their game.
+  - Advanced: A skilled player who confidently uses complex strategies, anticipates opponents' moves, and makes calculated decisions to win.
+  Admins can rename, add, remove and edit the definitions. A player's level is set on the Roster or by a CSV column.
+
+## Rules
+- Time-based rounds: a game still in progress when time is called does not count (0 for that table).
+- Uneven counts: subs fill tables to 4 first. If 3-player tables are off and the count still doesn't work, allow 3-player tables for that session only and show the Admin a warning.
+- 3-player tables score the same as 4-player tables.
+- Subs normally cover the whole session. The Admin can still put a sub in mid-session (e.g. a player has to leave). Points earned by a sub go to the player being covered.
+- Drop lowest (when on): drops exactly 1 session. A missed session with no sub counts as 0.
 
 ## Plans and access (manual billing for now)
 - Season Pass (lower price, [PRICE]): one league, one season. Access while that season is open.
 - Unlimited (higher price, [PRICE]): unlimited leagues, seasons and tournaments, ongoing access.
-- When a Season Pass season ends: the club is locked (no viewing, no new nights). Data is kept 90 days, then deleted unless they renew or upgrade. Show the club admin a clear notice with dates before and after.
+- When a Season Pass season ends: the club is locked (no viewing, no new sessions). Data is kept 90 days, then deleted unless they renew or upgrade. Show the club admin a clear notice with dates before and after.
 - No Stripe checkout yet. Katie invoices in Stripe and turns plans on, off or extends them in the Platform Owner console. Build so automatic checkout can be added later.
 
 ## Club Admin settings (for each club that buys)
 - Club name, logo, contact email, colors and fonts shown in the top bar and on every screen
-- Add and remove their own admins
+- The Owner adds and removes their own Admins
 - Create and manage their leagues, seasons, tournaments, roster and sub pool
 - See their plan, what it includes, and when access ends
 
@@ -94,7 +120,7 @@ A multi-tenant American Mahjong league and tournament web app.
 - Guided entry: East answers taps, sees a live preview, then a "Look right?" review before submitting
 
 ## Rounds
-- 2 rounds per session, 4 games or 60 minutes, best 3 count
+- Rounds per session, round length and games that count come from League settings
 - Timer with pause and +5 min
 - "Call time" voids any game in progress (0 for that table) and locks entry
 - Calling time on the final round saves the session and opens the next one, with undo
@@ -106,15 +132,21 @@ A multi-tenant American Mahjong league and tournament web app.
 - Game status: submitted, review (East), disputed (Admin), confirmed, voided
 
 ## Seating
-- Round 1: random, or seeded by rating
-- Later rounds default, fixed rotation (SLMC rule): East moves up one table, West moves down one table, North slides to East, South stays. Incoming East takes North. Last table wraps to Table 1.
+- Round 1: random (default), or grouped by skill level (players seated with others at their level, random within each level). Skill grouping applies to Round 1 only.
+- Round 2 and later, default rotation:
+  - East moves up one table and takes the North seat there (last table wraps to Table 1).
+  - West moves down one table and takes the West seat there (Table 1 wraps to the last table).
+  - North stays at the same table and moves to East.
+  - South stays.
+- 3-player tables: East moves up and West moves down the same way; the remaining player moves to East; incoming East takes North, incoming West takes West.
+- Rotation is only offered when building Round 2 or later. On Round 1, the option is hidden or explains why.
 - Alternate: ranked seating (ranks 1 to 4 at Table 1, etc.) with optional "avoid repeat opponents" swap pass
-- Uneven counts: subs first, then the fewest 3-player tables at the bottom of the room. Rotation carries 3-player tables. 5 players cannot be seated. No byes.
+- Uneven counts: see Rules. 5 players cannot be seated. No byes.
 - Admin can swap seats, put a sub in any seat (even mid-round), remove a player (blocked below 3), add a late arrival to a 3-player table
 - Warn when seated players are absent, and when standings or attendance change after tables are built (one-tap Regenerate)
 
 ## Standings
-- Session view and season view (sum of sessions), live as games confirm
+- Session view and season view (per the Season standings league setting), live as games confirm
 - Tie-breakers: most mahjongs in counted games, then fewest throw-ins, then shared rank shown as "T-2", listed alphabetically
 - TV: movement arrows; alternates tonight's top 10 with season top 10
 
@@ -141,5 +173,3 @@ A multi-tenant American Mahjong league and tournament web app.
 - Jokerless bonus +10 or +20? Penalty with 2+ exposures -20 or -25? Same penalty at 4 exposures?
 - Auto-confirm timer length
 - False mahjong / dead hand penalty
-- Do sub-played games show in the sub's public history?
-- Season standings: all sessions or best N of M?

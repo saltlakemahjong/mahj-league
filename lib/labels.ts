@@ -415,6 +415,7 @@ export const L = {
     hasGames: "This round already has scores, so it can't be rebuilt. Use Change seats instead, or fix games on the Score corrections page.",
     noScores: "No confirmed scores yet, so this used a random order.",
     empty: "Check players in, then build Round 1.",
+    emptyLater: (n: number) => `Build Round ${n} from Round ${n - 1}'s tables`,
     sub: "Sub",
     forPlayer: (name: string) => `for ${name}`,
     bench: {

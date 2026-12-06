@@ -86,7 +86,7 @@ async function main() {
     { ...defaultSettings("2027-01-04"), nights_count: 10 }, monday);
   const wed = await league("Wednesday Test League", "Winter 2027",
     { ...defaultSettings("2027-01-06"), frequency: "every_2_weeks", nights_count: 6, round_minutes: 75,
-      seating_method: "ranked", scoring: { ...defaultSettings("").scoring, jokerless_bonus: 20 } }, wednesday);
+      scoring: { ...defaultSettings("").scoring, jokerless_bonus: 20 } }, wednesday);
 
   // ---- Check-in for Session 1 ----
   // Monday: 35 here, 2 no-shows (players 36 and 37). Wednesday: all 16 here.

@@ -133,7 +133,7 @@ export default async function SeatingPage({ params, searchParams }: {
             waiting={[...(warn?.unseated ?? []), ...(warn?.unseatedSubs ?? [])].map((id) => ({ id, name: name(id) }))}
           />
         </>
-      ) : canBuild && <div className="notice">{L.seating.empty}</div>}
+      ) : canBuild && <div className="notice">{n === 1 ? L.seating.empty : L.seating.emptyLater(n)}</div>}
     </>
   );
 }

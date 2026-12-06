@@ -358,7 +358,7 @@ function correction(L: League) {
 // ---------- Run ----------
 const leagues = [
   newLeague("Monday Mahj League", 20, "rotation", "random"),
-  newLeague("Wednesday League", 28, "ranked", "seeded"),
+  newLeague("Wednesday League", 28, "rotation", "seeded"),
   newLeague("Friday Social", 40, "rotation", "random"),
 ];
 const weeks: { league: string; week: number; standings: (Standing & { label: string; move: number | null })[] }[] = [];

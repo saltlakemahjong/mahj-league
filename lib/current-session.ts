@@ -70,10 +70,17 @@ export function seatRound(t: CurrentLeagueSession, roundNumber: number, method: 
   return r;
 }
 
-/** Checked-in players with no level, in check-in order ("By skill level" seats them last). */
-export function noLevelHere(t: CurrentLeagueSession): string[] {
+/**
+ * People with no level who would be seated in this round ("By skill level" seats them last):
+ * checked-in players in check-in order, then the subs who'd be brought in (same rules as building).
+ */
+export function noLevelSeated(t: CurrentLeagueSession, roundNumber: number): { id: string; sub: boolean }[] {
   const ranks = levelRanks(t.members, t.levels);
-  return hereIds(t).players.filter((id) => !ranks.has(id));
+  const r = seatRound(t, roundNumber, "skill");
+  const players = hereIds(t).players;
+  const seated = r.ok ? seatedIds(r.layout) : players;
+  const order = [...players.filter((id) => seated.includes(id)), ...seated.filter((id) => !players.includes(id))];
+  return order.filter((id) => !ranks.has(id)).map((id) => ({ id, sub: !t.registered.has(id) }));
 }
 
 /** Differences between a built round and who is here now. */

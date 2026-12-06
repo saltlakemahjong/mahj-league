@@ -400,3 +400,13 @@ table.list td { padding: 10px 14px; border-top: 1px solid var(--c-line); vertica
 .settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px 22px; align-items: start; }
 .hint { display: block; font-weight: 400; font-size: 13px; line-height: 1.35; color: var(--c-muted); }
 .date-list .skipped { text-decoration: line-through; color: var(--c-muted); }
+
+/* A button whose action is running (app/components/action-guard.tsx):
+   its label is swapped for "Building…", "Saving…" etc., and it can't be clicked again. */
+button.is-busy { position: relative; color: transparent !important; cursor: progress; pointer-events: none; }
+button.is-busy > * { visibility: hidden; }
+button.is-busy::after {
+  content: attr(data-busy-label); position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--busy-fg); white-space: nowrap;
+}

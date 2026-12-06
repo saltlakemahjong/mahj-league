@@ -507,6 +507,7 @@ export const L = {
       `${n === 1 ? "1 player has" : `${n} players have`} no level and will be seated last: ${names}. Set their level on the Roster first?`,
     noLevelRoster: "Open Roster (No level)",
     buildAnyway: "Build anyway",
+    subTag: "(sub)",
     method: "Method",
     methods: { random: "Random", seeded: "Seeded by rating", skill: "By skill level", rotation: "Rotation", ranked: "Ranked" },
     round: (n: number) => `Round ${n}`,

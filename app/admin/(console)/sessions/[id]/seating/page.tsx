@@ -6,7 +6,7 @@ import { roundsFor } from "@/lib/db-league";
 import { L } from "@/lib/labels";
 import { WINDS, seatedIds, type Method } from "@/lib/seating";
 import { requirePage } from "@/lib/auth";
-import { defaultMethod, fullName, hereIds, loadCurrentLeagueSession, noLevelHere, roundWarnings } from "@/lib/current-session";
+import { defaultMethod, fullName, hereIds, loadCurrentLeagueSession, noLevelSeated, roundWarnings } from "@/lib/current-session";
 import { buildRoundAction, publishRoundAction, setSessionRoundsAction } from "../../../../league-actions";
 import { SeatEditor } from "./seat-editor";
 import { MethodPicker } from "./method-picker";
@@ -44,8 +44,8 @@ export default async function SeatingPage({ params, searchParams }: {
   const asked = sp.method as Method | undefined; // sent back here to confirm "Build anyway"
   const method: Method = asked && methods.includes(asked) ? asked
     : saved && methods.includes(saved) ? saved : methods.includes(fallback) ? fallback : methods[0];
-  // Checked-in players with no level (they'd be seated last "By skill level").
-  const noLevel = n === 1 ? noLevelHere(t).map(name) : [];
+  // People with no level who'd be seated (players, then subs), seated last "By skill level".
+  const noLevel = n === 1 ? noLevelSeated(t, n).map((p) => (p.sub ? `${name(p.id)} ${L.seating.subTag}` : name(p.id))) : [];
   const changed = sp.changed === "1" && round?.status !== "published";
   // Sub-pool members not at a table this round (Bench and "Change seats" both use this).
   const benchSubs = round ? t.subs.filter((m) => !seatedIds(round.layout).includes(m.id)).map((m) => ({

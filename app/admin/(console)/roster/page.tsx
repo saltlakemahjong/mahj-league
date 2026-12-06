@@ -9,14 +9,21 @@ import { requirePage } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { loadCurrentLeagueSession } from "@/lib/current-session";
 import { addPlayer, previewImport, resetPin } from "../../actions";
+import { listLevels } from "@/lib/db-levels";
+import { LevelSelect } from "./level-select";
 
-type SP = { q?: string; table?: string; status?: string; role?: string; error?: string; msg?: string; added?: string; saved?: string; deleted?: string; pinReset?: string; imported?: string; updated?: string };
+type SP = { q?: string; table?: string; status?: string; role?: string; level?: string; error?: string; msg?: string; added?: string; saved?: string; deleted?: string; pinReset?: string; imported?: string; updated?: string };
 
 export default async function RosterPage({ searchParams }: { searchParams: Promise<SP> }) {
   const admin = await requirePage("viewRoster");
   const sp = await searchParams;
   const q = (sp.q ?? "").toLowerCase();
-  const all = await listMembers(admin.org.id);
+  const [all, levels] = await Promise.all([listMembers(admin.org.id), listLevels(admin.org.id)]);
+  const levelName = new Map(levels.map((l) => [l.id, l.name]));
+  // A level that was removed counts as No level.
+  const levelOf = (m: MemberWithRoles) => (m.level_id && levelName.has(m.level_id) ? m.level_id : "none");
+  const levelChips = [...levels.map((l) => ({ key: l.id, label: l.name })), { key: "none", label: L.roster.noLevel }];
+  const pickedLevel = levelChips.find((c) => c.key === sp.level);
   const currentLeagueSession = await currentLeagueSessionTables(admin.org.id);
   const pickedTable = currentLeagueSession?.tables.find((t) => String(t.table) === sp.table);
   const tiles = currentLeagueSession?.tiles ?? null;
@@ -27,10 +34,11 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
     : all)
     .filter((m) => !pickedTable || pickedTable.ids.includes(m.id))
     .filter((m) => !pickedTile || pickedTile.ids.has(m.id))
-    .filter(pickedRole.has);
+    .filter(pickedRole.has)
+    .filter((m) => !pickedLevel || levelOf(m) === pickedLevel.key);
   // Links that change one filter and keep the rest (and keep the scroll position).
   const href = (patch: Partial<SP>) => {
-    const next = { q: sp.q, table: sp.table, status: sp.status, role: sp.role, ...patch };
+    const next = { q: sp.q, table: sp.table, status: sp.status, role: sp.role, level: sp.level, ...patch };
     const qs = new URLSearchParams(Object.entries(next).filter((e): e is [string, string] => !!e[1])).toString();
     return qs ? `/admin/roster?${qs}` : "/admin/roster";
   };
@@ -63,6 +71,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
             <label>{L.roster.phone}<input type="tel" name="phone" /></label>
             <label>{L.roster.email}<input type="email" name="email" /></label>
           </div>
+          <LevelSelect levels={levels} />
           <div className="row" style={{ alignItems: "center" }}>
             <label style={{ flexDirection: "row", alignItems: "center", flex: "0 0 auto" }}>
               <input type="radio" name="role" value="player" defaultChecked /> {L.roles.player}
@@ -112,7 +121,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
 
       <div className="row" style={{ alignItems: "end" }}>
         <form className="row" role="search" style={{ flex: "0 1 360px" }}>
-          {(["table", "status", "role"] as const).map((k) => sp[k] ? <input key={k} type="hidden" name={k} value={sp[k]} /> : null)}
+          {(["table", "status", "role", "level"] as const).map((k) => sp[k] ? <input key={k} type="hidden" name={k} value={sp[k]} /> : null)}
           <label style={{ flex: 1 }}>{L.roster.search}<input type="search" name="q" defaultValue={sp.q} placeholder="Name, email or phone" /></label>
         </form>
         <nav className="row" style={{ gap: 8 }} aria-label={L.roster.roleNav}>
@@ -123,6 +132,19 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
             </Link>
           ))}
         </nav>
+        {levels.length > 0 && (
+          <nav className="row" style={{ gap: 8 }} aria-label={L.roster.levelNav}>
+            <Link scroll={false} href={href({ level: undefined })} className={`chip${!pickedLevel ? " on" : ""}`} aria-pressed={!pickedLevel}>
+              {L.roster.allLevels}
+            </Link>
+            {levelChips.map((c) => (
+              <Link key={c.key} scroll={false} href={href({ level: pickedLevel?.key === c.key ? undefined : c.key })}
+                className={`chip${pickedLevel?.key === c.key ? " on" : ""}`} aria-pressed={pickedLevel?.key === c.key}>
+                {c.label} <span className="chip-n">{all.filter((m) => levelOf(m) === c.key).length}</span>
+              </Link>
+            ))}
+          </nav>
+        )}
       </div>
       {shown.length === 0 && all.length > 0 && <div className="notice">{L.roster.noMatch}</div>}
 
@@ -131,7 +153,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
       ) : (
         <table className="list rows-on-phone">
           <thead>
-            <tr><th>Name</th><th>{L.roster.role}</th>{currentLeagueSession && <th>{L.roster.seat}</th>}<th>{L.roster.pin}</th><th></th></tr>
+            <tr><th>Name</th><th>{L.roster.role}</th><th>{L.roster.level}</th>{currentLeagueSession && <th>{L.roster.seat}</th>}<th>{L.roster.pin}</th><th></th></tr>
           </thead>
           <tbody>
             {shown.map((m) => (
@@ -141,6 +163,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
                   <div className="sub">{[m.phone, m.email].filter(Boolean).join(" · ") || "No contact info"}</div>
                 </td>
                 <td>{m.roles.map((r) => <span key={r} className="pill" style={{ marginRight: 6 }}>{L.roles[r]}</span>)}</td>
+                <td className="sub">{levelOf(m) === "none" ? "—" : levelName.get(levelOf(m))}</td>
                 {currentLeagueSession && <td className="sub">{currentLeagueSession.seatOf.get(m.id) ?? "—"}</td>}
                 <td><PinStatus m={m} /></td>
                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>

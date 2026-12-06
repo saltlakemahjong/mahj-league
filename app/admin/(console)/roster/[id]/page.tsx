@@ -5,6 +5,8 @@ import { L } from "@/lib/labels";
 import { requirePage } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { removePlayer, resetPin, savePlayer } from "../../../actions";
+import { listLevels } from "@/lib/db-levels";
+import { LevelSelect } from "../level-select";
 
 export default async function EditPlayer({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; pinReset?: string }>;
@@ -12,7 +14,7 @@ export default async function EditPlayer({ params, searchParams }: {
   const admin = await requirePage("editPlayers");
   const { id } = await params;
   const sp = await searchParams;
-  const m = await getMember(admin.org.id, id);
+  const [m, levels] = await Promise.all([getMember(admin.org.id, id), listLevels(admin.org.id)]);
   if (!m) notFound();
   const isAdminLogin = !!m.auth_user_id;
   // A Team member can't change someone who signs in to the Admin console.
@@ -44,6 +46,7 @@ export default async function EditPlayer({ params, searchParams }: {
           ))}
           {m.roles.filter((r) => r === "admin" || r === "owner" || r === "team").map((r) => <span key={r} className="pill">{L.roles[r]}</span>)}
         </fieldset>
+        <LevelSelect levels={levels} value={m.level_id} />
         <div><button className="btn">{L.roster.save}</button></div>
       </form>}
 

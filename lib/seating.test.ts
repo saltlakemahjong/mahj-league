@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  WINDS, buildSeating, pairsFrom, rotate, seatedIds, seededRng, tableSizes, type Layout,
+  WINDS, buildSeating, pairsFrom, rotate, seatedIds, seededRng, shuffle, tableSizes, type Layout,
 } from "./seating.ts";
 
 const people = (n: number, prefix = "P") => Array.from({ length: n }, (_, i) => `${prefix}${String(i + 1).padStart(2, "0")}`);
@@ -138,4 +138,43 @@ test("5 players can't be seated; 5 + 1 sub can", () => {
   assert.equal(r.ok, false);
   const r2 = ok(buildSeating({ method: "random", players: people(5), subs: ["S1"] }));
   if (r2.ok) assert.deepEqual(sizesOf(r2.layout), [3, 3]);
+});
+
+// ---------- By skill level (Round 1 only) ----------
+test("By skill level: 12 Beginners + 8 Intermediates + 5 Advanced, no subs", () => {
+  const beg = people(12, "B"), int = people(8, "I"), adv = people(5, "A");
+  const levels = new Map<string, number>([...beg.map((p) => [p, 0] as const), ...int.map((p) => [p, 1] as const), ...adv.map((p) => [p, 2] as const)]);
+  // Check-in order mixed up on purpose.
+  const all = shuffle([...adv, ...beg, ...int], seededRng(9));
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const r = ok(buildSeating({ method: "skill", players: all, subs: [], levels, rng: seededRng(seed) }));
+    if (!r.ok) return;
+    everyoneOnce(r.layout, all);
+    // 25 people: four tables of 4, three of 3.
+    assert.deepEqual(sizesOf(r.layout), [4, 4, 4, 4, 3, 3, 3]);
+    // Beginners together at the first tables.
+    for (const t of r.layout.slice(0, 3)) assert.ok(seatedIds([t]).every((p) => p.startsWith("B")), `table ${t.table} all Beginners`);
+    // Intermediates next: Table 4 (4) and Table 5 (3). The last Intermediate joins the Advanced at Table 6.
+    for (const t of r.layout.slice(3, 5)) assert.ok(seatedIds([t]).every((p) => p.startsWith("I")), `table ${t.table} all Intermediates`);
+    assert.deepEqual(seatedIds([r.layout[5]]).map((p) => p[0]).sort(), ["A", "A", "I"]);
+    assert.ok(seatedIds([r.layout[6]]).every((p) => p.startsWith("A")));
+    // Only the mixed table is marked.
+    assert.deepEqual(r.layout.filter((t) => t.mixed).map((t) => t.table), [6]);
+    assert.ok(r.notes.some((n) => n.includes("1 mixed-level table")));
+  }
+});
+
+test("By skill level: shuffled within a level, no level seated last", () => {
+  const beg = people(8, "B"), none = people(4, "N");
+  const levels = new Map(beg.map((p) => [p, 0]));
+  const seatings = [1, 2, 3].map((seed) => {
+    const r = buildSeating({ method: "skill", players: [...none, ...beg], subs: [], levels, rng: seededRng(seed) });
+    assert.ok(r.ok);
+    return r.ok ? r.layout : [];
+  });
+  for (const l of seatings) {
+    assert.ok(seatedIds([l[2]]).every((p) => p.startsWith("N")), "no level at the last table");
+    assert.equal(l.filter((t) => t.mixed).length, 0);
+  }
+  assert.notDeepEqual(seatedIds(seatings[0]), seatedIds(seatings[1]), "order changes between builds");
 });

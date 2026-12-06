@@ -138,6 +138,7 @@ test("every Admin console server action checks a permission on the server", () =
 /** The Team member CANNOT list from Batch D2, as the server actions that do each thing. */
 const CANNOT_ACTIONS: Record<string, string[]> = {
   "Club settings": ["saveDetailsAction"],
+  "Player levels (Club settings)": ["saveLevelAction", "addLevelAction", "moveLevelUpAction", "moveLevelDownAction", "removeLevelAction"],
   "Branding": ["saveBrandingAction"],
   "Add or remove Admins or Team members, or reset their passwords": ["addAdminAction", "removeAdminAction", "resetLoginPasswordAction"],
   "Delete players": ["removePlayer"],

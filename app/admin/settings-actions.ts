@@ -1,11 +1,12 @@
 "use server";
 
-// Club Settings: club details, branding, Admins and Team members.
+// Club Settings: club details, branding, Player levels, Admins and Team members.
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { isHex } from "@/lib/contrast";
 import { addAdmin, removeAdmin, resetLoginPassword, saveTheme, updateClubDetails, uploadClubImage, type ThemeInput } from "@/lib/db-club";
 import { getTheme } from "@/lib/db";
+import { addLevel, levelCounts, listLevels, moveLevel, removeLevel, updateLevel } from "@/lib/db-levels";
 import { requireCan } from "@/lib/auth";
 import { canManageLogin } from "@/lib/permissions";
 import { DEFAULT_THEME, FONTS } from "@/lib/theme";
@@ -93,4 +94,57 @@ export async function resetLoginPasswordAction(form: FormData) {
   const code = !r.ok && ({ self: "reset_self", missing: "missing_login", other: encodeURIComponent(r.message ?? "Try again.") } as Record<string, string>)[r.error];
   if (!r.ok) redirect(`${BACK}?admins_error=${code || r.error}#admins`);
   redirect(`${BACK}?admins=${encodeURIComponent(`password:${r.email}`)}#admins`);
+}
+
+// ---------- Player levels ----------
+// Admins only (clubSettings). Players' levels are set on the Roster.
+const levelsBack = (q: string) => redirect(`${BACK}?${q}#levels`);
+
+export async function saveLevelAction(form: FormData) {
+  const { org } = await requireCan("clubSettings");
+  const name = str(form, "name");
+  if (!name) levelsBack("levels_error=level_name");
+  const ok = await updateLevel(org.id, str(form, "id"), name, str(form, "definition"));
+  if (!ok) levelsBack("levels_error=level_taken");
+  revalidatePath("/admin", "layout");
+  levelsBack("levels=saved");
+}
+
+export async function addLevelAction(form: FormData) {
+  const { org } = await requireCan("clubSettings");
+  const name = str(form, "name");
+  if (!name) levelsBack("levels_error=level_name");
+  const ok = await addLevel(org.id, name, str(form, "definition"));
+  if (!ok) levelsBack("levels_error=level_taken");
+  revalidatePath("/admin", "layout");
+  levelsBack(`levels=${encodeURIComponent(`added:${name}`)}`);
+}
+
+// Two actions (not one with a "dir" field): a button with its own formAction can't also send a name/value.
+export async function moveLevelUpAction(form: FormData) {
+  const { org } = await requireCan("clubSettings");
+  await moveLevel(org.id, str(form, "id"), "up");
+  revalidatePath("/admin", "layout");
+  levelsBack("levels=moved");
+}
+
+export async function moveLevelDownAction(form: FormData) {
+  const { org } = await requireCan("clubSettings");
+  await moveLevel(org.id, str(form, "id"), "down");
+  revalidatePath("/admin", "layout");
+  levelsBack("levels=moved");
+}
+
+/** Removes a level. If players have it, the page first asks which level to move them to. */
+export async function removeLevelAction(form: FormData) {
+  const { org } = await requireCan("clubSettings");
+  const id = str(form, "id");
+  const count = (await levelCounts(org.id)).get(id) ?? 0;
+  // Players have this level but the Admin hasn't been asked yet: ask.
+  if (count > 0 && !form.has("move_to")) levelsBack(`remove_level=${id}`);
+  const moveTo = str(form, "move_to");
+  const levels = await listLevels(org.id);
+  await removeLevel(org.id, id, levels.some((l) => l.id === moveTo && l.id !== id) ? moveTo : null);
+  revalidatePath("/admin", "layout");
+  levelsBack("levels=removed");
 }

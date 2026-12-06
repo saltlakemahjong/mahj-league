@@ -369,13 +369,13 @@ export async function undoAttendance(orgId: string, leagueSessionId: string, mem
 type SeatRow = { wind: Wind; credited_member_id: string; played_by_member_id: string };
 type RoundRow = Omit<Round, "layout" | "credited" | "timer" | "opened_session_id"> & Partial<TimerState> & {
   opened_session_id?: string | null;
-  round_tables: { id: string; table_number: number; size: 3 | 4; seats: SeatRow[] }[];
+  round_tables: { id: string; table_number: number; size: 3 | 4; mixed?: boolean; seats: SeatRow[] }[];
 };
 
 export async function listRounds(orgId: string, leagueSessionId: string): Promise<Round[]> {
   const rows = must(await db().from("rounds")
     // "*" so this still works before migration 0004 adds the timer columns.
-    .select("*, round_tables(id,table_number,size, seats(wind,credited_member_id,played_by_member_id))")
+    .select("*, round_tables(*, seats(wind,credited_member_id,played_by_member_id))")
     .eq("organization_id", orgId).eq("session_id", leagueSessionId).order("number")) as RoundRow[];
   return rows.map(({ round_tables, ...row }) => {
     const r = {
@@ -388,7 +388,7 @@ export async function listRounds(orgId: string, leagueSessionId: string): Promis
     };
     const credited: Record<string, string> = {};
     const layout: Layout = [...round_tables].sort((a, b) => a.table_number - b.table_number).map((t) => ({
-      table: t.table_number, size: t.size, id: t.id,
+      table: t.table_number, size: t.size, id: t.id, ...(t.mixed ? { mixed: true } : {}),
       seats: Object.fromEntries(t.seats.map((s) => {
         if (s.credited_member_id !== s.played_by_member_id) credited[`${t.table_number}${s.wind}`] = s.credited_member_id;
         return [s.wind, s.played_by_member_id];
@@ -455,8 +455,11 @@ export async function rewriteRoundSeats(orgId: string, roundId: string, layout: 
 async function insertSeats(orgId: string, roundId: string, layout: Layout, credited: Record<string, string>,
   saved: Map<number, string> = new Map()) {
   const fresh = layout.filter((t) => !saved.has(t.table));
+  const anyMixed = fresh.some((t) => t.mixed);
   const added = fresh.length ? must(await db().from("round_tables").insert(fresh.map((t) => ({
     organization_id: orgId, round_id: roundId, table_number: t.table, size: t.size,
+    // Only sent for "By skill level" rounds with a mixed table (needs migration 0015).
+    ...(anyMixed ? { mixed: !!t.mixed } : {}),
   }))).select("id,table_number")) as { id: string; table_number: number }[] : [];
   const tableId = new Map([...saved, ...added.map((t) => [t.table_number, t.id] as const)]);
   const seats = layout.flatMap((t) => Object.entries(t.seats).map(([wind, member]) => ({

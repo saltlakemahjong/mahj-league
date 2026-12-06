@@ -34,6 +34,8 @@ export type Member = {
   pin_hash: string | null; pin_set_at: string | null;
   pin_failed_attempts: number; pin_locked_until: string | null;
   is_active: boolean; created_at: string; updated_at: string;
+  /** Player level (migration 0015). Admins and Team members only: never send to phones or the TV. */
+  level_id?: string | null;
 };
 
 export type MemberWithRoles = Member & { roles: Role[] };
@@ -121,7 +123,7 @@ export async function getMember(orgId: string, id: string): Promise<MemberWithRo
   return row ? withRoles(row) : null;
 }
 
-type MemberInput = { first_name: string; last_name: string; email: string | null; phone: string | null };
+type MemberInput = { first_name: string; last_name: string; email: string | null; phone: string | null; level_id?: string | null };
 
 /** Adds one or many members with a role each. */
 export async function addMembers(orgId: string, people: MemberInput[], role: Role = "player"): Promise<string[]> {

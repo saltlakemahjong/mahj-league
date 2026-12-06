@@ -4,7 +4,10 @@
 // Rules (from CLAUDE.md):
 // - Uneven counts: subs first, then the fewest 3-player tables at the bottom of
 //   the room. 5 players cannot be seated. No byes.
-// - Round 1: random, or seeded by rating (seeded = ranked order).
+// - Round 1: random, seeded by rating (seeded = ranked order), or by skill level:
+//   players grouped by level in the order of the club's levels list, shuffled
+//   within each level, seated level by level. Leftovers that don't fill a whole
+//   table join the next level's table, which is marked "mixed". No level = last.
 // - Round 2 and later default to the fixed rotation:
 //   East moves UP one table (Table 2 -> Table 3) and takes North there; the
 //   last table's East wraps to Table 1.
@@ -23,9 +26,9 @@ const THREE: Wind[] = ["E", "S", "W"]; // a 3-player table has no North
 
 export type Seats = Partial<Record<Wind, string>>; // wind -> person id
 /** id = the table's database record (round_tables), once saved. Seating code works by table number. */
-export type Table = { table: number; size: 3 | 4; seats: Seats; id?: string };
+export type Table = { table: number; size: 3 | 4; seats: Seats; id?: string; /** Skill seating: more than one level here. Admin screen only. */ mixed?: boolean };
 export type Layout = Table[];
-export type Method = "random" | "seeded" | "rotation" | "ranked";
+export type Method = "random" | "seeded" | "skill" | "rotation" | "ranked";
 
 export type SeatingInput = {
   method: Method;
@@ -35,6 +38,8 @@ export type SeatingInput = {
   subs: string[];
   /** Best first. Used by "seeded" and "ranked". Anyone missing goes to the end. */
   ranking?: string[];
+  /** Used by "skill": person id -> their level's place in the club's levels list (0 = first). Missing = no level, seated last. */
+  levels?: Map<string, number>;
   /** Last round's tables. Required for "rotation". */
   previous?: Layout;
   /** Pairs who already shared a table this session, for avoid-repeats. */
@@ -105,6 +110,10 @@ export function buildSeating(input: SeatingInput): SeatingResult {
     if (moved) notes.push(`${moved} new ${moved === 1 ? "person" : "people"} placed in open seats.`);
   } else if (input.method === "random") {
     layout = seatInOrder(shuffle(people, rng), sizes);
+  } else if (input.method === "skill") {
+    layout = seatBySkill(people, input.levels ?? new Map(), sizes, rng);
+    const mixed = layout.filter((t) => t.mixed).length;
+    if (mixed) notes.push(`${mixed} mixed-level table${mixed === 1 ? "" : "s"}.`);
   } else {
     const order = rankOrder(people, input.ranking ?? [], rng);
     layout = seatInOrder(order, sizes);
@@ -126,6 +135,21 @@ export function seatInOrder(order: string[], sizes: (3 | 4)[]): Layout {
     const seats: Seats = {};
     for (const w of size === 4 ? WINDS : THREE) seats[w] = order[i++];
     return { table: t + 1, size, seats };
+  });
+}
+
+/**
+ * Round 1 "By skill level": everyone in level order (shuffled within each level,
+ * no level last), seated table by table. A table with more than one level is mixed.
+ */
+export function seatBySkill(people: string[], levels: Map<string, number>, sizes: (3 | 4)[], rng: () => number): Layout {
+  const NONE = Number.MAX_SAFE_INTEGER;
+  const rank = (p: string) => levels.get(p) ?? NONE;
+  const groups = [...new Set(people.map(rank))].sort((a, b) => a - b);
+  const order = groups.flatMap((g) => shuffle(people.filter((p) => rank(p) === g), rng));
+  return seatInOrder(order, sizes).map((t) => {
+    const here = new Set(seatedIds([t]).map(rank));
+    return here.size > 1 ? { ...t, mixed: true } : t;
   });
 }
 

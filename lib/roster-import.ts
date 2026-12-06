@@ -7,7 +7,7 @@ export type ImportRow = {
   lastName: string;
   email: string;
   phone: string;
-  /** Read from the file and shown, but not saved yet (players have no level field). */
+  /** Level name from the file. Matched to the club's Player levels by name when importing (lib/levels.ts). */
   level?: string;
   /** "" = the file doesn't say; existing roles are left alone. */
   role?: "player" | "sub" | "";

@@ -105,6 +105,7 @@ export function SeasonFields({ s, place, skipped = [] }: { s: SeasonSettings; pl
           <Group title={S.round1} hint={H.round1}>
             <Radio name="round1_method" value="random" checked={s.round1_method === "random"} label={S.round1Random} />
             <Radio name="round1_method" value="seeded" checked={s.round1_method === "seeded"} label={S.round1Seeded} />
+            <Radio name="round1_method" value="skill" checked={s.round1_method === "skill"} label={S.round1Skill} />
           </Group>
           <Group title={L.league.seatingMethod} hint={H.later}>
             <Radio name="seating_method" value="rotation" checked={s.seating_method === "rotation"} label={L.league.rotation} />

@@ -7,6 +7,8 @@ import {
   resetMemberPin, setRosterImportStatus, updateMember, updateRosterImport, type Role,
 } from "@/lib/db";
 import { hasGameHistory } from "@/lib/db-games";
+import { listLevels } from "@/lib/db-levels";
+import { matchLevel } from "@/lib/levels";
 import { cookies } from "next/headers";
 import { endAdminSession, getAdmin, getPlatformOwner, signInAdmin, requireCan, VIEW_AS_COOKIE } from "@/lib/auth";
 import {
@@ -16,6 +18,14 @@ import {
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const orNull = (s: string) => (s === "" ? null : s);
+
+/** The level picked on the Add / Edit player form: one of this club's levels, or No level. */
+async function levelFromForm(orgId: string, form: FormData): Promise<{ level_id?: string | null }> {
+  if (!form.has("level")) return {};
+  const id = str(form, "level");
+  if (!id) return { level_id: null };
+  return (await listLevels(orgId)).some((l) => l.id === id) ? { level_id: id } : {};
+}
 
 
 // ---------- Sign in / out ----------
@@ -46,6 +56,7 @@ export async function addPlayer(form: FormData) {
   await addMembers(org.id, [{
     first_name: first, last_name: str(form, "last_name"),
     email: orNull(normalizeEmail(str(form, "email"))), phone: orNull(formatPhone(str(form, "phone"))),
+    ...await levelFromForm(org.id, form),
   }], role);
   revalidatePath("/admin/roster");
   redirect(`/admin/roster?added=${encodeURIComponent(first)}`);
@@ -60,6 +71,7 @@ export async function savePlayer(form: FormData) {
   await updateMember(org.id, id, {
     first_name: str(form, "first_name"), last_name: str(form, "last_name"),
     email: orNull(normalizeEmail(str(form, "email"))), phone: orNull(formatPhone(str(form, "phone"))),
+    ...await levelFromForm(org.id, form),
   }, roles);
   redirect(`/admin/roster?saved=1`);
 }
@@ -131,8 +143,11 @@ export async function applyImport(form: FormData) {
   if (!rec || rec.status !== "preview") redirect("/admin/roster");
   const plan = readStored(rec.plan).items;
   if (!plan) redirect(`/admin/import/${rec.id}`);
+  // Levels are matched by name (capitals don't matter). Unknown or blank = no level from the file.
+  const levels = await listLevels(org.id);
   const toData = (row: PlanItem["row"]) =>
-    ({ first_name: row.firstName, last_name: row.lastName, email: orNull(row.email), phone: orNull(row.phone) });
+    ({ first_name: row.firstName, last_name: row.lastName, email: orNull(row.email), phone: orNull(row.phone),
+       level_id: matchLevel(row.level ?? "", levels)?.id ?? null });
   const adds = plan.filter((p) => p.action === "add");
   // New people join as a Sub when the file says so, otherwise as a Player.
   await addMembers(org.id, adds.filter((p) => p.row.role !== "sub").map((p) => toData(p.row)), "player");

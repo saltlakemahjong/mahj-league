@@ -6,6 +6,8 @@ import { requirePage } from "@/lib/auth";
 import { guessColumns, readStored, type PlanItem } from "@/lib/roster-import";
 import { applyImport, cancelImport } from "../../../actions";
 import { MatchColumns } from "./match-columns";
+import { listLevels } from "@/lib/db-levels";
+import { matchLevel, unknownLevels } from "@/lib/levels";
 
 const P = L.importPreview;
 const PREVIEW_ROWS = 5;
@@ -40,6 +42,9 @@ export default async function ImportPreview({ params, searchParams }: {
   const plan = stored.items ?? [];
   const names = new Map((await listMembers(admin.org.id)).map((m) => [m.id, `${m.first_name} ${m.last_name}`]));
   const hasLevel = plan.some((p) => p.row.level);
+  // Checked against the levels as they are now, so adding a missing level and coming back fixes it.
+  const levels = hasLevel ? await listLevels(admin.org.id) : [];
+  const unknown = unknownLevels(plan.filter((p) => p.action !== "skip").map((p) => p.row), levels);
   const hasRole = plan.some((p) => p.row.role);
 
   const groups: { key: PlanItem["action"]; title: string }[] = [
@@ -63,6 +68,17 @@ export default async function ImportPreview({ params, searchParams }: {
         <form action={cancelImport}><input type="hidden" name="id" value={rec.id} /><button className="btn secondary">{P.cancel}</button></form>
       </div>
 
+      {unknown.length > 0 && (
+        <div className="error stack" role="alert" style={{ gap: 6 }}>
+          <strong>{P.unknownLevels}</strong>
+          <ul style={{ margin: 0 }}>
+            {unknown.map((u) => <li key={u.name}>“{u.name}” ({P.unknownRows(u.lines)})</li>)}
+          </ul>
+          <span>{P.unknownFix}</span>
+          <div><Link className="btn small secondary" href="/admin/settings#levels">{P.editLevels}</Link></div>
+        </div>
+      )}
+
       {groups.map(({ key, title }) => {
         const items = plan.filter((p) => p.action === key);
         if (!items.length) return null;
@@ -82,7 +98,8 @@ export default async function ImportPreview({ params, searchParams }: {
                     <td className="name">{p.row.firstName} {p.row.lastName}</td>
                     <td>{p.row.phone}</td>
                     <td>{p.row.email}</td>
-                    {hasLevel && <td>{p.row.level}</td>}
+                    {hasLevel && <td>{p.row.level && p.action !== "skip" && !matchLevel(p.row.level, levels)
+                      ? <span className="pill warn">{p.row.level}?</span> : p.row.level}</td>}
                     {hasRole && <td>{p.row.role ? L.roles[p.row.role] : ""}</td>}
                     <td className="sub">{p.action === "skip" ? p.reason : p.action === "update" ? names.get(p.memberId) : ""}</td>
                   </tr>

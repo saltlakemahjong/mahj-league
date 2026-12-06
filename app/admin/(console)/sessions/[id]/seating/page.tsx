@@ -28,7 +28,11 @@ export default async function SeatingPage({ params, searchParams }: {
   const name = (id: string) => fullName(t.byId.get(id));
   const isSub = (id: string) => !t.registered.has(id);
   const warn = round ? roundWarnings(t, round) : null;
-  const methods: Method[] = n === 1 ? ["random", "seeded"] : ["rotation", "ranked", "random"];
+  const methods: Method[] = n === 1 ? ["random", "seeded", "skill"] : ["rotation", "ranked", "random"];
+  // Levels are shown here (Admin screen) for "By skill level" rounds only. Never on phones or the TV.
+  const levelName = new Map(t.levels.map((l) => [l.id, l.name]));
+  const levelOf = (id: string) => { const lv = t.byId.get(id)?.level_id; return (lv && levelName.get(lv)) || L.roster.noLevel; };
+  const showLevels = round?.seating_method === "skill";
   // Reopening a built round shows the method it used. A new round uses the league's setting
   // (Rotation unless changed in League settings). Round 1 never offers Rotation.
   const saved = round?.seating_method;
@@ -142,10 +146,11 @@ export default async function SeatingPage({ params, searchParams }: {
           <Bench
             leagueSessionId={t.leagueSession.id} roundId={round.id}
             tables={round.layout.map((tb) => ({
-              table: tb.table, size: tb.size,
+              table: tb.table, size: tb.size, mixed: !!tb.mixed,
               seats: WINDS.filter((w) => tb.seats[w]).map((w) => {
                 const credit = round.credited[`${tb.table}${w}`];
-                return { wind: w, key: `${tb.table}${w}`, name: name(tb.seats[w]!), sub: isSub(tb.seats[w]!), note: credit ? L.seating.forPlayer(name(credit)) : undefined };
+                return { wind: w, key: `${tb.table}${w}`, name: name(tb.seats[w]!), sub: isSub(tb.seats[w]!), note: credit ? L.seating.forPlayer(name(credit)) : undefined,
+                  level: showLevels ? levelOf(tb.seats[w]!) : undefined };
               }),
             }))}
             waiting={(warn?.unseated ?? []).map((id) => ({ id, name: name(id) }))}

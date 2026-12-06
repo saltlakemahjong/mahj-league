@@ -7,15 +7,18 @@ import {
 import { listAssignments } from "./db-subs";
 import { buildSeating, pairsFrom, seatedIds, type Method, type SeatingResult } from "./seating";
 import { allStandIns, applyStandIns } from "./subs";
+import { listLevels } from "./db-levels";
+import { levelRanks } from "./levels";
 
 export type CurrentLeagueSession = NonNullable<Awaited<ReturnType<typeof loadCurrentLeagueSession>>>;
 
 export async function loadCurrentLeagueSession(orgId: string, leagueSessionId: string) {
   const leagueSession = await getLeagueSession(orgId, leagueSessionId);
   if (!leagueSession) return null;
-  const [members, regs, attendance, rounds, bookings] = await Promise.all([
+  const [members, regs, attendance, rounds, bookings, levels] = await Promise.all([
     listMembers(orgId), listRegistrations(orgId, leagueSession.season_id), listAttendance(orgId, leagueSessionId), listRounds(orgId, leagueSessionId),
     listAssignments(orgId, [leagueSessionId]), // booked subs (empty until migration 0009 is run)
+    listLevels(orgId).catch(() => []), // Player levels (empty until migration 0015 is run)
   ]);
   const registered = new Set(regs);
   const byId = new Map(members.map((m) => [m.id, m]));
@@ -24,7 +27,7 @@ export async function loadCurrentLeagueSession(orgId: string, leagueSessionId: s
   // Players = registered in this season. Subs = the club's sub pool, not registered here.
   const players = active.filter((m) => registered.has(m.id));
   const subs = active.filter((m) => !registered.has(m.id) && m.roles.includes("sub"));
-  return { leagueSession: leagueSession, members, byId, registered, att, players, subs, rounds, bookings };
+  return { leagueSession: leagueSession, members, byId, registered, att, players, subs, rounds, bookings, levels };
 }
 
 const arrived = (att: Map<string, Attendance>) => (a: MemberWithRoles, b: MemberWithRoles) =>
@@ -60,6 +63,7 @@ export function seatRound(t: CurrentLeagueSession, roundNumber: number, method: 
   const r = buildSeating({
     method, players, subs, previous,
     ranking: order,
+    levels: levelRanks(t.members, t.levels),
     metBefore: pairsFrom(before.map((x) => x.layout)),
     avoidRepeats: t.leagueSession.season.avoid_repeats,
   });

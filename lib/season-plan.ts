@@ -16,7 +16,7 @@ export type SeasonSettings = {
   start_date: string; frequency: Frequency; nights_count: number;
   rounds_per_session: number; round_minutes: number; games_counted: number;
   scoring: Record<string, number>; auto_confirm_minutes: number;
-  round1_method: "random" | "seeded"; seating_method: "rotation" | "ranked"; avoid_repeats: boolean;
+  round1_method: "random" | "seeded" | "skill"; seating_method: "rotation" | "ranked"; avoid_repeats: boolean;
   round_end_mode: RoundEndMode; allow_three_player: boolean; standings_mode: StandingsMode;
 };
 
@@ -151,7 +151,7 @@ export function settingsFromForm(get: (k: string) => string, defaults: SeasonSet
     games_counted: Math.min(int(get("games_counted"), 1, 10, defaults.games_counted), scoring.max_games ?? 10),
     scoring,
     auto_confirm_minutes: int(get("auto_confirm_minutes"), 1, 60, defaults.auto_confirm_minutes),
-    round1_method: get("round1_method") === "seeded" ? "seeded" : "random",
+    round1_method: get("round1_method") === "seeded" ? "seeded" : get("round1_method") === "skill" ? "skill" : "random",
     seating_method: get("seating_method") === "ranked" ? "ranked" : "rotation",
     avoid_repeats: get("avoid_repeats") === "on",
     round_end_mode: ROUND_END_MODES.includes(get("round_end_mode") as RoundEndMode) ? get("round_end_mode") as RoundEndMode : defaults.round_end_mode,

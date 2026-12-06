@@ -21,11 +21,12 @@ import { requireCan } from "@/lib/auth";
 import { auditRoleOf, type Permission } from "@/lib/permissions";
 import { loadLive } from "@/lib/live";
 import { rankingFrom } from "@/lib/standings";
+import { levelRanks } from "@/lib/levels";
 import { loadCurrentLeagueSession, seatRound, standIns } from "@/lib/current-session";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const STATUSES: AttendanceStatus[] = ["here", "late", "no_show", "out"];
-const METHODS: Method[] = ["random", "seeded", "rotation", "ranked"];
+const METHODS: Method[] = ["random", "seeded", "skill", "rotation", "ranked"];
 
 
 // ---------- Leagues ----------
@@ -185,6 +186,8 @@ export async function buildRoundAction(form: FormData) {
   if (!METHODS.includes(method)) redirect(back);
   // Rotation needs a previous round, so Round 1 can't use it.
   if (number === 1 && method === "rotation") redirect(`${back}?round=1&error=${encodeURIComponent(L.seating.noRotationRound1)}`);
+  // By skill level is for Round 1 only.
+  if (number > 1 && method === "skill") redirect(`${back}?round=${number}&error=${encodeURIComponent(L.seating.skillRound1Only)}`);
   const t = (await loadCurrentLeagueSession(org.id, leagueSession.id))!;
   const existing = t.rounds.find((r) => r.number === number);
   // Regenerate replaces the round, so new tables start unposted. If the old ones were posted, say so.
@@ -203,6 +206,10 @@ export async function buildRoundAction(form: FormData) {
   if (!result.ok) redirect(`${back}?round=${number}&error=${encodeURIComponent(result.error)}`);
   const notes = [...result.notes];
   if ((method === "ranked" || method === "seeded") && !ranking.length) notes.push(L.seating.noScores);
+  if (method === "skill") {
+    const ranks = levelRanks(t.members, t.levels);
+    if (!seatedIds(result.layout).some((id) => ranks.has(id))) notes.push(L.seating.noLevels);
+  }
   // A sub who took over someone's seat keeps scoring for that player for the rest of the session.
   const subFor = new Map<string, string>();
   for (const r of t.rounds.filter((x) => x.number < number)) {

@@ -8,7 +8,9 @@ import { seatEditAction } from "../../../../league-actions";
 type Person = { id: string; name: string; note?: string };
 export type BenchTable = {
   table: number; size: 3 | 4;
-  seats: { wind: Wind; key: string; name: string; sub?: boolean; note?: string }[];
+  /** "By skill level": more than one level at this table. Admin screen only. */
+  mixed?: boolean;
+  seats: { wind: Wind; key: string; name: string; sub?: boolean; note?: string; level?: string }[];
 };
 
 /** What the Admin tapped first: a sub, a checked-in player who isn't seated, or a seat. */
@@ -105,6 +107,7 @@ export function Bench({ leagueSessionId: leagueSessionId, roundId, tables, waiti
             <h3>
               {L.seating.table(t.table)}
               {t.size === 3 && <span className="pill grey">3 players</span>}
+              {t.mixed && <span className="pill warn" title={L.seating.mixedHelp}>{L.seating.mixed}</span>}
             </h3>
             {t.seats.map((s) => (
               <button key={s.wind} type="button" className={`sbtn pickable${isOn("seat", s.key) ? " sel" : ""}`}
@@ -113,6 +116,7 @@ export function Bench({ leagueSessionId: leagueSessionId, roundId, tables, waiti
                 <span>
                   {s.name}
                   {s.note && <span className="sb-note">{s.note}</span>}
+                  {s.level && <span className="sb-note">{s.level}</span>}
                 </span>
                 {s.sub && <span className="pill info" style={{ marginLeft: "auto" }}>{L.seating.sub}</span>}
               </button>

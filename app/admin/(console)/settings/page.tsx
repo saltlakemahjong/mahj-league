@@ -7,6 +7,8 @@ import { canManageLogin, canResetPasswordOf } from "@/lib/permissions";
 import { DEFAULT_THEME, FONTS } from "@/lib/theme";
 import { addAdminAction, removeAdminAction, resetLoginPasswordAction, saveDetailsAction } from "../../settings-actions";
 import { BrandingForm } from "./branding-form";
+import { LevelsCard } from "./levels-card";
+import { levelCounts, listLevels } from "@/lib/db-levels";
 
 const S = L.settings;
 
@@ -23,7 +25,7 @@ export default async function SettingsPage({ searchParams }: {
   const { org, member, access, role } = await requirePage("clubSettings");
   const canAddAdmins = canManageLogin(role, "admin"); // only the Owner
   const sp = await searchParams;
-  const [theme, admins] = await Promise.all([getTheme(org.id), listAdmins(org.id)]);
+  const [theme, admins, levels, counts] = await Promise.all([getTheme(org.id), listAdmins(org.id), listLevels(org.id), levelCounts(org.id)]);
   const t = { ...DEFAULT_THEME, ...(theme ?? {}) };
   const fonts = Object.keys(FONTS);
   // Load every approved font so the preview can show any of them.
@@ -64,6 +66,8 @@ export default async function SettingsPage({ searchParams }: {
           fonts={fonts} clubName={org.name} contactEmail={org.contact_email ?? null}
         />
       </section>
+
+      <LevelsCard levels={levels} counts={counts} sp={sp} />
 
       <section id="admins" className="card stack" style={{ maxWidth: 720 }}>
         <h2>{S.admins}</h2>

@@ -109,7 +109,9 @@ if (mode === "before" || mode === "after") {
   for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) {
     const x = a[id], y = b[id];
     const title = `${(x ?? y).club} › ${(x ?? y).league} › ${(x ?? y).season}`;
-    const same = JSON.stringify(x) === JSON.stringify(y);
+    // Games are compared by id, so the order the database lists them in doesn't matter.
+    const sorted = (v?: SeasonSnap) => v && { ...v, games: Object.fromEntries(Object.entries(v.games).sort()) };
+    const same = JSON.stringify(sorted(x)) === JSON.stringify(sorted(y));
     if (!same) problems++;
     console.log(`\n${same ? "SAME   " : "CHANGED"}  ${title}`);
     const rows = (x ?? y).season_standings;

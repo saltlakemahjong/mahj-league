@@ -100,7 +100,7 @@ export async function resetBrandingAction(form: FormData) {
   go(`${back}?done=branding#branding`);
 }
 
-// ---------- Club Admin logins ----------
+// ---------- Club logins (Admins and Team members) ----------
 export async function resetPasswordAction(form: FormData) {
   const { owner, org, back } = await clubFor(form);
   const password = String(form.get("password") ?? "");

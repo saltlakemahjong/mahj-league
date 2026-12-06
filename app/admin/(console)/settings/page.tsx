@@ -3,9 +3,9 @@ import { getTheme } from "@/lib/db";
 import { listAdmins } from "@/lib/db-club";
 import { L } from "@/lib/labels";
 import { requirePage } from "@/lib/auth";
-import { canManageLogin } from "@/lib/permissions";
+import { canManageLogin, canResetPasswordOf } from "@/lib/permissions";
 import { DEFAULT_THEME, FONTS } from "@/lib/theme";
-import { addAdminAction, removeAdminAction, saveDetailsAction } from "../../settings-actions";
+import { addAdminAction, removeAdminAction, resetLoginPasswordAction, saveDetailsAction } from "../../settings-actions";
 import { BrandingForm } from "./branding-form";
 
 const S = L.settings;
@@ -13,7 +13,7 @@ const S = L.settings;
 const ERRORS: Record<string, string> = {
   name: S.nameRequired, email: S.badEmail, color: S.badColor, type: S.badImage, size: S.bigImage,
   taken: S.emailTaken, password: S.shortPassword, missing: S.missingFields, self: S.cantRemoveSelf, owner: S.cantRemoveOwner,
-  notallowed: S.notAllowedLogin,
+  notallowed: S.notAllowedLogin, missing_login: S.noLogin, reset_self: S.cantResetSelf,
 };
 const errorText = (e?: string) => (e ? ERRORS[e] ?? e : null);
 
@@ -29,6 +29,7 @@ export default async function SettingsPage({ searchParams }: {
   // Load every approved font so the preview can show any of them.
   const fontHref = `https://fonts.googleapis.com/css2?${Object.values(FONTS).map((f) => `family=${f}`).join("&")}&display=swap`;
   const added = sp.admins?.startsWith("added:") ? sp.admins.slice(6) : null;
+  const passwordFor = sp.admins?.startsWith("password:") ? sp.admins.slice(9) : null;
 
   return (
     <>
@@ -68,6 +69,7 @@ export default async function SettingsPage({ searchParams }: {
         <h2>{S.admins}</h2>
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>{S.adminsHelp}</p>
         {added && <div className="notice" role="status">{S.added(added)}</div>}
+        {passwordFor && <div className="notice" role="status">{S.passwordReset(passwordFor)}</div>}
         {sp.admins === "removed" && <div className="notice" role="status">{S.removed}</div>}
         {errorText(sp.admins_error) && <div className="error" role="alert">{errorText(sp.admins_error)}</div>}
         <table className="list rows-on-phone">
@@ -77,6 +79,16 @@ export default async function SettingsPage({ searchParams }: {
                 <td className="name">{a.first_name} {a.last_name}{a.id === member.id && <span className="pill" style={{ marginLeft: 8 }}>{S.you}</span>}</td>
                 <td className="sub">{a.email}</td>
                 <td className="sub">{a.roles.includes("owner") ? S.owner : a.roles.includes("admin") ? S.admin : S.team}</td>
+                <td>
+                  {canResetPasswordOf({ memberId: member.id, role }, a) && (
+                    <form action={resetLoginPasswordAction} className="row" style={{ gap: 6 }}>
+                      <input type="hidden" name="member" value={a.id} />
+                      <input type="text" name="password" placeholder={S.newPassword} minLength={8} required autoComplete="new-password"
+                        aria-label={`${S.newPassword} for ${a.first_name}`} style={{ width: 170 }} />
+                      <button className="btn secondary small">{S.setPassword}</button>
+                    </form>
+                  )}
+                </td>
                 <td style={{ textAlign: "right" }}>
                   {a.id !== member.id && !a.roles.includes("owner") && canManageLogin(role, a.roles.includes("admin") ? "admin" : "team") && (
                     <form action={removeAdminAction}>

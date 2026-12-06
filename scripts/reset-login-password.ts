@@ -1,8 +1,9 @@
-// Sets a new password for an Admin login, typed by you (hidden as you type).
-// For when an Admin can't sign in and no email can be sent.
+// Sets a new password for an Admin or Team member login, typed by you (hidden as you type).
+// For when someone can't sign in and no email can be sent.
+// (Club Admins can also do this on Club settings; the Platform Owner console too.)
 //
-// Run:  node scripts/reset-admin-password.ts            (asks for the email)
-//       node scripts/reset-admin-password.ts you@club.com
+// Run:  node scripts/reset-login-password.ts            (asks for the email)
+//       node scripts/reset-login-password.ts you@club.com
 
 import { createInterface } from "node:readline";
 import { createClient } from "@supabase/supabase-js";
@@ -29,7 +30,7 @@ function ask(question: string, hidden = false): Promise<string> {
   });
 }
 
-const email = (process.argv[2] ?? await ask("Admin email: ")).toLowerCase();
+const email = (process.argv[2] ?? await ask("Login email (Admin or Team member): ")).toLowerCase();
 let user = null;
 for (let page = 1; !user; page++) {
   const { data, error } = await db.auth.admin.listUsers({ page, perPage: 200 });
@@ -38,7 +39,7 @@ for (let page = 1; !user; page++) {
   if (data.users.length < 200) break;
 }
 if (!user) {
-  console.log(`No Admin login found for ${email}. Check the spelling.`);
+  console.log(`No login found for ${email}. Check the spelling.`);
   process.exit(1);
 }
 
@@ -56,4 +57,4 @@ if (error) {
   console.log(`Couldn't change it: ${error.message}`);
   process.exit(1);
 }
-console.log(`Done. Sign in at /admin/login with ${email} and your new password.`);
+console.log(`Done. Sign in at /admin/login with ${email} and the new password.`);

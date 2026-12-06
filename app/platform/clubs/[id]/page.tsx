@@ -93,7 +93,7 @@ export default async function ClubPage({ params, searchParams }: {
           <tbody>
             {admins.map((a) => (
               <tr key={a.id}>
-                <td className="name">{a.first_name} {a.last_name}<div className="sub">{a.roles.includes("owner") ? L.settings.owner : L.settings.admin}</div></td>
+                <td className="name">{a.first_name} {a.last_name}<div className="sub">{a.roles.includes("owner") ? L.settings.owner : a.roles.includes("admin") ? L.settings.admin : L.settings.team}</div></td>
                 <td className="sub">{a.email}</td>
                 <td>
                   <form action={resetPasswordAction} className="row" style={{ gap: 6 }}>

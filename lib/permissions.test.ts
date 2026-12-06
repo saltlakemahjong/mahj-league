@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { actionGate, ALL_PERMISSIONS, auditRoleOf, can, canManageLogin, staffRoleOf, type Permission } from "./permissions.ts";
+import { actionGate, ALL_PERMISSIONS, auditRoleOf, can, canManageLogin, canResetPasswordOf, loginKindOf, staffRoleOf, type Permission } from "./permissions.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -50,6 +50,36 @@ test("Only the Owner adds or removes Admins; Admins add or remove Team members; 
   assert.equal(canManageLogin("team", "admin"), false);
   assert.equal(canManageLogin("team", "team"), false);
   assert.equal(canManageLogin(null, "team"), false);
+});
+
+test("password reset: Owner resets Admins and Team members, Admins reset Team members, nobody their own", () => {
+  const ownerP = { id: "o", roles: ["owner", "admin"] }, adminP = { id: "a", roles: ["admin"] }, teamP = { id: "t", roles: ["team"] };
+  const by = (memberId: string, role: "owner" | "admin" | "team") => ({ memberId, role });
+  assert.equal(loginKindOf(ownerP.roles), "admin");
+  assert.equal(loginKindOf(teamP.roles), "team");
+  // Owner
+  assert.equal(canResetPasswordOf(by("o", "owner"), adminP), true);
+  assert.equal(canResetPasswordOf(by("o", "owner"), teamP), true);
+  assert.equal(canResetPasswordOf(by("o", "owner"), ownerP), false, "not their own");
+  // Admin
+  assert.equal(canResetPasswordOf(by("a", "admin"), teamP), true);
+  assert.equal(canResetPasswordOf(by("a", "admin"), { id: "a2", roles: ["admin"] }), false, "only the Owner resets Admins");
+  assert.equal(canResetPasswordOf(by("a", "admin"), ownerP), false, "an Admin can't reset the Owner");
+  assert.equal(canResetPasswordOf(by("a", "admin"), adminP), false, "not their own");
+  // Team member
+  assert.equal(canResetPasswordOf(by("t", "team"), { id: "t2", roles: ["team"] }), false);
+  assert.equal(canResetPasswordOf(by("t", "team"), teamP), false);
+});
+
+test("password reset on the server checks the same rule, writes the audit log, never the password", () => {
+  const src = read("lib/db-club.ts");
+  const fn = src.slice(src.indexOf("export async function resetLoginPassword"));
+  assert.match(fn, /canResetPasswordOf\(by, target\)/);
+  assert.match(fn, /memberId === by\.memberId\) return \{ ok: false, error: "self" \}/);
+  assert.match(fn, /password\.length < 8/);
+  const audit = fn.slice(fn.indexOf('from("audit_log")'), fn.indexOf("return { ok: true"));
+  assert.match(audit, /action: "password_reset"/);
+  assert.doesNotMatch(audit, /password[,: ]+password|\bpassword\b(?!_reset)(?! set)/i, "the audit entry must not contain the password");
 });
 
 test("console role comes from the role list; Players and Subs can't sign in to the console", () => {
@@ -109,7 +139,7 @@ test("every Admin console server action checks a permission on the server", () =
 const CANNOT_ACTIONS: Record<string, string[]> = {
   "Club settings": ["saveDetailsAction"],
   "Branding": ["saveBrandingAction"],
-  "Add or remove Admins or Team members": ["addAdminAction", "removeAdminAction"],
+  "Add or remove Admins or Team members, or reset their passwords": ["addAdminAction", "removeAdminAction", "resetLoginPasswordAction"],
   "Delete players": ["removePlayer"],
   "Import CSV": ["previewImport", "matchImportColumns", "applyImport", "cancelImport"],
   "Create or edit leagues and seasons": [

@@ -4,7 +4,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { isHex } from "@/lib/contrast";
-import { addAdmin, removeAdmin, saveTheme, updateClubDetails, uploadClubImage, type ThemeInput } from "@/lib/db-club";
+import { addAdmin, removeAdmin, resetLoginPassword, saveTheme, updateClubDetails, uploadClubImage, type ThemeInput } from "@/lib/db-club";
 import { getTheme } from "@/lib/db";
 import { requireCan } from "@/lib/auth";
 import { canManageLogin } from "@/lib/permissions";
@@ -83,4 +83,14 @@ export async function removeAdminAction(form: FormData) {
   const r = await removeAdmin(org.id, str(form, "member"), { memberId: member.id, role });
   if (r !== "ok") redirect(`${BACK}?admins_error=${r}#admins`);
   redirect(`${BACK}?admins=removed#admins`);
+}
+
+/** New password for a Team member (any Admin) or an Admin (Owner only). Never your own. Audit logged. */
+export async function resetLoginPasswordAction(form: FormData) {
+  const { org, member, role } = await requireCan("manageTeam");
+  const r = await resetLoginPassword(org.id, str(form, "member"), String(form.get("password") ?? ""), { memberId: member.id, role });
+  // Own codes for "self" and "missing", so they don't show the remove / add-form messages.
+  const code = !r.ok && ({ self: "reset_self", missing: "missing_login", other: encodeURIComponent(r.message ?? "Try again.") } as Record<string, string>)[r.error];
+  if (!r.ok) redirect(`${BACK}?admins_error=${code || r.error}#admins`);
+  redirect(`${BACK}?admins=${encodeURIComponent(`password:${r.email}`)}#admins`);
 }

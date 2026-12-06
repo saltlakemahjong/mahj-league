@@ -65,6 +65,18 @@ export function canManageLogin(by: StaffRole | null | undefined, target: "admin"
   return can(by, target === "admin" ? "manageAdmins" : "manageTeam");
 }
 
+/** Which kind of login someone has, for the Owner/Admin rules above. The Owner counts as an Admin. */
+export const loginKindOf = (roles: readonly string[]): "admin" | "team" =>
+  roles.includes("owner") || roles.includes("admin") ? "admin" : "team";
+
+/**
+ * Can this person set a new password for that login on Club settings? Same rule as adding or removing
+ * them (Owner: Admins and Team members; Admin: Team members), and never their own password.
+ */
+export function canResetPasswordOf(by: { memberId: string; role: StaffRole | null | undefined }, target: { id: string; roles: readonly string[] }): boolean {
+  return by.memberId !== target.id && canManageLogin(by.role, loginKindOf(target.roles));
+}
+
 /** How an Admin-console change is recorded in the audit log. */
 export const auditRoleOf = (role: StaffRole): "admin" | "team" => (role === "team" ? "team" : "admin");
 

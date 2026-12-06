@@ -6,7 +6,7 @@
 import "server-only";
 import { serviceDb } from "./supabase";
 import type { Member, OrgTheme, Role } from "./db";
-import { canManageLogin, type StaffRole } from "./permissions";
+import { auditRoleOf, canManageLogin, canResetPasswordOf, type StaffRole } from "./permissions";
 
 const db = () => serviceDb();
 const now = () => new Date().toISOString();
@@ -117,4 +117,25 @@ export async function removeAdmin(orgId: string, memberId: string, by: { memberI
     await db().auth.admin.deleteUser(target.auth_user_id); // frees the email and ends their sign-in
   }
   return "ok";
+}
+
+/**
+ * Sets a new password for an Admin or Team member login, from Club settings (told in person: no email yet).
+ * Owner: any Admin or Team member. Admin: Team members. Nobody resets their own this way.
+ * Written to the club's audit log, without the password.
+ */
+export async function resetLoginPassword(orgId: string, memberId: string, password: string, by: { memberId: string; role: StaffRole }):
+  Promise<{ ok: true; email: string } | { ok: false; error: "self" | "notallowed" | "missing" | "password" | "other"; message?: string }> {
+  if (memberId === by.memberId) return { ok: false, error: "self" };
+  if (password.length < 8) return { ok: false, error: "password" };
+  const target = (await listAdmins(orgId)).find((a) => a.id === memberId);
+  if (!target?.auth_user_id) return { ok: false, error: "missing" };
+  if (!canResetPasswordOf(by, target)) return { ok: false, error: "notallowed" };
+  const { error } = await db().auth.admin.updateUserById(target.auth_user_id, { password });
+  if (error) return { ok: false, error: "other", message: error.message };
+  must(await db().from("audit_log").insert({
+    organization_id: orgId, actor_member_id: by.memberId, actor_role: auditRoleOf(by.role), entity: "member", entity_id: memberId,
+    action: "password_reset", reason: "New password set on Club settings and told in person.",
+  }));
+  return { ok: true, email: target.email ?? "" };
 }

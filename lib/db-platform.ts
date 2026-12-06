@@ -103,8 +103,8 @@ export async function resetBranding(orgId: string) {
   must(await db().from("org_themes").upsert({ organization_id: orgId, ...DEFAULT_THEME, favicon_url: null, updated_at: now() }, { onConflict: "organization_id" }));
 }
 
-// ---------- Club Admin logins ----------
-/** Sets a new password for a club Admin's login (they can't receive email yet, so it's told in person). */
+// ---------- Club logins (Owner, Admins, Team members) ----------
+/** Sets a new password for a club Admin or Team member login (they can't receive email yet, so it's told in person). */
 export async function resetAdminPassword(orgId: string, memberId: string, password: string): Promise<string> {
   const m = must(await db().from("members").select("auth_user_id,email").eq("organization_id", orgId).eq("id", memberId).maybeSingle()) as
     { auth_user_id: string | null; email: string | null } | null;
@@ -114,7 +114,7 @@ export async function resetAdminPassword(orgId: string, memberId: string, passwo
   return m.email ?? "";
 }
 
-/** Changes the email a club Admin signs in with. */
+/** Changes the email a club Admin or Team member signs in with. */
 export async function changeAdminEmail(orgId: string, memberId: string, email: string): Promise<string> {
   const m = must(await db().from("members").select("auth_user_id,email").eq("organization_id", orgId).eq("id", memberId).maybeSingle()) as
     { auth_user_id: string | null; email: string | null } | null;

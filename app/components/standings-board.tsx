@@ -15,7 +15,7 @@ export function MoveArrow({ move }: { move: number | null }) {
     : <span className="move down" aria-label={S.moved.down(-move)}>▼{-move}</span>;
 }
 
-/** TV: alternates this session's top 10 with the season top 10. */
+/** TV, left half: alternates this session's top 10 with the season top 10. One big row per player. */
 export function StandingsBoard({ leagueSessionStandings: leagueSessionStandings, season, waitingGames = 0, seconds = 12 }: {
   leagueSessionStandings: BoardRow[]; season: BoardRow[]; waitingGames?: number; seconds?: number;
 }) {
@@ -24,18 +24,20 @@ export function StandingsBoard({ leagueSessionStandings: leagueSessionStandings,
     const id = setInterval(() => setShowSeason((s) => !s), seconds * 1000);
     return () => clearInterval(id);
   }, [seconds]);
-  const rows = (showSeason ? season : leagueSessionStandings).slice(0, 10);
+  const played = (rows: BoardRow[]) => rows.some((r) => r.games > 0);
+  // Nothing confirmed this session yet: keep showing the season (if it has scores).
+  const seasonShown = showSeason || (!played(leagueSessionStandings) && played(season));
+  const rows = (seasonShown ? season : leagueSessionStandings).slice(0, 10);
   return (
     <section className="board" aria-live="polite">
-      <div className="board-tabs">
-        <span className={showSeason ? "" : "on"}>{S.sessionTop}</span>
-        <span className={showSeason ? "on" : ""}>{S.seasonTop}</span>
-      </div>
+      <h2 className="board-title">{seasonShown ? S.seasonTop : S.sessionTop}</h2>
       {waitingGames > 0 && <div className="board-waiting">{S.waitingNote(waitingGames)}</div>}
-      {rows.length === 0 || rows.every((r) => r.games === 0) ? (waitingGames > 0 ? null : <div className="board-empty">{S.none}</div>) : (
+      {!played(rows) ? (
+        <div className="board-empty">{S.none}</div>
+      ) : (
         <ol className="board-list">
           {rows.map((r) => (
-            <li key={r.member}>
+            <li key={r.member} className={r.rank <= 3 ? "top" : ""}>
               <span className="board-rank">{rankLabel(r)}</span>
               <span className="board-name">{r.name}</span>
               <MoveArrow move={r.move} />

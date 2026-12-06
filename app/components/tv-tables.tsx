@@ -3,23 +3,27 @@ import { WINDS, type Layout } from "@/lib/seating";
 
 const T = L.tvTables;
 
+/** Columns and size for this many tables, so the whole room always fits (no scrolling, no pages). */
+export function tableGrid(count: number): { cols: number; rows: number; size: "lg" | "md" | "sm" } {
+  const cols = count <= 9 ? 3 : count <= 16 ? 4 : 5;
+  const rows = Math.max(1, Math.ceil(count / cols));
+  return { cols, rows, size: rows <= 3 && cols === 3 ? "lg" : rows <= 4 ? "md" : "sm" };
+}
+
 /**
- * TV: every table in the posted round, so players can find their seat.
- * A sub's seat says who they're playing for.
+ * TV, right half: every table in the posted round as a large white card, so players
+ * can find their seat from across the room. A sub's seat says who they're playing for.
  */
 export function TvTables({ round, layout, credited, names: fullNames, shortNames }: {
   round: number; layout: Layout; credited: Record<string, string>;
-  names: Record<string, string>; /** "Alicia M.", used when the room is big */ shortNames: Record<string, string>;
+  names: Record<string, string>; /** "Alicia M.", used when the cards get small */ shortNames: Record<string, string>;
 }) {
-  if (!layout.length) return null;
-  // More tables = more columns, so the whole room fits on one screen.
-  // At 4 columns, full names get cut off, so switch to first name + last initial.
-  const cols = layout.length <= 4 ? 2 : layout.length <= 9 ? 3 : 4;
-  const names = cols === 4 ? shortNames : fullNames;
+  const g = tableGrid(layout.length);
+  const names = g.cols >= 4 ? shortNames : fullNames;
   return (
-    <section className="tv-tables" aria-label={T.title(round)}>
+    <section className={`tv-tables tv-size-${g.size}`} aria-label={T.title(round)}>
       <h2>{T.title(round)} <span>{T.findYourName}</span></h2>
-      <div className="tv-tables-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      <div className="tv-tables-grid" style={{ gridTemplateColumns: `repeat(${g.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${g.rows}, minmax(0, 1fr))` }}>
         {layout.map((t) => (
           <div key={t.table} className="tv-table">
             <div className="tv-table-num">{L.seating.table(t.table)}</div>
@@ -31,7 +35,7 @@ export function TvTables({ round, layout, credited, names: fullNames, shortNames
                   <span className="tv-wind" aria-label={L.seating.winds[w]}>{w}</span>
                   <span className="tv-seat-name">
                     {names[who] ?? "?"}
-                    {forWhom && forWhom !== who && <span className="tv-sub-for">{T.subFor(names[forWhom] ?? "?")}</span>}
+                    {forWhom && forWhom !== who && <span className="tv-sub-for"> {T.subFor(shortNames[forWhom] ?? "?")}</span>}
                   </span>
                 </div>
               );

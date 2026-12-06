@@ -799,6 +799,14 @@ export const L = {
     wrongHelp: "Ask an Admin for the new link (Admin → Player sign-in QR → TV screen link).",
     paused: "This club's screen is paused",
   },
+  tv: {
+    round: "Round",
+    of: (n: number) => ` of ${n}`,
+    scan: "Scan to check in.",
+    scanHelp: "Find your name, tap “I'm here.”",
+    checkedIn: "checked in · tables post here soon",
+    tieNote: "T- means tied: same points, mahjongs and throw-ins.",
+  },
   tvTables: {
     title: (round: number) => `Round ${round} tables`,
     findYourName: "Find your name",

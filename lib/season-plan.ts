@@ -1,4 +1,4 @@
-// Season planning: night dates from start date + how often + number of nights,
+// Season planning: session dates from start date + how often + number of sessions,
 // and the settings a new season copies from an earlier one. No database here.
 import { NMJL_DEFAULT } from "./games.ts";
 
@@ -31,8 +31,8 @@ export const settingsOf = (s: SeasonSettings): SeasonSettings => ({
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Dates of nights 1..count. Monthly keeps the day of the month (31st -> last day of shorter months). */
-export function nightDates(start: string, frequency: Frequency, count: number): string[] {
+/** Dates of sessions 1..count. Monthly keeps the day of the month (31st -> last day of shorter months). */
+export function leagueSessionDates(start: string, frequency: Frequency, count: number): string[] {
   const [y, m, d] = start.split("-").map(Number);
   return Array.from({ length: count }, (_, i) => {
     if (frequency === "monthly") {
@@ -44,26 +44,26 @@ export function nightDates(start: string, frequency: Frequency, count: number): 
   });
 }
 
-/** A night already in the database. Only 'scheduled' nights with nothing in them can be moved or removed. */
-export type ExistingNight = { id: string; number: number; date: string; status: string; used: boolean };
+/** A session already in the database. Only 'scheduled' sessions with nothing in them can be moved or removed. */
+export type ExistingLeagueSession = { id: string; number: number; date: string; status: string; used: boolean };
 
-export type NightPlan = {
+export type LeagueSessionPlan = {
   add: { number: number; date: string }[];
   move: { id: string; date: string }[];
   remove: string[];
-  /** Nights that would be removed but already have check-ins or tables, so they stay. */
+  /** Sessions that would be removed but already have check-ins or tables, so they stay. */
   kept: number[];
 };
 
 /**
- * What to change so the season's nights match its settings.
- * Nights that are open, played or closed keep their date. Extra nights added by hand
+ * What to change so the season's sessions match its settings.
+ * Sessions that are open, played or closed keep their date. Extra sessions added by hand
  * (numbers above the plan) are only removed if unused.
  */
-export function planNights(s: Pick<SeasonSettings, "start_date" | "frequency" | "nights_count">, existing: ExistingNight[]): NightPlan {
-  const dates = nightDates(s.start_date, s.frequency, s.nights_count);
+export function planLeagueSessions(s: Pick<SeasonSettings, "start_date" | "frequency" | "nights_count">, existing: ExistingLeagueSession[]): LeagueSessionPlan {
+  const dates = leagueSessionDates(s.start_date, s.frequency, s.nights_count);
   const byNumber = new Map(existing.map((n) => [n.number, n]));
-  const plan: NightPlan = { add: [], move: [], remove: [], kept: [] };
+  const plan: LeagueSessionPlan = { add: [], move: [], remove: [], kept: [] };
   dates.forEach((date, i) => {
     const n = byNumber.get(i + 1);
     if (!n) plan.add.push({ number: i + 1, date });
@@ -82,9 +82,9 @@ export function copySettings(from: SeasonSettings, startDate: string): SeasonSet
   return { ...settingsOf(from), start_date: startDate };
 }
 
-/** The first night after the last one of a season, same rhythm. Suggested start for the next season. */
+/** The first session after the last one of a season, same rhythm. Suggested start for the next season. */
 export function nextStartAfter(s: Pick<SeasonSettings, "start_date" | "frequency" | "nights_count">): string {
-  return nightDates(s.start_date, s.frequency, s.nights_count + 1).at(-1)!;
+  return leagueSessionDates(s.start_date, s.frequency, s.nights_count + 1).at(-1)!;
 }
 
 const int = (v: unknown, min: number, max: number, fallback: number) => {
@@ -114,14 +114,14 @@ export function settingsFromForm(get: (k: string) => string, defaults: SeasonSet
   };
 }
 
-// ---------- Night start time and location ----------
+// ---------- Session start time and location ----------
 /** Usual start time ("18:30") and location. On a season these are the defaults;
- *  on a night, null means "use the season's". */
-export type NightPlace = { start_time: string | null; location: string | null };
+ *  on a session, null means "use the season's". */
+export type LeagueSessionPlace = { start_time: string | null; location: string | null };
 export const LOCATION_MAX = 120;
 
 /** Reads a start time and location from a form. Blank = null. A bad time is an error. */
-export function placeFromForm(get: (k: string) => string): NightPlace | { error: "start_time" } {
+export function placeFromForm(get: (k: string) => string): LeagueSessionPlace | { error: "start_time" } {
   const t = get("start_time").trim();
   const m = t.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
   if (t && (!m || +m[1] > 23 || +m[2] > 59)) return { error: "start_time" };
@@ -129,11 +129,11 @@ export function placeFromForm(get: (k: string) => string): NightPlace | { error:
   return { start_time: m ? `${m[1].padStart(2, "0")}:${m[2]}` : null, location: location || null };
 }
 
-/** What a night actually uses: its own time/location, else the season's. */
-export function nightPlace(night: Partial<NightPlace>, season: Partial<NightPlace>): NightPlace {
+/** What a session actually uses: its own time/location, else the season's. */
+export function leagueSessionPlace(leagueSession: Partial<LeagueSessionPlace>, season: Partial<LeagueSessionPlace>): LeagueSessionPlace {
   return {
-    start_time: night.start_time ?? season.start_time ?? null,
-    location: night.location ?? season.location ?? null,
+    start_time: leagueSession.start_time ?? season.start_time ?? null,
+    location: leagueSession.location ?? season.location ?? null,
   };
 }
 

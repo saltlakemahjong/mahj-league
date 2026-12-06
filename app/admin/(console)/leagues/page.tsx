@@ -3,7 +3,7 @@ import { countLeaguesAndSeasons, listAllSeasons, listLeagues, openSessions } fro
 import { canAdd } from "@/lib/plan";
 import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/auth";
 import { createLeagueAction } from "../../league-actions";
 
 export default async function LeaguesPage({ searchParams }: { searchParams: Promise<{ error?: string; removed?: string }> }) {
@@ -54,7 +54,7 @@ export default async function LeaguesPage({ searchParams }: { searchParams: Prom
       {!canAddLeague ? <div className="notice" style={{ maxWidth: 560 }}>{L.plan.limitLeague}</div> : (
       <form action={createLeagueAction} className="card stack" style={{ maxWidth: 560 }}>
         <h2>{L.league.create}</h2>
-        <label>{L.league.name}<input name="name" required placeholder="Tuesday Night League" /></label>
+        <label>{L.league.name}<input name="name" required placeholder={L.league.namePlaceholder} /></label>
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>{L.league.createHelp}</p>
         <div><button className="btn">{L.league.create}</button></div>
       </form>

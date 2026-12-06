@@ -24,7 +24,7 @@ export type SeatingInput = {
   method: Method;
   /** Registered players who are here, in check-in order. */
   players: string[];
-  /** Subs who are here, in priority order (subs already seated earlier tonight first). */
+  /** Subs who are here, in priority order (subs already seated earlier this session first). */
   subs: string[];
   /** Best first. Used by "seeded" and "ranked". Anyone missing goes to the end. */
   ranking?: string[];

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Organization } from "@/lib/db";
 import { listAttendance, seasonsForMember, listRounds, openSessions } from "@/lib/db-league";
 import { listGames, rulesFor } from "@/lib/db-games";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, todayIn } from "@/lib/format";
 import { gameCounter } from "@/lib/games";
 import { L } from "@/lib/labels";
 import { WINDS, type Seats, type Wind } from "@/lib/seating";
@@ -16,22 +16,23 @@ import { playerCheckIn } from "./actions";
 import { TableGames } from "./table-games";
 
 /**
- * Phone, one card per open night.
+ * Phone, one card per open session.
  * view "table" (My Table tab): "I'm here" / "Running late", then the player's table, seats and clock.
  * view "score" (Score tab): the games at the player's table, with Confirm / Flag and East's buttons.
  */
-export async function TonightCard({ org, memberId, isSub, view }: {
+export async function CurrentSessionCard({ org, memberId, isSub, view }: {
   org: Organization; memberId: string; isSub: boolean; view: "table" | "score";
 }) {
   const seasons = await seasonsForMember(org.id, memberId);
-  const sessions = await openSessions(org.id, isSub ? undefined : seasons);
-  if (!sessions.length) return <div className="notice">{L.playerCheckin.noSession}</div>;
+  const leagueSessions = await openSessions(org.id, isSub ? undefined : seasons);
+  if (!leagueSessions.length) return <div className="notice">{L.playerCheckin.noSession}</div>;
   const names = new Map((await listMembers(org.id)).map((m) => [m.id, `${m.first_name} ${m.last_name}`.trim()]));
   const base = `/l/${org.slug}`;
+  const today = todayIn(org.timezone);
 
   return (
     <>
-      {await Promise.all(sessions.map(async (s) => {
+      {await Promise.all(leagueSessions.map(async (s) => {
         const [att, rounds] = await Promise.all([listAttendance(org.id, s.id), listRounds(org.id, s.id)]);
         const mine = att.find((a) => a.member_id === memberId);
         const posted = rounds.filter((r) => r.status === "published").at(-1);
@@ -40,7 +41,7 @@ export async function TonightCard({ org, memberId, isSub, view }: {
         const seated = mine?.status === "here" && table && myWind;
         const title = (
           <div>
-            <div className="org-sub">{L.playerCheckin.tonight} · {fmtDate(s.date)}</div>
+            <div className="org-sub">{s.date === today ? L.playerCheckin.today : L.playerCheckin.nextSession} · {fmtDate(s.date)}</div>
             <h2>{s.league.name} · {L.league.sessionName(s.number)}</h2>
           </div>
         );
@@ -62,9 +63,9 @@ export async function TonightCard({ org, memberId, isSub, view }: {
         }
 
         const live = posted ? await loadLive(org.id, s.id) : null;
-        // My standing tonight (a sub sees the player they're sitting in for).
+        // My standing this session (a sub sees the player they're sitting in for).
         const creditedTo = table && myWind ? (posted!.credited[`${table.table}${myWind}`] ?? memberId) : memberId;
-        const myRow = live?.tonight.find((r) => r.member === creditedTo);
+        const myRow = live?.leagueSessionStandings.find((r) => r.member === creditedTo);
         // Game progress for the "Enter Game N score" button.
         let counter: { current: number | null; total: number } | null = null;
         if (seated) {

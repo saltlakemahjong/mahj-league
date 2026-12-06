@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { hashSecret, verifySecret } from "@/lib/crypto";
 import { changeMemberPin, getMember, getOrgBySlug, isLocked, listMembers, recordPinAttempt, updateMember } from "@/lib/db";
 import { formatPhone, normalizeEmail } from "@/lib/roster-import";
-import { getPlayer } from "@/lib/session";
+import { getPlayer } from "@/lib/auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const orNull = (s: string) => (s ? s : null);

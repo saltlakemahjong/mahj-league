@@ -29,7 +29,7 @@ export function computeStandings(games: StandingGame[], opts: {
   names: Map<string, string>;
   /** Only these people are listed (registered players; subs credit the player they sit in for). */
   registered: Set<string>;
-  /** Also list these people with 0 (e.g. everyone seated tonight). */
+  /** Also list these people with 0 (e.g. everyone seated this session). */
   include?: Iterable<string>;
 }): Standing[] {
   const perRound = new Map<string, Entry[]>(); // `${member}|${round}` -> entries

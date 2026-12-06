@@ -1,7 +1,7 @@
 // Private TV link: /tv/<token>. Shows the TV screen with no login, so any laptop
 // or smart TV can show it. View only. The token is the club's (lib/db-tv.ts);
 // an Admin can make a new one, which stops this one working.
-// It picks tonight's night by itself (lib/tv.ts), so the same link works every week.
+// It picks the current session by itself (lib/tv.ts), so the same link works every week.
 import Link from "next/link";
 import { AutoRefresh } from "@/app/components/auto-refresh";
 import { Live } from "@/app/components/live";
@@ -11,9 +11,9 @@ import { openSessions } from "@/lib/db-league";
 import { getOrgByTvToken } from "@/lib/db-tv";
 import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
-import { clubAccess } from "@/lib/session";
+import { clubAccess } from "@/lib/auth";
 import { OrgHeader, ThemeStyle } from "@/lib/theme";
-import { chooseNight } from "@/lib/tv";
+import { chooseLeagueSession } from "@/lib/tv";
 
 const T = L.tvLink;
 
@@ -28,8 +28,8 @@ export default async function PrivateTv({ params, searchParams }: {
   if (!org) return <Message title={T.wrong} help={T.wrongHelp} />;
   if (clubAccess(org).state === "locked") return <Message title={T.paused} />;
 
-  const choice = chooseNight(await openSessions(org.id), (await searchParams).night);
-  if (choice.kind === "show") return <TvScreen org={org} sessionId={choice.night.id} />;
+  const choice = chooseLeagueSession(await openSessions(org.id), (await searchParams).night);
+  if (choice.kind === "show") return <TvScreen org={org} leagueSessionId={choice.leagueSession.id} />;
 
   const theme = await getTheme(org.id);
   return (
@@ -42,7 +42,7 @@ export default async function PrivateTv({ params, searchParams }: {
         {choice.kind === "pick" ? (
           <div className="stack" style={{ alignItems: "center", gap: 24 }}>
             <h1 style={{ fontSize: 48 }}>{T.pick}</h1>
-            {choice.nights.map((n) => (
+            {choice.leagueSessions.map((n) => (
               <Link key={n.id} href={`?night=${n.id}`} className="btn" style={{ fontSize: 32, padding: "20px 40px" }}>
                 {n.league.name} · {L.league.sessionName(n.number)} · {fmtDate(n.date)}
               </Link>

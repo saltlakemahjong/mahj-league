@@ -1,5 +1,5 @@
-// Data layer for leagues, seasons, nights (table "sessions"), check-in and seating.
-// Club > League (table "events") > Season > Night ("sessions") > Round.
+// Data layer for leagues, seasons, sessions (table "sessions"), check-in and seating.
+// Club > League (table "events") > Season > Session ("sessions") > Round.
 // Same rules as lib/db.ts: secret key on the server, so EVERY query filters by
 // organization_id explicitly. Tables: supabase/migrations/0002_leagues_checkin_seating.sql, 0005_seasons.sql
 
@@ -8,21 +8,21 @@ import { pingLive } from "./live-ping";
 import { serviceDb } from "./supabase";
 import type { Layout, Method, Wind } from "./seating";
 import type { TimerState } from "./timer";
-import { planNights, type NightPlace, type SeasonSettings } from "./season-plan";
+import { planLeagueSessions, type LeagueSessionPlace, type SeasonSettings } from "./season-plan";
 
 /** A league. Its settings live on each season. */
 export type League = { id: string; organization_id: string; name: string; status: "active" | "archived" };
-export type Season = SeasonSettings & Partial<NightPlace> & {
+export type Season = SeasonSettings & Partial<LeagueSessionPlace> & {
   id: string; organization_id: string; event_id: string; number: number; name: string;
   status: "active" | "ended"; copied_from_season_id: string | null;
 };
-/** A night. The table is called "sessions". 'scheduled' = planned, not open for check-in yet. */
-export type Session = Partial<NightPlace> & {
+/** A session. The table is called "sessions". 'scheduled' = planned, not open for check-in yet. */
+export type LeagueSession = Partial<LeagueSessionPlace> & {
   id: string; organization_id: string; event_id: string; season_id: string; number: number; date: string;
   status: "scheduled" | "check_in" | "live" | "closed";
 };
-/** A night with its league and season (the season holds the settings). */
-export type SessionFull = Session & { league: League; season: Season };
+/** A session with its league and season (the season holds the settings). */
+export type SessionFull = LeagueSession & { league: League; season: Season };
 export type AttendanceStatus = "here" | "late" | "no_show" | "out";
 export type Attendance = {
   member_id: string; status: AttendanceStatus; previous_status: AttendanceStatus | null;
@@ -35,7 +35,7 @@ export type Round = {
   credited: Record<string, string>;
   /** Server-authoritative timer (lib/timer.ts). */
   timer: TimerState;
-  /** Night opened by calling time on this (last) round, so Undo can put it back. */
+  /** Session opened by calling time on this (last) round, so Undo can put it back. */
   opened_session_id: string | null;
 };
 
@@ -101,7 +101,7 @@ export async function getSeason(orgId: string, id: string): Promise<(Season & { 
   return { ...toSeason(r as Season), league: events };
 }
 
-/** Creates a season, its nights (all 'scheduled') and registers these players. */
+/** Creates a season, its sessions (all 'scheduled') and registers these players. */
 export async function createSeason(orgId: string, eventId: string, name: string, settings: SeasonSettings,
   copiedFrom: string | null, playerIds: string[]): Promise<Season> {
   const existing = await listSeasons(orgId, eventId);
@@ -109,25 +109,25 @@ export async function createSeason(orgId: string, eventId: string, name: string,
   const season = must(await db().from("seasons").insert({
     organization_id: orgId, event_id: eventId, number, name, ...settings, copied_from_season_id: copiedFrom,
   }).select().single()) as Season;
-  await syncNights(orgId, season);
+  await syncLeagueSessions(orgId, season);
   if (playerIds.length) await registerMembers(orgId, season.id, playerIds);
   return toSeason(season);
 }
 
-/** Saves a season's settings, then moves/adds/removes planned nights to match.
- *  Returns night numbers that couldn't be removed because they're already in use. */
+/** Saves a season's settings, then moves/adds/removes planned sessions to match.
+ *  Returns session numbers that couldn't be removed because they're already in use. */
 export async function updateSeason(orgId: string, id: string, name: string, settings: SeasonSettings): Promise<number[]> {
   const season = must(await db().from("seasons").update({ name, ...settings, updated_at: now() })
     .eq("organization_id", orgId).eq("id", id).select().single()) as Season;
-  const kept = await syncNights(orgId, season);
+  const kept = await syncLeagueSessions(orgId, season);
   await pingLive(orgId);
   return kept;
 }
 
-async function syncNights(orgId: string, season: Season): Promise<number[]> {
-  const nights = await listSessions(orgId, season.id);
-  const used = await usedNightIds(orgId, nights.map((n) => n.id));
-  const plan = planNights(season, nights.map((n) => ({ ...n, used: used.has(n.id) })));
+async function syncLeagueSessions(orgId: string, season: Season): Promise<number[]> {
+  const leagueSessions = await listSessions(orgId, season.id);
+  const used = await usedLeagueSessionIds(orgId, leagueSessions.map((n) => n.id));
+  const plan = planLeagueSessions(season, leagueSessions.map((n) => ({ ...n, used: used.has(n.id) })));
   if (plan.remove.length) must(await db().from("sessions").delete().eq("organization_id", orgId).in("id", plan.remove));
   for (const m of plan.move) {
     must(await db().from("sessions").update({ date: m.date, updated_at: now() }).eq("organization_id", orgId).eq("id", m.id));
@@ -140,8 +140,8 @@ async function syncNights(orgId: string, season: Season): Promise<number[]> {
   return plan.kept;
 }
 
-/** Nights that already have a check-in or tables. */
-async function usedNightIds(orgId: string, ids: string[]): Promise<Set<string>> {
+/** Sessions that already have a check-in or tables. */
+async function usedLeagueSessionIds(orgId: string, ids: string[]): Promise<Set<string>> {
   if (!ids.length) return new Set();
   const [att, rounds] = await Promise.all([
     db().from("attendance").select("session_id").eq("organization_id", orgId).in("session_id", ids),
@@ -152,9 +152,9 @@ async function usedNightIds(orgId: string, ids: string[]): Promise<Set<string>> 
 }
 
 // ---------- Start time and location (migration 0011) ----------
-/** Saves a season's usual start time and location, or one night's own (null = use the season's).
+/** Saves a season's usual start time and location, or one session's own (null = use the season's).
  *  Returns false if the database doesn't have these columns yet (run 0011_night_time_location.sql). */
-export async function savePlace(orgId: string, table: "seasons" | "sessions", id: string, p: NightPlace): Promise<boolean> {
+export async function savePlace(orgId: string, table: "seasons" | "sessions", id: string, p: LeagueSessionPlace): Promise<boolean> {
   const { error } = await db().from(table).update({ start_time: p.start_time, location: p.location, updated_at: now() })
     .eq("organization_id", orgId).eq("id", id);
   if (error && /start_time|location|column/i.test(error.message)) return false;
@@ -182,53 +182,53 @@ export async function seasonsForMember(orgId: string, memberId: string): Promise
   return rows.map((r) => r.season_id);
 }
 
-// ---------- Nights (table "sessions") ----------
-export async function listSessions(orgId: string, seasonId: string): Promise<Session[]> {
-  return must(await db().from("sessions").select("*").eq("organization_id", orgId).eq("season_id", seasonId).order("number")) as Session[];
+// ---------- Sessions (table "sessions") ----------
+export async function listSessions(orgId: string, seasonId: string): Promise<LeagueSession[]> {
+  return must(await db().from("sessions").select("*").eq("organization_id", orgId).eq("season_id", seasonId).order("number")) as LeagueSession[];
 }
 
 const FULL = `*, events!inner(${LEAGUE_COLS}), seasons!inner(*)`;
-type FullRow = Session & { events: League; seasons: Season };
+type FullRow = LeagueSession & { events: League; seasons: Season };
 const toFull = ({ events, seasons, ...s }: FullRow): SessionFull => ({ ...s, league: events, season: toSeason(seasons) });
 
-export async function getSession(orgId: string, id: string): Promise<SessionFull | null> {
+export async function getLeagueSession(orgId: string, id: string): Promise<SessionFull | null> {
   if (!isId(id)) return null;
   const row = must(await db().from("sessions").select(FULL).eq("organization_id", orgId).eq("id", id).maybeSingle()) as FullRow | null;
   return row ? toFull(row) : null;
 }
 
-/** An extra night added by hand, opened for check-in straight away. */
-export async function createSession(orgId: string, season: Pick<Season, "id" | "event_id">, date: string): Promise<Session> {
+/** An extra session added by hand, opened for check-in straight away. */
+export async function createLeagueSession(orgId: string, season: Pick<Season, "id" | "event_id">, date: string): Promise<LeagueSession> {
   const existing = await listSessions(orgId, season.id);
   const number = existing.reduce((n, s) => Math.max(n, s.number), 0) + 1;
   return must(await db().from("sessions").insert({
     organization_id: orgId, event_id: season.event_id, season_id: season.id, number, date,
-  }).select().single()) as Session;
+  }).select().single()) as LeagueSession;
 }
 
-/** Opens the season's next planned night for check-in (after calling time on the last round).
- *  Returns null when this was the season's last night. */
-export async function openNextNight(orgId: string, current: Pick<Session, "season_id" | "number">): Promise<Session | null> {
+/** Opens the season's next planned session for check-in (after calling time on the last round).
+ *  Returns null when this was the season's last session. */
+export async function openNextLeagueSession(orgId: string, current: Pick<LeagueSession, "season_id" | "number">): Promise<LeagueSession | null> {
   const next = must(await db().from("sessions").select("*").eq("organization_id", orgId).eq("season_id", current.season_id)
-    .eq("status", "scheduled").gt("number", current.number).order("number").limit(1).maybeSingle()) as Session | null;
+    .eq("status", "scheduled").gt("number", current.number).order("number").limit(1).maybeSingle()) as LeagueSession | null;
   if (!next) return null;
   await setSessionStatus(orgId, next.id, "check_in");
   return { ...next, status: "check_in" };
 }
 
-/** Undo for openNextNight: puts the night back to planned, unless someone already checked in. */
-export async function unopenNight(orgId: string, id: string): Promise<boolean> {
-  if ((await usedNightIds(orgId, [id])).size) return false;
+/** Undo for openNextLeagueSession: puts the session back to planned, unless someone already checked in. */
+export async function unopenLeagueSession(orgId: string, id: string): Promise<boolean> {
+  if ((await usedLeagueSessionIds(orgId, [id])).size) return false;
   await setSessionStatus(orgId, id, "scheduled");
   return true;
 }
 
-export async function setSessionStatus(orgId: string, id: string, status: Session["status"]) {
+export async function setSessionStatus(orgId: string, id: string, status: LeagueSession["status"]) {
   must(await db().from("sessions").update({ status, updated_at: now() }).eq("organization_id", orgId).eq("id", id));
   await pingLive(orgId);
 }
 
-/** Nights open for check-in or playing (not planned, not closed), optionally only in these seasons. */
+/** Sessions open for check-in or playing (not planned, not closed), optionally only in these seasons. */
 export async function openSessions(orgId: string, seasonIds?: string[]): Promise<SessionFull[]> {
   let q = db().from("sessions").select(FULL).eq("organization_id", orgId).in("status", ["check_in", "live"])
     .eq("events.status", "active"); // archived leagues are hidden
@@ -241,19 +241,19 @@ export async function openSessions(orgId: string, seasonIds?: string[]): Promise
 }
 
 // ---------- Check-in ----------
-export async function listAttendance(orgId: string, sessionId: string): Promise<Attendance[]> {
+export async function listAttendance(orgId: string, leagueSessionId: string): Promise<Attendance[]> {
   return must(await db().from("attendance").select("member_id,status,previous_status,is_walk_in,checked_in_at,updated_via")
-    .eq("organization_id", orgId).eq("session_id", sessionId)) as Attendance[];
+    .eq("organization_id", orgId).eq("session_id", leagueSessionId)) as Attendance[];
 }
 
-export async function setAttendance(orgId: string, sessionId: string, memberId: string, status: AttendanceStatus,
+export async function setAttendance(orgId: string, leagueSessionId: string, memberId: string, status: AttendanceStatus,
   by: { via: "phone" | "admin"; memberId: string | null; walkIn?: boolean }) {
   const cur = must(await db().from("attendance").select("status,checked_in_at,is_walk_in")
-    .eq("organization_id", orgId).eq("session_id", sessionId).eq("member_id", memberId).maybeSingle()) as
+    .eq("organization_id", orgId).eq("session_id", leagueSessionId).eq("member_id", memberId).maybeSingle()) as
     { status: AttendanceStatus; checked_in_at: string | null; is_walk_in: boolean } | null;
   if (cur?.status === status) return;
   must(await db().from("attendance").upsert({
-    organization_id: orgId, session_id: sessionId, member_id: memberId, status,
+    organization_id: orgId, session_id: leagueSessionId, member_id: memberId, status,
     previous_status: cur?.status ?? null,
     is_walk_in: by.walkIn ?? cur?.is_walk_in ?? false,
     // Keep the first time they arrived so check-in order stays fair.
@@ -264,16 +264,16 @@ export async function setAttendance(orgId: string, sessionId: string, memberId: 
 }
 
 /** Admin "Undo": back to the previous status (or to not checked in). */
-export async function undoAttendance(orgId: string, sessionId: string, memberId: string) {
+export async function undoAttendance(orgId: string, leagueSessionId: string, memberId: string) {
   const q = () => db().from("attendance");
-  const cur = must(await q().select("previous_status").eq("organization_id", orgId).eq("session_id", sessionId).eq("member_id", memberId).maybeSingle()) as
+  const cur = must(await q().select("previous_status").eq("organization_id", orgId).eq("session_id", leagueSessionId).eq("member_id", memberId).maybeSingle()) as
     { previous_status: AttendanceStatus | null } | null;
   if (!cur) return;
   if (!cur.previous_status) {
-    must(await q().delete().eq("organization_id", orgId).eq("session_id", sessionId).eq("member_id", memberId));
+    must(await q().delete().eq("organization_id", orgId).eq("session_id", leagueSessionId).eq("member_id", memberId));
   } else {
     must(await q().update({ status: cur.previous_status, previous_status: null, updated_via: "admin", updated_at: now() })
-      .eq("organization_id", orgId).eq("session_id", sessionId).eq("member_id", memberId));
+      .eq("organization_id", orgId).eq("session_id", leagueSessionId).eq("member_id", memberId));
   }
   await pingLive(orgId);
 }
@@ -285,11 +285,11 @@ type RoundRow = Omit<Round, "layout" | "credited" | "timer" | "opened_session_id
   round_tables: { table_number: number; size: 3 | 4; seats: SeatRow[] }[];
 };
 
-export async function listRounds(orgId: string, sessionId: string): Promise<Round[]> {
+export async function listRounds(orgId: string, leagueSessionId: string): Promise<Round[]> {
   const rows = must(await db().from("rounds")
     // "*" so this still works before migration 0004 adds the timer columns.
     .select("*, round_tables(table_number,size, seats(wind,credited_member_id,played_by_member_id))")
-    .eq("organization_id", orgId).eq("session_id", sessionId).order("number")) as RoundRow[];
+    .eq("organization_id", orgId).eq("session_id", leagueSessionId).order("number")) as RoundRow[];
   return rows.map(({ round_tables, ...row }) => {
     const r = {
       id: row.id, session_id: row.session_id, number: row.number, seating_method: row.seating_method,
@@ -311,7 +311,7 @@ export async function listRounds(orgId: string, sessionId: string): Promise<Roun
   });
 }
 
-/** Every round of every night in a season (for season standings). */
+/** Every round of every session in a season (for season standings). */
 export async function listSeasonRounds(orgId: string, seasonId: string): Promise<{ id: string; session_id: string; number: number }[]> {
   const rows = must(await db().from("rounds").select("id,session_id,number, sessions!rounds_session_id_fkey!inner(season_id)")
     .eq("organization_id", orgId).eq("sessions.season_id", seasonId)) as { id: string; session_id: string; number: number }[];
@@ -333,11 +333,11 @@ export async function saveRoundTimer(orgId: string, roundId: string, t: TimerSta
 }
 
 /** Saves (or replaces) a round's tables. Replacing is how "Regenerate" works. */
-export async function saveRound(orgId: string, sessionId: string, number: number, method: Method, layout: Layout, notes: string[],
+export async function saveRound(orgId: string, leagueSessionId: string, number: number, method: Method, layout: Layout, notes: string[],
   credited: Record<string, string> = {}) {
-  must(await db().from("rounds").delete().eq("organization_id", orgId).eq("session_id", sessionId).eq("number", number));
+  must(await db().from("rounds").delete().eq("organization_id", orgId).eq("session_id", leagueSessionId).eq("number", number));
   const round = must(await db().from("rounds").insert({
-    organization_id: orgId, session_id: sessionId, number, seating_method: method, notes,
+    organization_id: orgId, session_id: leagueSessionId, number, seating_method: method, notes,
   }).select("id").single()) as { id: string };
   await insertSeats(orgId, round.id, layout, credited);
   await pingLive(orgId);
@@ -374,14 +374,14 @@ export async function deleteRound(orgId: string, roundId: string) {
 }
 
 /** One round with its session (and league). */
-export async function getRound(orgId: string, roundId: string): Promise<{ round: Round; session: SessionFull } | null> {
+export async function getRound(orgId: string, roundId: string): Promise<{ round: Round; leagueSession: SessionFull } | null> {
   if (!isId(roundId)) return null;
   const row = must(await db().from("rounds").select("session_id").eq("organization_id", orgId).eq("id", roundId).maybeSingle()) as
     { session_id: string } | null;
   if (!row) return null;
-  const [session, rounds] = await Promise.all([getSession(orgId, row.session_id), listRounds(orgId, row.session_id)]);
+  const [leagueSession, rounds] = await Promise.all([getLeagueSession(orgId, row.session_id), listRounds(orgId, row.session_id)]);
   const round = rounds.find((r) => r.id === roundId);
-  return session && round ? { round, session } : null;
+  return leagueSession && round ? { round, leagueSession: leagueSession } : null;
 }
 
 /** Permanently deletes a league with its sessions, check-ins and tables. Players stay on the roster.
@@ -395,7 +395,7 @@ export async function archiveLeague(orgId: string, id: string) {
   must(await db().from("events").update({ status: "archived", updated_at: now() }).eq("organization_id", orgId).eq("id", id));
 }
 
-/** Nights not closed yet (planned, check-in or playing), soonest first, optionally only in these seasons.
+/** Sessions not closed yet (planned, check-in or playing), soonest first, optionally only in these seasons.
  *  Archived leagues and ended seasons are left out. Used by the Subs screens. */
 export async function upcomingSessions(orgId: string, seasonIds?: string[]): Promise<SessionFull[]> {
   let q = db().from("sessions").select(FULL).eq("organization_id", orgId).in("status", ["scheduled", "check_in", "live"])

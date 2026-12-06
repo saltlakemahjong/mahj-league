@@ -19,8 +19,8 @@ type Picked = { kind: "sub" | "waiting"; id: string; name: string } | { kind: "s
  * Tap two seats to swap. Tap a waiting player, then "Add seat" on a 3-player table.
  * Each change goes through the same save as the "Change seats" forms.
  */
-export function Bench({ sessionId, roundId, tables, waiting, subs }: {
-  sessionId: string; roundId: string; tables: BenchTable[]; waiting: Person[]; subs: Person[];
+export function Bench({ leagueSessionId: leagueSessionId, roundId, tables, waiting, subs }: {
+  leagueSessionId: string; roundId: string; tables: BenchTable[]; waiting: Person[]; subs: Person[];
 }) {
   const B = L.seating.bench;
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -30,7 +30,7 @@ export function Bench({ sessionId, roundId, tables, waiting, subs }: {
 
   const save = (fields: Record<string, string>) => {
     const fd = new FormData();
-    fd.set("session", sessionId);
+    fd.set("session", leagueSessionId);
     fd.set("round_id", roundId);
     for (const [k, v] of Object.entries(fields)) fd.set(k, v);
     if (fields.kind === "sub" && markOut) fd.set("mark_out", "on");

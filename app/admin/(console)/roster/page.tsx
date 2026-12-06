@@ -5,8 +5,8 @@ import { listRounds, openSessions } from "@/lib/db-league";
 import { L } from "@/lib/labels";
 import { leagueUrl } from "@/lib/league-url";
 import { WINDS, seatedIds, type Wind } from "@/lib/seating";
-import { getAdmin } from "@/lib/session";
-import { loadTonight } from "@/lib/tonight";
+import { getAdmin } from "@/lib/auth";
+import { loadCurrentLeagueSession } from "@/lib/current-session";
 import { addPlayer, previewImport, resetPin } from "../../actions";
 
 type SP = { q?: string; table?: string; status?: string; role?: string; error?: string; msg?: string; added?: string; saved?: string; deleted?: string; pinReset?: string; imported?: string; updated?: string };
@@ -16,9 +16,9 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const q = (sp.q ?? "").toLowerCase();
   const all = await listMembers(admin.org.id);
-  const tonight = await tonightTables(admin.org.id);
-  const pickedTable = tonight?.tables.find((t) => String(t.table) === sp.table);
-  const tiles = tonight?.tiles ?? null;
+  const currentLeagueSession = await currentLeagueSessionTables(admin.org.id);
+  const pickedTable = currentLeagueSession?.tables.find((t) => String(t.table) === sp.table);
+  const tiles = currentLeagueSession?.tiles ?? null;
   const pickedTile = tiles?.find((t) => t.key === sp.status);
   const pickedRole = ROLE_CHIPS.find((c) => c.key === sp.role) ?? ROLE_CHIPS[0];
   const shown = (q
@@ -83,7 +83,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
 
       {tiles && (
         <section className="stack" style={{ gap: 8 }} aria-label={L.roster.statusNav}>
-          <div className="name">{L.roster.statusTitle(tonight!.sessionLabel)}</div>
+          <div className="name">{L.roster.statusTitle(currentLeagueSession!.sessionLabel)}</div>
           <nav className="stat-tiles">
             {tiles.map((t) => (
               <Link key={t.key} scroll={false} href={href({ status: pickedTile?.key === t.key ? undefined : t.key })}
@@ -95,12 +95,12 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
         </section>
       )}
 
-      {tonight && tonight.tables.length > 0 && (
+      {currentLeagueSession && currentLeagueSession.tables.length > 0 && (
         <div className="card stack" style={{ gap: 10 }}>
-          <div className="name">{L.roster.tonight(tonight.label)}</div>
+          <div className="name">{L.roster.thisSession(currentLeagueSession.label)}</div>
           <nav className="row" style={{ gap: 8 }} aria-label={L.roster.tablesNav}>
             <Link scroll={false} href={href({ table: undefined })} className={`btn small ${pickedTable ? "secondary" : ""}`}>{L.roster.everyone}</Link>
-            {tonight.tables.map((t) => (
+            {currentLeagueSession.tables.map((t) => (
               <Link key={t.table} scroll={false} href={href({ table: String(t.table) })} className={`btn small ${pickedTable?.table === t.table ? "" : "secondary"}`}>
                 {L.seating.table(t.table)}
               </Link>
@@ -130,7 +130,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
       ) : (
         <table className="list rows-on-phone">
           <thead>
-            <tr><th>Name</th><th>{L.roster.role}</th>{tonight && <th>{L.roster.seat}</th>}<th>{L.roster.pin}</th><th></th></tr>
+            <tr><th>Name</th><th>{L.roster.role}</th>{currentLeagueSession && <th>{L.roster.seat}</th>}<th>{L.roster.pin}</th><th></th></tr>
           </thead>
           <tbody>
             {shown.map((m) => (
@@ -140,7 +140,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
                   <div className="sub">{[m.phone, m.email].filter(Boolean).join(" · ") || "No contact info"}</div>
                 </td>
                 <td>{m.roles.map((r) => <span key={r} className="pill" style={{ marginRight: 6 }}>{L.roles[r]}</span>)}</td>
-                {tonight && <td className="sub">{tonight.seatOf.get(m.id) ?? "—"}</td>}
+                {currentLeagueSession && <td className="sub">{currentLeagueSession.seatOf.get(m.id) ?? "—"}</td>}
                 <td><PinStatus m={m} /></td>
                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                   {m.pin_hash || isLocked(m) ? (
@@ -192,33 +192,33 @@ const ROLE_CHIPS: { key: "all" | "players" | "subs" | "team" | "admins"; has: (m
 type TileKey = "here" | "late" | "sub" | "notYet" | "out";
 
 /** Check-in counts for the open session (same five tiles as the prototype). */
-async function sessionTiles(orgId: string, sessionId: string) {
-  const t = await loadTonight(orgId, sessionId);
+async function sessionTiles(orgId: string, leagueSessionId: string) {
+  const t = await loadCurrentLeagueSession(orgId, leagueSessionId);
   if (!t) return null;
   const status = (id: string) => t.att.get(id)?.status;
   const players = t.players.map((m) => m.id);
-  const seatedTonight = new Set(t.rounds.flatMap((r) => seatedIds(r.layout)));
+  const seatedThisLeagueSession = new Set(t.rounds.flatMap((r) => seatedIds(r.layout)));
   const tile = (key: TileKey, ids: string[]) => ({ key, ids: new Set(ids) });
   return [
     tile("here", players.filter((id) => status(id) === "here")),
     tile("late", players.filter((id) => status(id) === "late")),
     // Sub-pool members who checked in or have sat at a table this session.
-    tile("sub", t.subs.map((m) => m.id).filter((id) => status(id) === "here" || seatedTonight.has(id))),
+    tile("sub", t.subs.map((m) => m.id).filter((id) => status(id) === "here" || seatedThisLeagueSession.has(id))),
     tile("notYet", players.filter((id) => !status(id))),
     tile("out", players.filter((id) => status(id) === "no_show" || status(id) === "out")),
   ];
 }
 
 /**
- * The open session the night band shows (the first open one, same as usePickedNight in nav.tsx):
+ * The open session the session band shows (the first open one, same as usePickedLeagueSession in nav.tsx):
  * status tiles, plus its latest round for "tap a table to see who's there".
  */
-async function tonightTables(orgId: string) {
-  const session = (await openSessions(orgId))[0];
-  if (!session) return null;
-  const tiles = await sessionTiles(orgId, session.id);
-  const sessionLabel = session.league.name;
-  const round = (await listRounds(orgId, session.id)).at(-1);
+async function currentLeagueSessionTables(orgId: string) {
+  const leagueSession = (await openSessions(orgId))[0];
+  if (!leagueSession) return null;
+  const tiles = await sessionTiles(orgId, leagueSession.id);
+  const sessionLabel = leagueSession.league.name;
+  const round = (await listRounds(orgId, leagueSession.id)).at(-1);
   if (!round) return { label: "", tables: [], seatOf: new Map<string, string>(), tiles, sessionLabel };
   const seatOf = new Map<string, string>();
   const tables = round.layout.map((t) => {
@@ -226,5 +226,5 @@ async function tonightTables(orgId: string) {
     for (const w of WINDS) if (t.seats[w]) seatOf.set(t.seats[w]!, `${L.seating.table(t.table)} · ${L.seating.winds[w as Wind]}`);
     return { table: t.table, ids };
   });
-  return { label: `${session.league.name} · ${L.seating.round(round.number)}`, tables, seatOf, tiles, sessionLabel };
+  return { label: `${leagueSession.league.name} · ${L.seating.round(round.number)}`, tables, seatOf, tiles, sessionLabel };
 }

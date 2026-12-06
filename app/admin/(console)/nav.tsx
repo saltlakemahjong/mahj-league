@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import type { OpenNight } from "@/lib/admin-shell";
+import type { OpenLeagueSession } from "@/lib/admin-shell";
 import { L } from "@/lib/labels";
 
-const T = L.admin.tonight;
+const T = L.admin.thisSession;
 
-/** Which open night the Admin is looking at: the one in the address, else the first open night. */
-export function usePickedNight(nights: OpenNight[]): OpenNight | null {
+/** Which open session the Admin is looking at: the one in the address, else the first open session. */
+export function usePickedLeagueSession(leagueSessions: OpenLeagueSession[]): OpenLeagueSession | null {
   const path = usePathname();
   const inPath = path.match(/^\/admin\/sessions\/([^/]+)/)?.[1];
-  return nights.find((n) => n.id === inPath) ?? nights[0] ?? null;
+  return leagueSessions.find((n) => n.id === inPath) ?? leagueSessions[0] ?? null;
 }
 
 const svg = (d: ReactNode) => (
@@ -41,24 +41,24 @@ const CLUB = [
 
 type Item = { href: string; label: string; icon: ReactNode; match: string[]; count?: number };
 
-/** Side menu: "Tonight" (while a night is open) above the club menu. */
-export function AdminNav({ nights }: { nights: OpenNight[] }) {
+/** Side menu: "This session" (while a session is open) above the club menu. */
+export function AdminNav({ leagueSessions: leagueSessions }: { leagueSessions: OpenLeagueSession[] }) {
   const path = usePathname();
-  const nightParam = useSearchParams().get("night");
-  const night = usePickedNight(nights);
-  const s = night ? `/admin/sessions/${night.id}` : "";
-  const tonight: Item[] = night ? [
+  const leagueSessionParam = useSearchParams().get("night");
+  const leagueSession = usePickedLeagueSession(leagueSessions);
+  const s = leagueSession ? `/admin/sessions/${leagueSession.id}` : "";
+  const currentLeagueSessionItems: Item[] = leagueSession ? [
     { href: `${s}/check-in`, label: T.checkin, icon: ICONS.checkin, match: [`${s}/check-in`] },
     { href: `${s}/seating`, label: T.tables, icon: ICONS.table, match: [`${s}/seating`] },
     { href: `${s}/live`, label: T.round, icon: ICONS.round, match: [`${s}/live`] },
-    { href: `/admin/subs?night=${night.id}`, label: T.subRequests, icon: ICONS.sub, match: nightParam === night.id ? ["/admin/subs"] : [], count: night.subRequests },
-    { href: `${s}/scores`, label: T.corrections, icon: ICONS.score, match: [`${s}/scores`], count: night.disputes },
+    { href: `/admin/subs?night=${leagueSession.id}`, label: T.subRequests, icon: ICONS.sub, match: leagueSessionParam === leagueSession.id ? ["/admin/subs"] : [], count: leagueSession.subRequests },
+    { href: `${s}/scores`, label: T.corrections, icon: ICONS.score, match: [`${s}/scores`], count: leagueSession.disputes },
   ] : [];
   const on = (i: Item) => i.match.some((m) => path.startsWith(m));
-  // Club "Subs" is the full page; tonight's filtered view (?night=) belongs to "Sub requests".
-  const clubOn = (i: Item) => on(i) && !(i.href === "/admin/subs" && nightParam);
-  // One highlight only: a Tonight page wins over the matching club page (e.g. Subs).
-  const tonightOn = tonight.find(on);
+  // Club "Subs" is the full page; this session's filtered view (?night=) belongs to "Sub requests".
+  const clubOn = (i: Item) => on(i) && !(i.href === "/admin/subs" && leagueSessionParam);
+  // One highlight only: a "This session" page wins over the matching club page (e.g. Subs).
+  const currentLeagueSessionOn = currentLeagueSessionItems.find(on);
 
   const link = (i: Item, active: boolean) => (
     <Link key={i.href + i.label} href={i.href} className={active ? "on" : ""} aria-current={active ? "page" : undefined}>
@@ -69,15 +69,15 @@ export function AdminNav({ nights }: { nights: OpenNight[] }) {
 
   return (
     <nav className="side no-print" aria-label={L.admin.console}>
-      {night && (
+      {leagueSession && (
         <div className="side-group">
           <div className="side-head lbl">{T.menu}</div>
-          {tonight.map((i) => link(i, i === tonightOn))}
+          {currentLeagueSessionItems.map((i) => link(i, i === currentLeagueSessionOn))}
         </div>
       )}
       <div className="side-group">
-        {night && <div className="side-head lbl">{T.club}</div>}
-        {CLUB.map((i) => link(i, !tonightOn && clubOn(i)))}
+        {leagueSession && <div className="side-head lbl">{T.club}</div>}
+        {CLUB.map((i) => link(i, !currentLeagueSessionOn && clubOn(i)))}
       </div>
     </nav>
   );

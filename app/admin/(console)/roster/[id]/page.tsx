@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMember, isLocked } from "@/lib/db";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/auth";
 import { removePlayer, resetPin, savePlayer } from "../../../actions";
 
 export default async function EditPlayer({ params, searchParams }: {

@@ -1,12 +1,12 @@
-import { NightContext } from "@/app/admin/(console)/night-context";
+import { SessionContext } from "@/app/admin/(console)/session-context";
 import { notFound } from "next/navigation";
 import { ScoreEntry } from "@/app/components/score-entry";
 import { listGames, rulesFor } from "@/lib/db-games";
 import { gameCounter } from "@/lib/games";
 import { L } from "@/lib/labels";
 import { WINDS } from "@/lib/seating";
-import { getAdmin } from "@/lib/session";
-import { fullName, loadTonight } from "@/lib/tonight";
+import { getAdmin } from "@/lib/auth";
+import { fullName, loadCurrentLeagueSession } from "@/lib/current-session";
 import { adminEnterGameAction } from "../../../../../score-actions";
 
 const C = L.corrections;
@@ -17,12 +17,12 @@ export default async function AdminEnterPage({ params, searchParams }: {
   searchParams: Promise<{ round?: string; table?: string; reason_kind?: string; note?: string; error?: string }>;
 }) {
   const { org } = (await getAdmin())!;
-  const t = await loadTonight(org.id, (await params).id);
+  const t = await loadCurrentLeagueSession(org.id, (await params).id);
   if (!t) notFound();
   const sp = await searchParams;
   const posted = t.rounds.filter((r) => r.status === "published");
   const round = posted.find((r) => r.id === sp.round) ?? posted.at(-1);
-  const rules = rulesFor(t.session.season);
+  const rules = rulesFor(t.leagueSession.season);
   const games = round ? await listGames(org.id, [round.id]) : [];
   const table = round?.layout.find((tb) => tb.table === Number(sp.table));
   const reason = [sp.reason_kind, sp.note?.trim()].filter(Boolean).join(": ");
@@ -32,7 +32,7 @@ export default async function AdminEnterPage({ params, searchParams }: {
     <>
       <div>
         <h1>{C.enterTitle}</h1>
-        <NightContext session={t.session} />
+        <SessionContext leagueSession={t.leagueSession} />
         <p className="muted" style={{ margin: "4px 0 0" }}>{C.enterHelp}</p>
       </div>
       {sp.error && <div className="error" role="alert">{sp.error}</div>}

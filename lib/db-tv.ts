@@ -1,5 +1,5 @@
 // Private TV link: one secret token per club (migration 0010_tv_link.sql).
-// Uses the secret key. Only Admins get or reset the link (lib/session.ts).
+// Uses the secret key. Only Admins get or reset the link (lib/auth.ts).
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { serviceDb } from "./supabase";

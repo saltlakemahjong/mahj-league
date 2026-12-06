@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getOrgBySlug, getTheme } from "@/lib/db";
 import { PlayersLocked } from "@/app/components/plan-notice";
-import { clubAccess, getPlayer } from "@/lib/session";
+import { clubAccess, getPlayer } from "@/lib/auth";
 import { OrgHeader, ThemeStyle } from "@/lib/theme";
 import { PlayerNav } from "./player-nav";
 

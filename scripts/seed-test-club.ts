@@ -10,7 +10,7 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { nightDates, defaultSettings, type SeasonSettings } from "../lib/season-plan.ts";
+import { leagueSessionDates, defaultSettings, type SeasonSettings } from "../lib/season-plan.ts";
 
 process.loadEnvFile(".env.local");
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
@@ -73,13 +73,13 @@ async function main() {
     const season = must(await db.from("seasons").insert({
       organization_id: org.id, event_id: ev.id, number: 1, name: seasonName, ...settings,
     }).select("id").single(), `${name} season`) as { id: string };
-    const nights = nightDates(settings.start_date, settings.frequency, settings.nights_count).map((date, i) => ({
+    const leagueSessions = leagueSessionDates(settings.start_date, settings.frequency, settings.nights_count).map((date, i) => ({
       organization_id: org.id, event_id: ev.id, season_id: season.id, number: i + 1, date,
-      status: i === 0 ? "check_in" : "scheduled", // Night 1 is open tonight
+      status: i === 0 ? "check_in" : "scheduled", // Session 1 is open now
     }));
-    const rows = must(await db.from("sessions").insert(nights).select("id,number"), `${name} nights`) as { id: string; number: number }[];
+    const rows = must(await db.from("sessions").insert(leagueSessions).select("id,number"), `${name} sessions`) as { id: string; number: number }[];
     must(await db.from("season_registrations").insert(ids.map((member_id) => ({ organization_id: org.id, season_id: season.id, member_id }))), `${name} players`);
-    return { night1: rows.find((r) => r.number === 1)!.id, season: season.id };
+    return { leagueSession1: rows.find((r) => r.number === 1)!.id, season: season.id };
   }
 
   const mon = await league("Monday Test League", "Winter 2027",
@@ -88,15 +88,15 @@ async function main() {
     { ...defaultSettings("2027-01-06"), frequency: "every_2_weeks", nights_count: 6, round_minutes: 75,
       seating_method: "ranked", scoring: { ...defaultSettings("").scoring, jokerless_bonus: 20 } }, wednesday);
 
-  // ---- Check-in for Night 1 ----
+  // ---- Check-in for Session 1 ----
   // Monday: 35 here, 2 no-shows (players 36 and 37). Wednesday: all 16 here.
   const at = (session_id: string, member_id: string, status: string, i: number) => ({
     organization_id: org.id, session_id, member_id, status, updated_via: "admin", updated_by: admin.id,
     checked_in_at: status === "here" ? new Date(Date.now() - (60 - i) * 1000).toISOString() : null,
   });
   must(await db.from("attendance").insert([
-    ...monday.map((id, i) => at(mon.night1, id, i < 35 ? "here" : "no_show", i)),
-    ...wednesday.map((id, i) => at(wed.night1, id, "here", i)),
+    ...monday.map((id, i) => at(mon.leagueSession1, id, i < 35 ? "here" : "no_show", i)),
+    ...wednesday.map((id, i) => at(wed.leagueSession1, id, "here", i)),
   ]), "check-in");
 
   mkdirSync(".data", { recursive: true });

@@ -4,7 +4,7 @@
 import { redirect } from "next/navigation";
 import { resetTvToken } from "@/lib/db-tv";
 import { L } from "@/lib/labels";
-import { requireOpenAdmin } from "@/lib/session";
+import { requireOpenAdmin } from "@/lib/auth";
 
 export async function resetTvLinkAction() {
   const { org } = await requireOpenAdmin();

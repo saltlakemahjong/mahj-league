@@ -5,7 +5,7 @@ import { getTheme } from "@/lib/db";
 import { listAdmins } from "@/lib/db-club";
 import { getOrgById, listPlatformAudit } from "@/lib/db-platform";
 import { L } from "@/lib/labels";
-import { clubAccess } from "@/lib/session";
+import { clubAccess } from "@/lib/auth";
 import {
   changeEmailAction, extendPlanAction, lockAction, resetBrandingAction, resetPasswordAction, savePlanAction, viewAsAction,
 } from "../../actions";

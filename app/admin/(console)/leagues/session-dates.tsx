@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { L } from "@/lib/labels";
-import { FREQUENCIES, nightDates, type Frequency } from "@/lib/season-plan";
+import { FREQUENCIES, leagueSessionDates, type Frequency } from "@/lib/season-plan";
 
 type Inputs = { start: string; frequency: string; count: string };
 
@@ -33,7 +33,7 @@ export function SessionDates({ initial }: { initial: Inputs }) {
   const count = Number(v.count);
   const ready = /^\d{4}-\d{2}-\d{2}$/.test(v.start) && FREQUENCIES.includes(v.frequency as Frequency)
     && Number.isInteger(count) && count >= 1 && count <= 52;
-  const dates = ready ? nightDates(v.start, v.frequency as Frequency, count) : [];
+  const dates = ready ? leagueSessionDates(v.start, v.frequency as Frequency, count) : [];
 
   return (
     <div ref={ref} className="stack" style={{ gap: 4 }} aria-live="polite">

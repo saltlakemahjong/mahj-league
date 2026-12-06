@@ -1,4 +1,4 @@
-// Data layer for subs: availability per night, sub requests, bookings (sub_assignments).
+// Data layer for subs: availability per session, sub requests, bookings (sub_assignments).
 // Same rules as lib/db.ts: secret key on the server, so EVERY query filters by
 // organization_id explicitly. Tables: supabase/migrations/0009_subs.sql
 // Rules (pure, tested): lib/subs.ts
@@ -43,11 +43,11 @@ export async function subsReady(orgId: string): Promise<boolean> {
 
 // ---------- Availability ----------
 /** session -> member -> can play */
-export async function listAvailability(orgId: string, sessionIds: string[]): Promise<Map<string, Map<string, boolean>>> {
+export async function listAvailability(orgId: string, leagueSessionIds: string[]): Promise<Map<string, Map<string, boolean>>> {
   const out = new Map<string, Map<string, boolean>>();
-  if (!sessionIds.length) return out;
+  if (!leagueSessionIds.length) return out;
   const rows = orEmpty(await db().from("sub_availability").select("session_id,member_id,available")
-    .eq("organization_id", orgId).in("session_id", sessionIds)) as { session_id: string; member_id: string; available: boolean }[];
+    .eq("organization_id", orgId).in("session_id", leagueSessionIds)) as { session_id: string; member_id: string; available: boolean }[];
   for (const r of rows) {
     if (!out.has(r.session_id)) out.set(r.session_id, new Map());
     out.get(r.session_id)!.set(r.member_id, r.available);
@@ -55,19 +55,19 @@ export async function listAvailability(orgId: string, sessionIds: string[]): Pro
   return out;
 }
 
-export async function setAvailability(orgId: string, sessionId: string, memberId: string, available: boolean) {
+export async function setAvailability(orgId: string, leagueSessionId: string, memberId: string, available: boolean) {
   must(await db().from("sub_availability").upsert(
-    { organization_id: orgId, session_id: sessionId, member_id: memberId, available, updated_at: now() },
+    { organization_id: orgId, session_id: leagueSessionId, member_id: memberId, available, updated_at: now() },
     { onConflict: "session_id,member_id" },
   ));
 }
 
 // ---------- Requests ----------
-export async function listRequests(orgId: string, opts: { sessionIds?: string[]; memberId?: string; status?: SubRequest["status"][] } = {}): Promise<SubRequest[]> {
+export async function listRequests(orgId: string, opts: { leagueSessionIds?: string[]; memberId?: string; status?: SubRequest["status"][] } = {}): Promise<SubRequest[]> {
   let q = db().from("sub_requests").select("*").eq("organization_id", orgId);
-  if (opts.sessionIds) {
-    if (!opts.sessionIds.length) return [];
-    q = q.in("session_id", opts.sessionIds);
+  if (opts.leagueSessionIds) {
+    if (!opts.leagueSessionIds.length) return [];
+    q = q.in("session_id", opts.leagueSessionIds);
   }
   if (opts.memberId) q = q.eq("member_id", opts.memberId);
   if (opts.status) q = q.in("status", opts.status);
@@ -101,15 +101,15 @@ const toAssignment = (r: AssignmentRow): SubAssignment => ({
   request_id: r.request_id, created_at: r.created_at,
 });
 
-export async function listAssignments(orgId: string, sessionIds: string[]): Promise<SubAssignment[]> {
-  if (!sessionIds.length) return [];
-  const rows = orEmpty(await db().from("sub_assignments").select("*").eq("organization_id", orgId).in("session_id", sessionIds)
+export async function listAssignments(orgId: string, leagueSessionIds: string[]): Promise<SubAssignment[]> {
+  if (!leagueSessionIds.length) return [];
+  const rows = orEmpty(await db().from("sub_assignments").select("*").eq("organization_id", orgId).in("session_id", leagueSessionIds)
     .order("created_at")) as AssignmentRow[];
   return rows.map(toAssignment);
 }
 
-/** Books a sub for a player for one night. Replaces any earlier booking for that player.
- *  Returns false if that sub is already booked for someone else that night. */
+/** Books a sub for a player for one session. Replaces any earlier booking for that player.
+ *  Returns false if that sub is already booked for someone else that session. */
 export async function bookSub(orgId: string, b: { session_id: string; player: string; sub: string; from_round: number; request_id: string | null; by: string }): Promise<boolean> {
   const taken = must(await db().from("sub_assignments").select("member_id").eq("organization_id", orgId)
     .eq("session_id", b.session_id).eq("sub_member_id", b.sub).maybeSingle()) as { member_id: string } | null;
@@ -126,7 +126,7 @@ export async function bookSub(orgId: string, b: { session_id: string; player: st
 export async function removeAssignment(orgId: string, id: string) {
   if (!isId(id)) return;
   const rows = must(await db().from("sub_assignments").delete().eq("organization_id", orgId).eq("id", id).select("request_id")) as { request_id: string | null }[];
-  // The player's phone then shows no sub for that night (not "approved").
+  // The player's phone then shows no sub for that session (not "approved").
   const reqId = rows[0]?.request_id;
   if (reqId) must(await db().from("sub_requests").update({ status: "cancelled" }).eq("organization_id", orgId).eq("id", reqId));
   await pingLive(orgId);

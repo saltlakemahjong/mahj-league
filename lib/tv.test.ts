@@ -1,26 +1,26 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chooseNight } from "./tv.ts";
+import { chooseLeagueSession } from "./tv.ts";
 
 const a = { id: "a" }, b = { id: "b" };
 
-test("one open night is shown straight away", () => {
-  assert.deepEqual(chooseNight([a]), { kind: "show", night: a });
+test("one open session is shown straight away", () => {
+  assert.deepEqual(chooseLeagueSession([a]), { kind: "show", leagueSession: a });
 });
 
-test("several open nights: the TV asks which league", () => {
-  assert.deepEqual(chooseNight([a, b]), { kind: "pick", nights: [a, b] });
+test("several open sessions: the TV asks which league", () => {
+  assert.deepEqual(chooseLeagueSession([a, b]), { kind: "pick", leagueSessions: [a, b] });
 });
 
-test("a picked night stays on the TV while it is open", () => {
-  assert.deepEqual(chooseNight([a, b], "b"), { kind: "show", night: b });
+test("a picked session stays on the TV while it is open", () => {
+  assert.deepEqual(chooseLeagueSession([a, b], "b"), { kind: "show", leagueSession: b });
 });
 
-test("a picked night that has closed falls back to what is open now", () => {
-  assert.deepEqual(chooseNight([a], "old"), { kind: "show", night: a });
-  assert.deepEqual(chooseNight([], "old"), { kind: "none" });
+test("a picked session that has closed falls back to what is open now", () => {
+  assert.deepEqual(chooseLeagueSession([a], "old"), { kind: "show", leagueSession: a });
+  assert.deepEqual(chooseLeagueSession([], "old"), { kind: "none" });
 });
 
 test("nothing open: the TV waits", () => {
-  assert.deepEqual(chooseNight([]), { kind: "none" });
+  assert.deepEqual(chooseLeagueSession([]), { kind: "none" });
 });

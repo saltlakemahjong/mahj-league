@@ -2,7 +2,7 @@ import { PlanSummary } from "@/app/components/plan-notice";
 import { getTheme } from "@/lib/db";
 import { listAdmins } from "@/lib/db-club";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/auth";
 import { DEFAULT_THEME, FONTS } from "@/lib/theme";
 import { addAdminAction, removeAdminAction, saveDetailsAction } from "../../settings-actions";
 import { BrandingForm } from "./branding-form";

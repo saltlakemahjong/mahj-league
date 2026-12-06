@@ -2,20 +2,20 @@
 import "server-only";
 import { listMembers, type MemberWithRoles } from "./db";
 import {
-  getSession, listAttendance, listRegistrations, listRounds, type Attendance, type Round,
+  getLeagueSession, listAttendance, listRegistrations, listRounds, type Attendance, type Round,
 } from "./db-league";
 import { listAssignments } from "./db-subs";
 import { buildSeating, pairsFrom, seatedIds, type Method, type SeatingResult } from "./seating";
 import { allStandIns, applyStandIns } from "./subs";
 
-export type Tonight = NonNullable<Awaited<ReturnType<typeof loadTonight>>>;
+export type CurrentLeagueSession = NonNullable<Awaited<ReturnType<typeof loadCurrentLeagueSession>>>;
 
-export async function loadTonight(orgId: string, sessionId: string) {
-  const session = await getSession(orgId, sessionId);
-  if (!session) return null;
+export async function loadCurrentLeagueSession(orgId: string, leagueSessionId: string) {
+  const leagueSession = await getLeagueSession(orgId, leagueSessionId);
+  if (!leagueSession) return null;
   const [members, regs, attendance, rounds, bookings] = await Promise.all([
-    listMembers(orgId), listRegistrations(orgId, session.season_id), listAttendance(orgId, sessionId), listRounds(orgId, sessionId),
-    listAssignments(orgId, [sessionId]), // booked subs (empty until migration 0009 is run)
+    listMembers(orgId), listRegistrations(orgId, leagueSession.season_id), listAttendance(orgId, leagueSessionId), listRounds(orgId, leagueSessionId),
+    listAssignments(orgId, [leagueSessionId]), // booked subs (empty until migration 0009 is run)
   ]);
   const registered = new Set(regs);
   const byId = new Map(members.map((m) => [m.id, m]));
@@ -24,35 +24,35 @@ export async function loadTonight(orgId: string, sessionId: string) {
   // Players = registered in this season. Subs = the club's sub pool, not registered here.
   const players = active.filter((m) => registered.has(m.id));
   const subs = active.filter((m) => !registered.has(m.id) && m.roles.includes("sub"));
-  return { session, members, byId, registered, att, players, subs, rounds, bookings };
+  return { leagueSession: leagueSession, members, byId, registered, att, players, subs, rounds, bookings };
 }
 
 const arrived = (att: Map<string, Attendance>) => (a: MemberWithRoles, b: MemberWithRoles) =>
   (att.get(a.id)?.checked_in_at ?? "").localeCompare(att.get(b.id)?.checked_in_at ?? "");
 
-export function hereIds(t: Tonight) {
+export function hereIds(t: CurrentLeagueSession) {
   const isHere = (m: MemberWithRoles) => t.att.get(m.id)?.status === "here";
   const earlier = new Set(t.rounds.flatMap((r) => seatedIds(r.layout)));
   const players = t.players.filter(isHere).sort(arrived(t.att)).map((m) => m.id);
-  // Subs who already played tonight keep their spot; then first come, first seated.
+  // Subs who already played this session keep their spot; then first come, first seated.
   const subs = t.subs.filter(isHere).sort(arrived(t.att)).map((m) => m.id)
     .sort((a, b) => Number(earlier.has(b)) - Number(earlier.has(a)));
   return { players, subs };
 }
 
-export function defaultMethod(t: Tonight, roundNumber: number): Method {
-  return roundNumber === 1 ? t.session.season.round1_method : t.session.season.seating_method;
+export function defaultMethod(t: CurrentLeagueSession, roundNumber: number): Method {
+  return roundNumber === 1 ? t.leagueSession.season.round1_method : t.leagueSession.season.seating_method;
 }
 
 /**
  * Subs who play in a player's place this round: player -> sub (lib/subs.ts).
- * Booked subs, plus a sub the Admin put in a seat earlier tonight while that player is still out.
+ * Booked subs, plus a sub the Admin put in a seat earlier this session while that player is still out.
  */
-export const standIns = (t: Tonight, roundNumber: number) =>
+export const standIns = (t: CurrentLeagueSession, roundNumber: number) =>
   allStandIns(t.bookings, t.rounds, roundNumber, (id) => t.att.get(id)?.status === "here");
 
 /** `ranking` = best first (from lib/standings.ts), used by ranked and seeded seating. */
-export function seatRound(t: Tonight, roundNumber: number, method: Method, ranking: string[] = []): SeatingResult {
+export function seatRound(t: CurrentLeagueSession, roundNumber: number, method: Method, ranking: string[] = []): SeatingResult {
   const before = t.rounds.filter((r) => r.number < roundNumber);
   // A booked sub takes their player's place (and moves exactly as the player would have).
   const { players, subs, previous, ranking: order } = applyStandIns(
@@ -61,13 +61,13 @@ export function seatRound(t: Tonight, roundNumber: number, method: Method, ranki
     method, players, subs, previous,
     ranking: order,
     metBefore: pairsFrom(before.map((x) => x.layout)),
-    avoidRepeats: t.session.season.avoid_repeats,
+    avoidRepeats: t.leagueSession.season.avoid_repeats,
   });
   return r;
 }
 
 /** Differences between a built round and who is here now. */
-export function roundWarnings(t: Tonight, round: Round) {
+export function roundWarnings(t: CurrentLeagueSession, round: Round) {
   const seated = seatedIds(round.layout);
   const { players, subs } = hereIds(t);
   const absent = seated.filter((id) => t.att.get(id)?.status !== "here");

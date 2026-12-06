@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { Live } from "@/app/components/live";
 import { getMember, getOrgBySlug, listMembers } from "@/lib/db";
 import { L } from "@/lib/labels";
-import { getPlayer } from "@/lib/session";
+import { getPlayer } from "@/lib/auth";
 import { NamePicker } from "./name-picker";
-import { TonightCard } from "./tonight-card";
+import { CurrentSessionCard } from "./current-session-card";
 
 const initials = (f: string, l: string) => `${f[0] ?? ""}${l[0] ?? ""}`.toUpperCase();
 
@@ -23,7 +23,7 @@ export default async function LeagueLink({ params, searchParams }: {
         <Live orgId={org.id} seconds={15} />
         {welcome && <div className="notice" role="status">You&apos;re all set! Your PIN is saved.</div>}
         {locked && <div className="error" role="alert">{L.timer.locked}</div>}
-        <TonightCard org={org} memberId={me.id} view="table" isSub={!!(await getMember(org.id, me.id))?.roles.includes("sub")} />
+        <CurrentSessionCard org={org} memberId={me.id} view="table" isSub={!!(await getMember(org.id, me.id))?.roles.includes("sub")} />
       </main>
     );
   }

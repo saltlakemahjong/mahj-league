@@ -3,7 +3,7 @@
 // The phone frame shows whoever is signed in as a player in this browser.
 import { redirect } from "next/navigation";
 import { openSessions } from "@/lib/db-league";
-import { getAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/auth";
 
 export default async function ThreeScreens({ searchParams }: { searchParams: Promise<{ session?: string }> }) {
   const admin = await getAdmin();

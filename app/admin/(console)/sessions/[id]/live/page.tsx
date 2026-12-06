@@ -1,4 +1,4 @@
-import { NightContext } from "@/app/admin/(console)/night-context";
+import { SessionContext } from "@/app/admin/(console)/session-context";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Live } from "@/app/components/live";
@@ -6,15 +6,15 @@ import { RoundClock } from "@/app/components/round-clock";
 import { StandingsTable } from "@/app/components/standings-table";
 import { L } from "@/lib/labels";
 import { boardRows, loadLive } from "@/lib/live";
-import { getAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/auth";
 import { clockAt } from "@/lib/timer";
-import { fullName, loadTonight, roundWarnings } from "@/lib/tonight";
+import { fullName, loadCurrentLeagueSession, roundWarnings } from "@/lib/current-session";
 import { timerAction } from "../../../../timer-actions";
 import { RoundStatus } from "./round-status";
 
 const T = L.timer;
 
-/** Admin laptop: round timer controls plus tonight's and the season's standings. */
+/** Admin laptop: round timer controls plus this session's and the season's standings. */
 export default async function LivePage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ round?: string; error?: string; done?: string }>;
 }) {
@@ -22,12 +22,12 @@ export default async function LivePage({ params, searchParams }: {
   const live = await loadLive(org.id, (await params).id);
   if (!live) notFound();
   const sp = await searchParams;
-  const { session, rounds } = live;
+  const { leagueSession: leagueSession, rounds } = live;
   const round = rounds.find((r) => r.number === Number(sp.round)) ?? live.current;
   const phase = round ? clockAt(round.timer, live.minutes, live.serverNow).phase : null;
-  const isLast = round ? round.number >= session.season.rounds_per_session : false;
+  const isLast = round ? round.number >= leagueSession.season.rounds_per_session : false;
   // Before the start: anyone seated who hasn't checked in blocks the Start button.
-  const t = round && phase === "not_started" ? await loadTonight(org.id, session.id) : null;
+  const t = round && phase === "not_started" ? await loadCurrentLeagueSession(org.id, leagueSession.id) : null;
   const absent = t && round ? roundWarnings(t, round).absent.map((id) => fullName(t.byId.get(id))) : [];
   const btn = (action: string, label: string, cls = "") => (
     <button className={`btn ${cls}`} name="action" value={action}>{label}</button>
@@ -39,9 +39,9 @@ export default async function LivePage({ params, searchParams }: {
       <div className="row" style={{ alignItems: "center" }}>
         <div style={{ flex: 1 }}>
           <h1>{L.live.nav}</h1>
-          <NightContext session={session} />
+          <SessionContext leagueSession={leagueSession} />
         </div>
-        <a className="btn secondary" href={`/admin/export/${session.id}`} download title={L.export.help}>{L.export.button}</a>
+        <a className="btn secondary" href={`/admin/export/${leagueSession.id}`} download title={L.export.help}>{L.export.button}</a>
       </div>
 
       {sp.error && !absent.length && <div className="error" role="alert">{sp.error}</div>}
@@ -60,15 +60,15 @@ export default async function LivePage({ params, searchParams }: {
           <div>{T.absentBlock} {absent.join(", ")}</div>
           <div style={{ fontWeight: 600 }}>{T.absentFix}</div>
           <div className="row" style={{ gap: 8, marginTop: 8 }}>
-            <Link className="btn small" href={`/admin/sessions/${session.id}/check-in`}>{L.checkin.title}</Link>
-            <Link className="btn small secondary" href={`/admin/sessions/${session.id}/seating?round=${round!.number}`}>{L.seating.title}</Link>
+            <Link className="btn small" href={`/admin/sessions/${leagueSession.id}/check-in`}>{L.checkin.title}</Link>
+            <Link className="btn small secondary" href={`/admin/sessions/${leagueSession.id}/seating?round=${round!.number}`}>{L.seating.title}</Link>
           </div>
         </div>
       )}
 
       {!round ? <div className="notice">{T.noRound}</div> : (
         <form action={timerAction} className="card row timer-card" style={{ alignItems: "center", gap: 24 }}>
-          <input type="hidden" name="session" value={session.id} />
+          <input type="hidden" name="session" value={leagueSession.id} />
           <input type="hidden" name="round_id" value={round.id} />
           <RoundClock timer={round.timer} minutes={live.minutes} serverNow={live.serverNow}
             label={`${L.seating.round(round.number)} · ${T.minutes(live.minutes)}`} />
@@ -95,12 +95,12 @@ export default async function LivePage({ params, searchParams }: {
       )}
 
       {round && round.status === "published" && (
-        <RoundStatus orgId={org.id} session={session} round={round} rounds={rounds} names={live.names} called={phase === "called"} started={phase !== "not_started"} />
+        <RoundStatus orgId={org.id} leagueSession={leagueSession} round={round} rounds={rounds} names={live.names} called={phase === "called"} started={phase !== "not_started"} />
       )}
 
       <p className="sub" style={{ margin: 0 }}>{L.standings.tieHelp(live.counted)}</p>
       <div className="grid2">
-        <StandingsTable title={L.standings.tonight} rows={boardRows(live.tonight, live.tonightMoves, live.names, live.tonightWaiting)} waitingGames={live.waitingGames} />
+        <StandingsTable title={L.standings.thisSession} rows={boardRows(live.leagueSessionStandings, live.leagueSessionMoves, live.names, live.leagueSessionWaiting)} waitingGames={live.waitingGames} />
         <StandingsTable title={L.standings.season} rows={boardRows(live.season, live.seasonMoves, live.names)} />
       </div>
     </>

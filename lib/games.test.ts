@@ -114,7 +114,7 @@ test("WRONG TABLE: can't move a North win to a 3-player table", () => {
 test("PAST CORRECTION: fixes a confirmed game from an earlier session and season totals update", () => {
   // Session 1 (closed) game 2 at Table 3: entered as thrown, really self-picked.
   const s1g2 = game("old", 3, 2, mj({ hand_value: 35, thrower: "W", high_exposures: false })); // Bea +35, Cara -10
-  const s2g1 = game("new", 3, 1, mj({ winner: "W", thrower: "S", hand_value: 25 })); // Cara +25, Bea -20 (tonight)
+  const s2g1 = game("new", 3, 1, mj({ winner: "W", thrower: "S", hand_value: 25 })); // Cara +25, Bea -20 (this session)
   const before = totalsByPlayer([s1g2, s2g1]);
   assert.equal(before.get("bea"), 15); assert.equal(before.get("cara"), 15);
 
@@ -125,7 +125,7 @@ test("PAST CORRECTION: fixes a confirmed game from an earlier session and season
   assert.ok(r.ok);
   if (!r.ok) return;
   const after = totalsByPlayer([r.game, s2g1]);
-  assert.equal(after.get("bea"), 25, "35 + 10 self-pick - 20 tonight");
+  assert.equal(after.get("bea"), 25, "35 + 10 self-pick - 20 this session");
   assert.equal(after.get("cara"), 25, "no longer loses 10");
   assert.equal(r.audit.action, "changed_score");
   assert.equal(r.audit.before.seats.find((s) => s.wind === "W")!.points, -10);

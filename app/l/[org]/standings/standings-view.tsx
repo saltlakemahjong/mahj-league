@@ -15,7 +15,7 @@ export function StandingsView({ liveSync, back, season, heading, me, isSub, rows
   href: (view: "night" | "season", s?: string) => string;
   choices: { id: string; name: string }[]; current: string;
 }) {
-  const since = season ? S.since.night : S.since.round;
+  const since = season ? S.since.leagueSession : S.since.round;
   const mine = rows.find((r) => r.member === me.id);
   const move = mine ? moves.get(mine.member) ?? null : null;
   return (
@@ -36,7 +36,7 @@ export function StandingsView({ liveSync, back, season, heading, me, isSub, rows
       )}
 
       <div className="seg" role="tablist">
-        <Link role="tab" aria-selected={!season} href={href("night")} className={season ? "" : "on"}>{S.thisNight}</Link>
+        <Link role="tab" aria-selected={!season} href={href("night")} className={season ? "" : "on"}>{S.thisLeagueSession}</Link>
         <Link role="tab" aria-selected={season} href={href("season")} className={season ? "on" : ""}>{S.season}</Link>
       </div>
 

@@ -7,16 +7,16 @@ import { listAssignments, listAvailability, listRequests, subsReady, type SubAss
 import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
 import { leagueUrl } from "@/lib/league-url";
-import { getAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/auth";
 import { rankSubs } from "@/lib/subs";
-import { fullName } from "@/lib/tonight";
+import { fullName } from "@/lib/current-session";
 import {
   adminAvailabilityAction, approveRequestAction, bookSubAction, cancelBookingAction, declineRequestAction,
 } from "../../sub-actions";
 
 const S = L.subs;
 const selectStyle = { minHeight: 44, borderRadius: 10, font: "600 15px var(--f-body)", width: "100%" } as const;
-const POOL_NIGHTS = 6; // columns in the availability grid
+const POOL_SESSIONS = 6; // columns in the availability grid
 
 export default async function SubsPage({ searchParams }: {
   searchParams: Promise<{ error?: string; booked?: string; declined?: string; removed?: string; night?: string }>;
@@ -26,27 +26,27 @@ export default async function SubsPage({ searchParams }: {
   if (!(await subsReady(org.id))) {
     return (<><h1>{S.title}</h1><div className="error" role="alert">{S.needMigration}</div></>);
   }
-  const nights = await upcomingSessions(org.id);
-  const ids = nights.map((n) => n.id);
+  const leagueSessions = await upcomingSessions(org.id);
+  const ids = leagueSessions.map((n) => n.id);
   const [members, allPending, allBookings, avail, url] = await Promise.all([
-    listMembers(org.id), listRequests(org.id, { sessionIds: ids, status: ["pending"] }),
+    listMembers(org.id), listRequests(org.id, { leagueSessionIds: ids, status: ["pending"] }),
     listAssignments(org.id, ids), listAvailability(org.id, ids), leagueUrl(org.slug),
   ]);
-  // "Sub requests" in the Tonight menu: only this night's requests and bookings, no pool grid.
-  const tonight = nights.find((n) => n.id === sp.night) ?? null;
-  const pending = tonight ? allPending.filter((r) => r.session_id === tonight.id) : allPending;
-  const bookings = tonight ? allBookings.filter((b) => b.session_id === tonight.id) : allBookings;
-  const nightField = tonight ? <input type="hidden" name="night" value={tonight.id} /> : null;
+  // "Sub requests" in the This session menu: only this session's requests and bookings, no pool grid.
+  const currentLeagueSession = leagueSessions.find((n) => n.id === sp.night) ?? null;
+  const pending = currentLeagueSession ? allPending.filter((r) => r.session_id === currentLeagueSession.id) : allPending;
+  const bookings = currentLeagueSession ? allBookings.filter((b) => b.session_id === currentLeagueSession.id) : allBookings;
+  const leagueSessionField = currentLeagueSession ? <input type="hidden" name="leagueSession" value={currentLeagueSession.id} /> : null;
   const byId = new Map(members.map((m) => [m.id, m]));
   const name = (id: string | null) => fullName(id ? byId.get(id) : undefined);
-  const night = new Map(nights.map((n) => [n.id, n]));
-  const nightLabel = (n: SessionFull) => S.night(n.league.name, n.number, fmtDate(n.date));
+  const leagueSession = new Map(leagueSessions.map((n) => [n.id, n]));
+  const leagueSessionLabel = (n: SessionFull) => S.leagueSession(n.league.name, n.number, fmtDate(n.date));
   const pool = members.filter((m) => m.is_active && m.roles.includes("sub"));
   const players = members.filter((m) => m.is_active && m.roles.includes("player"));
-  const bookedOn = (sessionId: string) => new Set(allBookings.filter((b) => b.session_id === sessionId).map((b) => b.sub));
-  const choices = (sessionId: string, exclude: string) =>
+  const bookedOn = (leagueSessionId: string) => new Set(allBookings.filter((b) => b.session_id === leagueSessionId).map((b) => b.sub));
+  const choices = (leagueSessionId: string, exclude: string) =>
     rankSubs(pool.filter((m) => m.id !== exclude).map((m) => ({ id: m.id, name: fullName(m) })),
-      avail.get(sessionId) ?? new Map(), bookedOn(sessionId));
+      avail.get(leagueSessionId) ?? new Map(), bookedOn(leagueSessionId));
   const availNote = (a: "yes" | "no" | "none") => (a === "yes" ? S.available : a === "no" ? S.unavailable : S.noAnswer);
 
   return (
@@ -54,10 +54,10 @@ export default async function SubsPage({ searchParams }: {
       <AutoRefresh seconds={20} />
       <div className="row" style={{ alignItems: "end" }}>
         <div style={{ flex: 1 }}>
-          <h1>{tonight ? L.admin.tonight.subRequests : S.title}</h1>
-          <p className="muted" style={{ margin: "4px 0 0", maxWidth: 760 }}>{tonight ? S.tonightHelp(nightLabel(tonight)) : S.help}</p>
+          <h1>{currentLeagueSession ? L.admin.thisSession.subRequests : S.title}</h1>
+          <p className="muted" style={{ margin: "4px 0 0", maxWidth: 760 }}>{currentLeagueSession ? S.thisSessionHelp(leagueSessionLabel(currentLeagueSession)) : S.help}</p>
         </div>
-        {tonight && <Link className="btn secondary" href="/admin/subs#pool">{S.wholePool}</Link>}
+        {currentLeagueSession && <Link className="btn secondary" href="/admin/subs#pool">{S.wholePool}</Link>}
       </div>
       {sp.error && <div className="error" role="alert">{S.errors[sp.error] ?? S.errors.pick}</div>}
       {sp.declined && <div className="notice" role="status">{S.declinedDone}</div>}
@@ -69,7 +69,7 @@ export default async function SubsPage({ searchParams }: {
           <h2>{S.pending} ({pending.length})</h2>
           {pending.length === 0 && <p className="muted" style={{ margin: 0 }}>{S.noPending}</p>}
           {pending.map((r) => {
-            const n = night.get(r.session_id)!;
+            const n = leagueSession.get(r.session_id)!;
             const pick = r.requested_sub_id;
             const pickAvail = pick ? choices(r.session_id, r.member_id).find((c) => c.id === pick) : null;
             return (
@@ -78,7 +78,7 @@ export default async function SubsPage({ searchParams }: {
                   <h3 style={{ flex: 1, margin: 0 }}>{name(r.member_id)}</h3>
                   <span className="sub">{S.sent(new Date(r.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</span>
                 </div>
-                <div className="sub">{nightLabel(n)} · {S.fromRound(r.from_round)}</div>
+                <div className="sub">{leagueSessionLabel(n)} · {S.fromRound(r.from_round)}</div>
                 {r.note && <div><strong>{S.note}:</strong> {r.note}</div>}
                 {pick ? (
                   <div className="row" style={{ alignItems: "center" }}>
@@ -89,14 +89,14 @@ export default async function SubsPage({ searchParams }: {
                         {pickAvail.booked ? S.alreadyBooked : availNote(pickAvail.availability)}</span>}
                     </div>
                     <form action={approveRequestAction}>
-                      {nightField}
+                      {leagueSessionField}
                       <input type="hidden" name="request" value={r.id} />
                       <button className="btn">{S.approve(byId.get(pick)?.first_name ?? "")}</button>
                     </form>
                   </div>
                 ) : <p className="muted" style={{ margin: 0 }}>{S.noPick}</p>}
                 <form action={approveRequestAction} className="row" style={{ alignItems: "end" }}>
-                  {nightField}
+                  {leagueSessionField}
                   <input type="hidden" name="request" value={r.id} />
                   <label style={{ flex: 1 }}>{pick ? S.assignInstead : S.pickSub}
                     <SubSelect subs={choices(r.session_id, r.member_id)} note={availNote} />
@@ -104,7 +104,7 @@ export default async function SubsPage({ searchParams }: {
                   <button className="btn secondary">{S.assign}</button>
                 </form>
                 <form action={declineRequestAction}>
-                  {nightField}
+                  {leagueSessionField}
                   <input type="hidden" name="request" value={r.id} />
                   <button className="btn link">{S.decline}</button>
                 </form>
@@ -117,15 +117,15 @@ export default async function SubsPage({ searchParams }: {
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>{S.copyHelp}</p>
           {bookings.length === 0 && <p className="muted" style={{ margin: 0 }}>{S.noApproved}</p>}
           {bookings.map((b) => (
-            <Booking key={b.id} b={b} n={night.get(b.session_id)!} byId={byId} url={url} club={org.name}
-              open={sp.booked === `${b.player}:${b.session_id}`} nightLabel={nightLabel} nightId={tonight?.id} />
+            <Booking key={b.id} b={b} n={leagueSession.get(b.session_id)!} byId={byId} url={url} club={org.name}
+              open={sp.booked === `${b.player}:${b.session_id}`} leagueSessionLabel={leagueSessionLabel} leagueSessionId={currentLeagueSession?.id} />
           ))}
         </div>
 
         <div className="stack">
           {/* ---- Admin books a sub directly ---- */}
           <form action={bookSubAction} className="card stack">
-            {nightField}
+            {leagueSessionField}
             <h2>{S.bookTitle}</h2>
             <p className="muted" style={{ margin: 0, fontSize: 14 }}>{S.bookHelp}</p>
             <label>{S.player}
@@ -134,15 +134,15 @@ export default async function SubsPage({ searchParams }: {
                 {players.map((m) => <option key={m.id} value={m.id}>{fullName(m)}</option>)}
               </select>
             </label>
-            <label>{S.whichNight}
-              <select name="session" required style={selectStyle} defaultValue={tonight?.id ?? ""}>
-                <option value="" disabled>{S.whichNight}…</option>
-                {nights.map((n) => <option key={n.id} value={n.id}>{nightLabel(n)}</option>)}
+            <label>{S.whichLeagueSession}
+              <select name="session" required style={selectStyle} defaultValue={currentLeagueSession?.id ?? ""}>
+                <option value="" disabled>{S.whichLeagueSession}…</option>
+                {leagueSessions.map((n) => <option key={n.id} value={n.id}>{leagueSessionLabel(n)}</option>)}
               </select>
             </label>
             <label>{S.fromRoundLabel}
               <select name="from_round" style={selectStyle} defaultValue="1">
-                <option value="1">{S.wholeNight}</option>
+                <option value="1">{S.wholeLeagueSession}</option>
                 {[2, 3, 4, 5, 6].map((r) => <option key={r} value={r}>{S.fromRoundN(r)}</option>)}
               </select>
             </label>
@@ -157,8 +157,8 @@ export default async function SubsPage({ searchParams }: {
         </div>
       </div>
 
-      {/* ---- Sub pool and who can play which night (full Subs page only) ---- */}
-      {!tonight && <div id="pool" className="stack">
+      {/* ---- Sub pool and who can play which session (full Subs page only) ---- */}
+      {!currentLeagueSession && <div id="pool" className="stack">
         <h2>{S.pool} ({pool.length})</h2>
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>{S.poolHelp}</p>
         {pool.length === 0 ? <p className="muted" style={{ margin: 0 }}>{S.noPool}</p> : (
@@ -167,11 +167,11 @@ export default async function SubsPage({ searchParams }: {
               <thead>
                 <tr>
                   <th>{L.roles.sub}</th>
-                  {nights.slice(0, POOL_NIGHTS).map((n) => <th key={n.id}>{n.league.name}<br />{L.league.sessionName(n.number)} · {fmtDate(n.date)}</th>)}
+                  {leagueSessions.slice(0, POOL_SESSIONS).map((n) => <th key={n.id}>{n.league.name}<br />{L.league.sessionName(n.number)} · {fmtDate(n.date)}</th>)}
                 </tr>
               </thead>
               <tbody>
-                {pool.map((m) => <PoolRow key={m.id} m={m} nights={nights.slice(0, POOL_NIGHTS)} avail={avail} bookings={bookings} name={name} />)}
+                {pool.map((m) => <PoolRow key={m.id} m={m} leagueSessions={leagueSessions.slice(0, POOL_SESSIONS)} avail={avail} bookings={bookings} name={name} />)}
               </tbody>
             </table>
           </div>
@@ -192,9 +192,9 @@ function SubSelect({ subs, note }: { subs: ReturnType<typeof rankSubs<{ id: stri
   );
 }
 
-function Booking({ b, n, byId, url, club, open, nightLabel, nightId }: {
+function Booking({ b, n, byId, url, club, open, leagueSessionLabel: leagueSessionLabel, leagueSessionId: leagueSessionId }: {
   b: SubAssignment; n: SessionFull; byId: Map<string, MemberWithRoles>; url: string; club: string; open: boolean;
-  nightLabel: (n: SessionFull) => string; nightId?: string;
+  leagueSessionLabel: (n: SessionFull) => string; leagueSessionId?: string;
 }) {
   const player = byId.get(b.player), sub = byId.get(b.sub);
   const event = `${n.league.name}, ${L.league.sessionName(n.number)}`;
@@ -205,10 +205,10 @@ function Booking({ b, n, byId, url, club, open, nightLabel, nightId }: {
       <div className="row" style={{ alignItems: "center" }}>
         <div style={{ flex: 1 }}>
           <div className="name">{fullName(sub)} → {S.subFor(fullName(player))}</div>
-          <div className="sub">{[nightLabel(n), S.fromRound(b.from_round), sub?.phone].filter(Boolean).join(" · ")}</div>
+          <div className="sub">{[leagueSessionLabel(n), S.fromRound(b.from_round), sub?.phone].filter(Boolean).join(" · ")}</div>
         </div>
         <form action={cancelBookingAction}>
-          {nightId && <input type="hidden" name="night" value={nightId} />}
+          {leagueSessionId && <input type="hidden" name="leagueSession" value={leagueSessionId} />}
           <input type="hidden" name="id" value={b.id} />
           <button className="btn link">{S.removeBooking}</button>
         </form>
@@ -228,14 +228,14 @@ function Booking({ b, n, byId, url, club, open, nightLabel, nightId }: {
   );
 }
 
-function PoolRow({ m, nights, avail, bookings, name }: {
-  m: MemberWithRoles; nights: SessionFull[]; avail: Map<string, Map<string, boolean>>; bookings: SubAssignment[];
+function PoolRow({ m, leagueSessions: leagueSessions, avail, bookings, name }: {
+  m: MemberWithRoles; leagueSessions: SessionFull[]; avail: Map<string, Map<string, boolean>>; bookings: SubAssignment[];
   name: (id: string | null) => string;
 }) {
   return (
     <tr>
       <td><div className="name">{fullName(m)}</div><div className="sub">{m.phone ?? ""}</div></td>
-      {nights.map((n) => {
+      {leagueSessions.map((n) => {
         const booked = bookings.find((b) => b.session_id === n.id && b.sub === m.id);
         const a = avail.get(n.id)?.get(m.id);
         return (

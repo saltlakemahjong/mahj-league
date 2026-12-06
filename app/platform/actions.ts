@@ -8,7 +8,7 @@ import {
   changeAdminEmail, createClub, getOrgById, logPlatform, resetAdminPassword, resetBranding, setPlan,
 } from "@/lib/db-platform";
 import { todayIn } from "@/lib/format";
-import { getPlatformOwner, VIEW_AS_COOKIE } from "@/lib/session";
+import { getPlatformOwner, VIEW_AS_COOKIE } from "@/lib/auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);

@@ -8,7 +8,7 @@ import {
 } from "@/lib/db";
 import { hasGameHistory } from "@/lib/db-games";
 import { cookies } from "next/headers";
-import { endAdminSession, getAdmin, getPlatformOwner, signInAdmin, requireOpenAdmin, VIEW_AS_COOKIE } from "@/lib/session";
+import { endAdminSession, getAdmin, getPlatformOwner, signInAdmin, requireOpenAdmin, VIEW_AS_COOKIE } from "@/lib/auth";
 import {
   formatPhone, IMPORT_FIELDS, normalizeEmail, planImport, readStored, rowsFromTable, splitCsv,
   type ColumnMap, type PlanItem, type StoredImport,

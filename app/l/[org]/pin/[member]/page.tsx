@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getMember, getOrgBySlug, isLocked } from "@/lib/db";
 import { L } from "@/lib/labels";
-import { getPlayer } from "@/lib/session";
+import { getPlayer } from "@/lib/auth";
 import { enterPin, setPin } from "../../actions";
 
 type ErrKey = keyof typeof L.player.errors;

@@ -4,7 +4,7 @@ import { countLeaguesAndSeasons, getLeague, listRegistrations, listSeasons } fro
 import { canAdd } from "@/lib/plan";
 import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/auth";
 import { leagueHasGames } from "@/lib/db-games";
 import { removeLeagueAction } from "../../../league-actions";
 

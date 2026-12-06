@@ -1,7 +1,7 @@
 // Data layer for the Platform Owner console: every club, plans, branding resets,
 // club Admin logins, new clubs, and the platform audit log.
 // Uses the secret key. Only call it after checking the caller is a Platform Owner
-// (lib/session.ts getPlatformOwner). Tables: supabase/migrations/0008_platform_owner.sql
+// (lib/auth.ts getPlatformOwner). Tables: supabase/migrations/0008_platform_owner.sql
 
 import "server-only";
 import { serviceDb } from "./supabase";

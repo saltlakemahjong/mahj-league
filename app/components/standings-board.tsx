@@ -15,20 +15,20 @@ export function MoveArrow({ move }: { move: number | null }) {
     : <span className="move down" aria-label={S.moved.down(-move)}>▼{-move}</span>;
 }
 
-/** TV: alternates tonight's top 10 with the season top 10. */
-export function StandingsBoard({ tonight, season, waitingGames = 0, seconds = 12 }: {
-  tonight: BoardRow[]; season: BoardRow[]; waitingGames?: number; seconds?: number;
+/** TV: alternates this session's top 10 with the season top 10. */
+export function StandingsBoard({ leagueSessionStandings: leagueSessionStandings, season, waitingGames = 0, seconds = 12 }: {
+  leagueSessionStandings: BoardRow[]; season: BoardRow[]; waitingGames?: number; seconds?: number;
 }) {
   const [showSeason, setShowSeason] = useState(false);
   useEffect(() => {
     const id = setInterval(() => setShowSeason((s) => !s), seconds * 1000);
     return () => clearInterval(id);
   }, [seconds]);
-  const rows = (showSeason ? season : tonight).slice(0, 10);
+  const rows = (showSeason ? season : leagueSessionStandings).slice(0, 10);
   return (
     <section className="board" aria-live="polite">
       <div className="board-tabs">
-        <span className={showSeason ? "" : "on"}>{S.tonightTop}</span>
+        <span className={showSeason ? "" : "on"}>{S.sessionTop}</span>
         <span className={showSeason ? "on" : ""}>{S.seasonTop}</span>
       </div>
       {waitingGames > 0 && <div className="board-waiting">{S.waitingNote(waitingGames)}</div>}

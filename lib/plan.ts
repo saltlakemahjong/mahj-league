@@ -21,7 +21,7 @@ export type OrgPlan = { plan?: PlanId | null; plan_status?: PlanStatus | null; a
 
 export type Access = {
   plan: PlanId;
-  /** open: everything works. ending_soon: works, with a notice. locked: no viewing, no new nights. */
+  /** open: everything works. ending_soon: works, with a notice. locked: no viewing, no new sessions. */
   state: "open" | "ending_soon" | "locked";
   /** Why it's locked: the Season Pass ended, or the Platform Owner paused it. */
   reason: "ended" | "paused" | null;

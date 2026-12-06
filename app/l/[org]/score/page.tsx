@@ -2,8 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { Live } from "@/app/components/live";
 import { getMember, getOrgBySlug } from "@/lib/db";
 import { L } from "@/lib/labels";
-import { getPlayer } from "@/lib/session";
-import { TonightCard } from "../tonight-card";
+import { getPlayer } from "@/lib/auth";
+import { CurrentSessionCard } from "../current-session-card";
 
 /** Score tab: the games at my table, Confirm / Flag, and East's "Enter score". */
 export default async function ScoreTab({ params, searchParams }: {
@@ -20,7 +20,7 @@ export default async function ScoreTab({ params, searchParams }: {
       <h1>{L.player.tabs.score}</h1>
       {scored && <div className="notice" role="status">✓ {L.score.submitted}</div>}
       {locked && <div className="error" role="alert">{L.timer.locked}</div>}
-      <TonightCard org={org} memberId={me.id} view="score" isSub={!!(await getMember(org.id, me.id))?.roles.includes("sub")} />
+      <CurrentSessionCard org={org} memberId={me.id} view="score" isSub={!!(await getMember(org.id, me.id))?.roles.includes("sub")} />
     </main>
   );
 }

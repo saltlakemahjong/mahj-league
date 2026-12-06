@@ -1,4 +1,4 @@
-import { NightContext } from "@/app/admin/(console)/night-context";
+import { SessionContext } from "@/app/admin/(console)/session-context";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/app/components/auto-refresh";
@@ -6,8 +6,8 @@ import { Points } from "@/app/components/score-entry";
 import { listAudit, listGames, rulesFor, type AuditRow, type GameRow } from "@/lib/db-games";
 import { L } from "@/lib/labels";
 import { WINDS } from "@/lib/seating";
-import { getAdmin } from "@/lib/session";
-import { fullName, loadTonight } from "@/lib/tonight";
+import { getAdmin } from "@/lib/auth";
+import { fullName, loadCurrentLeagueSession } from "@/lib/current-session";
 import { adminConfirmAction, correctGameAction } from "../../../../score-actions";
 import { CorrectionEditor } from "./correction-editor";
 
@@ -18,7 +18,7 @@ export default async function ScoresPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ game?: string; error?: string; saved?: string; confirmed?: string; entered?: string }>;
 }) {
   const { org } = (await getAdmin())!;
-  const t = await loadTonight(org.id, (await params).id);
+  const t = await loadCurrentLeagueSession(org.id, (await params).id);
   if (!t) notFound();
   const sp = await searchParams;
   const name = (id: string | null) => (id ? fullName(t.byId.get(id)) : C.system);
@@ -52,14 +52,14 @@ export default async function ScoresPage({ params, searchParams }: {
       <div className="row" style={{ alignItems: "center" }}>
         <div style={{ flex: 1 }}>
           <h1>{C.title}</h1>
-          <NightContext session={t.session} />
+          <SessionContext leagueSession={t.leagueSession} />
           <p className="muted" style={{ margin: "4px 0 0" }}>{C.help}</p>
         </div>
         {t.rounds.some((r) => r.status === "published") && (
-          <Link className="btn" href={`/admin/sessions/${t.session.id}/scores/enter`}>{C.enterButton}</Link>
+          <Link className="btn" href={`/admin/sessions/${t.leagueSession.id}/scores/enter`}>{C.enterButton}</Link>
         )}
       </div>
-      {t.session.status === "closed" && <div className="notice">{C.closed}</div>}
+      {t.leagueSession.status === "closed" && <div className="notice">{C.closed}</div>}
       {setupNeeded && <div className="error">Scores aren&apos;t set up in the database yet. Run supabase/migrations/0003_scores_confirmations_audit.sql in Supabase.</div>}
       {sp.error && <div className="error" role="alert">{sp.error}</div>}
       {sp.saved && <div className="notice" role="status">{C.saved}</div>}
@@ -92,7 +92,7 @@ export default async function ScoresPage({ params, searchParams }: {
           <div className="stack">
             <div className="card stack">
               <div>
-                <div className="sub">{L.league.sessionName(t.session.number)} · entered by {name(pick.submitted_by)} ({pick.seats.find((s) => s.played_by === pick.submitted_by)?.wind ?? "Admin"}) · {time(pick.submitted_at)}</div>
+                <div className="sub">{L.league.sessionName(t.leagueSession.number)} · entered by {name(pick.submitted_by)} ({pick.seats.find((s) => s.played_by === pick.submitted_by)?.wind ?? "Admin"}) · {time(pick.submitted_at)}</div>
                 <h2>{label(pick)} <span className={`pill ${pick.status === "confirmed" ? "" : "warn"}`} style={{ verticalAlign: "middle" }}>{L.games.status[pick.status]}</span></h2>
               </div>
               {pick.flag_note && <div className="notice"><b>{L.games.flaggedBy(name(pick.flagged_by))}:</b> “{pick.flag_note}”</div>}
@@ -116,7 +116,7 @@ export default async function ScoresPage({ params, searchParams }: {
                 was={pick.seats.map((s) => ({ wind: s.wind, played_by: s.played_by, points: s.points }))}
                 tables={round.layout.map((tb) => ({ table: tb.table, seats: WINDS.filter((w) => tb.seats[w]).map((w) => ({ wind: w, played_by: tb.seats[w]! })) }))}
                 people={t.members.filter((m) => m.is_active && (m.roles.includes("player") || m.roles.includes("sub"))).map((m) => ({ id: m.id, name: fullName(m) }))}
-                rules={rulesFor(t.session.season)}
+                rules={rulesFor(t.leagueSession.season)}
                 action={correctGameAction}
               />
             </div>
@@ -124,7 +124,7 @@ export default async function ScoresPage({ params, searchParams }: {
           </div>
         )}
       </div>
-      {!setupNeeded && <AuditList title={`${C.log} · ${L.league.sessionName(t.session.number)}`} rows={audit} name={name} games={games} />}
+      {!setupNeeded && <AuditList title={`${C.log} · ${L.league.sessionName(t.leagueSession.number)}`} rows={audit} name={name} games={games} />}
     </>
   );
 }

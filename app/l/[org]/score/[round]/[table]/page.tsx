@@ -7,7 +7,7 @@ import { getGame, listGames, rulesFor } from "@/lib/db-games";
 import { nextGameNumber, seatedAt } from "@/lib/games";
 import { L } from "@/lib/labels";
 import { WINDS } from "@/lib/seating";
-import { getPlayer } from "@/lib/session";
+import { getPlayer } from "@/lib/auth";
 import { entryLocked } from "@/lib/timer";
 import { submitGameAction } from "../../../score-actions";
 
@@ -24,12 +24,12 @@ export default async function ScorePage({ params, searchParams }: {
   const ctx = await getRound(org.id, p.round);
   const table = Number(p.table);
   const tb = ctx?.round.layout.find((t) => t.table === table);
-  if (!ctx || !tb || ctx.round.status !== "published" || ctx.session.status === "closed") redirect(home);
+  if (!ctx || !tb || ctx.round.status !== "published" || ctx.leagueSession.status === "closed") redirect(home);
   const sp = await searchParams;
   const back = <Link href={`${home}/score`} className="sub">← {L.player.tabs.score}</Link>;
   if (!seatedAt(ctx.round.layout, table, player.id)) return <main>{back}<div className="notice">{L.score.notSeated}</div></main>;
 
-  const rules = rulesFor(ctx.session.season);
+  const rules = rulesFor(ctx.leagueSession.season);
   const fixing = sp.game ? await getGame(org.id, sp.game) : null;
   if (fixing && tb.seats.E !== player.id) return <main>{back}<div className="notice">{L.score.notEast}</div></main>;
   if (fixing && (fixing.status !== "review" || fixing.round_id !== ctx.round.id || fixing.table !== table)) redirect(home);

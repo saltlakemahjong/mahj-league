@@ -6,7 +6,7 @@ import { listSessions, openSessions, seasonsForMember, type Round } from "@/lib/
 import { L } from "@/lib/labels";
 import { loadLive } from "@/lib/live";
 import { WINDS } from "@/lib/seating";
-import { getPlayer } from "@/lib/session";
+import { getPlayer } from "@/lib/auth";
 import { StandingsView } from "./standings-view";
 
 const S = L.standings;
@@ -23,7 +23,7 @@ function tableOf(round: Round | null) {
   return out;
 }
 
-/** The night to show: an open one, else the latest night that has started. */
+/** The session to show: an open one, else the latest session that has started. */
 async function pickSession(orgId: string, memberId: string, isSub: boolean, wanted?: string) {
   const seasons = await seasonsForMember(orgId, memberId);
   const open = await openSessions(orgId, isSub ? undefined : seasons);
@@ -33,7 +33,7 @@ async function pickSession(orgId: string, memberId: string, isSub: boolean, want
   return past[0] ? { id: past[0].id, choices: [] } : null;
 }
 
-/** Phone: This night / Season standings, my rank card, full leaderboard with my row highlighted. */
+/** Phone: This session / Season standings, my rank card, full leaderboard with my row highlighted. */
 export default async function PlayerStandings({ params, searchParams }: {
   params: Promise<{ org: string }>; searchParams: Promise<{ view?: string; s?: string }>;
 }) {
@@ -48,15 +48,15 @@ export default async function PlayerStandings({ params, searchParams }: {
 
   const pick = await pickSession(org.id, me.id, isSub, sp.s);
   const live = pick ? await loadLive(org.id, pick.id) : null;
-  if (!live) return <main>{back}<h1>{S.title}</h1><div className="notice">{S.noNight}</div></main>;
+  if (!live) return <main>{back}<h1>{S.title}</h1><div className="notice">{S.noLeagueSession}</div></main>;
 
   return (
     <StandingsView
       liveSync={<Live orgId={org.id} seconds={15} />} back={back} season={season}
-      heading={`${live.league.name} · ${L.league.sessionName(live.session.number)}`}
+      heading={`${live.league.name} · ${L.league.sessionName(live.leagueSession.number)}`}
       me={{ id: me.id, name: `${me.first_name} ${me.last_name}`.trim() }} isSub={isSub}
-      rows={season ? live.season : live.tonight} moves={season ? live.seasonMoves : live.tonightMoves}
-      names={live.names} tables={tableOf(live.current)} live={live.session.status !== "closed"} waitingGames={live.waitingGames}
+      rows={season ? live.season : live.leagueSessionStandings} moves={season ? live.seasonMoves : live.leagueSessionMoves}
+      names={live.names} tables={tableOf(live.current)} live={live.leagueSession.status !== "closed"} waitingGames={live.waitingGames}
       href={(view, s = pick!.id) => `?view=${view}&s=${s}`}
       choices={pick!.choices.map((c) => ({ id: c.id, name: c.league.name }))} current={pick!.id}
     />

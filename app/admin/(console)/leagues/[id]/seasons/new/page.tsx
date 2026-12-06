@@ -5,7 +5,7 @@ import { canAdd } from "@/lib/plan";
 import { todayIn } from "@/lib/format";
 import { L } from "@/lib/labels";
 import { copySettings, defaultSettings, nextStartAfter } from "@/lib/season-plan";
-import { getAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/auth";
 import { createSeasonAction } from "../../../../../league-actions";
 import { SeasonFields } from "../../../season-fields";
 

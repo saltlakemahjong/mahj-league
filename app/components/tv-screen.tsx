@@ -14,25 +14,25 @@ import { getTheme } from "@/lib/db";
 import { L } from "@/lib/labels";
 import { leagueUrl } from "@/lib/league-url";
 import { OrgHeader, ThemeStyle } from "@/lib/theme";
-import { loadTonight } from "@/lib/tonight";
+import { loadCurrentLeagueSession } from "@/lib/current-session";
 
 type Org = { id: string; slug: string; name: string };
 
-export async function TvScreen({ org, sessionId, checkinOnly }: { org: Org; sessionId: string; checkinOnly?: boolean }) {
+export async function TvScreen({ org, leagueSessionId: leagueSessionId, checkinOnly }: { org: Org; leagueSessionId: string; checkinOnly?: boolean }) {
   const theme = await getTheme(org.id);
-  const live = checkinOnly ? null : await loadLive(org.id, sessionId);
+  const live = checkinOnly ? null : await loadLive(org.id, leagueSessionId);
   if (live?.current?.status === "published") {
     const r = live.current;
     return (
       <div className="tv">
         <Live orgId={org.id} seconds={15} />
         <ThemeStyle theme={theme} />
-        <OrgHeader name={org.name} subtitle={`${live.league.name} · ${L.league.sessionName(live.session.number)}`} theme={theme} />
+        <OrgHeader name={org.name} subtitle={`${live.league.name} · ${L.league.sessionName(live.leagueSession.number)}`} theme={theme} />
         <main className="tv-live with-tables">
           <div className="tv-left">
             <RoundClock size="tv" timer={r.timer} minutes={live.minutes} serverNow={live.serverNow} label={L.seating.round(r.number)} />
             <StandingsBoard
-              tonight={boardRows(live.tonight, live.tonightMoves, live.shortNames)} waitingGames={live.waitingGames}
+              leagueSessionStandings={boardRows(live.leagueSessionStandings, live.leagueSessionMoves, live.shortNames)} waitingGames={live.waitingGames}
               season={boardRows(live.season, live.seasonMoves, live.shortNames)}
             />
           </div>
@@ -41,11 +41,11 @@ export async function TvScreen({ org, sessionId, checkinOnly }: { org: Org; sess
       </div>
     );
   }
-  return <TvCheckIn org={org} sessionId={sessionId} theme={theme} />;
+  return <TvCheckIn org={org} leagueSessionId={leagueSessionId} theme={theme} />;
 }
 
-async function TvCheckIn({ org, sessionId, theme }: { org: Org; sessionId: string; theme: Awaited<ReturnType<typeof getTheme>> }) {
-  const t = await loadTonight(org.id, sessionId);
+async function TvCheckIn({ org, leagueSessionId: leagueSessionId, theme }: { org: Org; leagueSessionId: string; theme: Awaited<ReturnType<typeof getTheme>> }) {
+  const t = await loadCurrentLeagueSession(org.id, leagueSessionId);
   if (!t) notFound();
   const url = await leagueUrl(org.slug);
   const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
@@ -55,7 +55,7 @@ async function TvCheckIn({ org, sessionId, theme }: { org: Org; sessionId: strin
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <AutoRefresh seconds={8} />
       <ThemeStyle theme={theme} />
-      <OrgHeader name={org.name} subtitle={`${t.session.league.name} · ${L.league.sessionName(t.session.number)}`} theme={theme} />
+      <OrgHeader name={org.name} subtitle={`${t.leagueSession.league.name} · ${L.league.sessionName(t.leagueSession.number)}`} theme={theme} />
       <main style={{ flex: 1, display: "grid", placeItems: "center", textAlign: "center", padding: 32 }}>
         <div className="stack" style={{ alignItems: "center", gap: 24 }}>
           <h1 style={{ fontSize: 56 }}>{L.playerCheckin.imHere}?</h1>

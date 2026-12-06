@@ -10,8 +10,8 @@ const V = L.live;
 const PILL: Record<TileState, string> = { done: "ok", playing: "info", waiting: "wait", with_you: "warn", not_started: "grey" };
 
 /** Round control: table status grid and the "Needs you" list. */
-export async function RoundStatus({ orgId, session, round, rounds, names, called, started }: {
-  orgId: string; session: SessionFull; round: Round; rounds: Round[]; names: Map<string, string>; called: boolean; started: boolean;
+export async function RoundStatus({ orgId, leagueSession: leagueSession, round, rounds, names, called, started }: {
+  orgId: string; leagueSession: SessionFull; round: Round; rounds: Round[]; names: Map<string, string>; called: boolean; started: boolean;
 }) {
   let games: GameRow[] = [];
   try {
@@ -19,20 +19,20 @@ export async function RoundStatus({ orgId, session, round, rounds, names, called
   } catch {
     return null; // scores aren't set up in the database yet
   }
-  const requests = await listRequests(orgId, { sessionIds: [session.id], status: ["pending"] });
-  return <RoundStatusView sessionId={session.id} games={games} requests={requests} rules={rulesFor(session.season)}
+  const requests = await listRequests(orgId, { leagueSessionIds: [leagueSession.id], status: ["pending"] });
+  return <RoundStatusView leagueSessionId={leagueSession.id} games={games} requests={requests} rules={rulesFor(leagueSession.season)}
     round={round} names={names} called={called} started={started} />;
 }
 
 /** The view, no database (also used by /demo/round-control). */
-export function RoundStatusView({ sessionId, games, requests, rules, round, names, called, started = true }: {
-  sessionId: string; games: GameRow[]; requests: Pick<SubRequest, "id" | "member_id" | "from_round" | "requested_sub_id">[];
+export function RoundStatusView({ leagueSessionId: leagueSessionId, games, requests, rules, round, names, called, started = true }: {
+  leagueSessionId: string; games: GameRow[]; requests: Pick<SubRequest, "id" | "member_id" | "from_round" | "requested_sub_id">[];
   rules: ScoringRules; round: Pick<Round, "id" | "number" | "layout">; names: Map<string, string>; called: boolean;
   /** false until the round timer is started: empty tables show "Not started". */
   started?: boolean;
 }) {
   const name = (id: string | null) => (id ? names.get(id) ?? "?" : "?");
-  const scores = `/admin/sessions/${sessionId}/scores`;
+  const scores = `/admin/sessions/${leagueSessionId}/scores`;
   const thisRound = games.filter((g) => g.round_id === round.id);
 
   // ---- Needs you: disputes first, then games waiting on a confirm, then sub requests ----

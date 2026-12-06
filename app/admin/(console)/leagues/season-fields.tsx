@@ -1,6 +1,6 @@
 import { L } from "@/lib/labels";
 import { SessionDates } from "./session-dates";
-import { FREQUENCIES, LOCATION_MAX, timeInput, type NightPlace, type SeasonSettings } from "@/lib/season-plan";
+import { FREQUENCIES, LOCATION_MAX, timeInput, type LeagueSessionPlace, type SeasonSettings } from "@/lib/season-plan";
 
 const S = L.season;
 
@@ -15,7 +15,7 @@ const Radio = ({ name, value, checked, label }: { name: string; value: string; c
 );
 
 /** Every setting a season owns. Used on "New season" and on the season's own page. */
-export function SeasonFields({ s, place }: { s: SeasonSettings; place?: Partial<NightPlace> }) {
+export function SeasonFields({ s, place }: { s: SeasonSettings; place?: Partial<LeagueSessionPlace> }) {
   return (
     <div className="stack">
       <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
@@ -27,7 +27,7 @@ export function SeasonFields({ s, place }: { s: SeasonSettings; place?: Partial<
               {FREQUENCIES.map((f) => <option key={f} value={f}>{S.frequencies[f]}</option>)}
             </select>
           </label>
-          <Num name="nights_count" label={S.nightsCount} value={s.nights_count} min={1} max={52} />
+          <Num name="nights_count" label={S.leagueSessionsCount} value={s.nights_count} min={1} max={52} />
         </div>
         <SessionDates initial={{ start: s.start_date, frequency: s.frequency, count: String(s.nights_count) }} />
         <div className="row">
@@ -38,9 +38,9 @@ export function SeasonFields({ s, place }: { s: SeasonSettings; place?: Partial<
       </fieldset>
 
       <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend><h3 style={{ margin: "0 0 6px" }}>{S.nights}</h3></legend>
+        <legend><h3 style={{ margin: "0 0 6px" }}>{S.leagueSessions}</h3></legend>
         <div className="row">
-          <Num name="rounds_per_session" label={S.roundsPerNight} value={s.rounds_per_session} min={1} max={6} />
+          <Num name="rounds_per_session" label={S.roundsPerLeagueSession} value={s.rounds_per_session} min={1} max={6} />
           <Num name="round_minutes" label={S.roundMinutes} value={s.round_minutes} min={5} max={240} />
           <Num name="scoring.max_games" label={S.maxGames} value={s.scoring.max_games} min={1} max={10} />
           <Num name="games_counted" label={S.gamesCounted} value={s.games_counted} min={1} max={10} />

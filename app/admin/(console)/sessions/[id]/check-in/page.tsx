@@ -1,4 +1,4 @@
-import { NightContext } from "@/app/admin/(console)/night-context";
+import { SessionContext } from "@/app/admin/(console)/session-context";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
@@ -7,8 +7,8 @@ import type { MemberWithRoles } from "@/lib/db";
 import type { Attendance } from "@/lib/db-league";
 import { L } from "@/lib/labels";
 import { leagueUrl } from "@/lib/league-url";
-import { getAdmin } from "@/lib/session";
-import { defaultMethod, fullName, loadTonight } from "@/lib/tonight";
+import { getAdmin } from "@/lib/auth";
+import { defaultMethod, fullName, loadCurrentLeagueSession } from "@/lib/current-session";
 import { adminAttendance, adminUndo, buildRoundAction, checkInFromRoster, openCheckInAction, walkInAction } from "../../../../league-actions";
 
 const STATUS_LABEL = { here: L.checkin.here, late: L.checkin.late, no_show: L.checkin.noShow, out: L.checkin.out } as const;
@@ -17,7 +17,7 @@ export default async function CheckInPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ walkin?: string; error?: string }>;
 }) {
   const { org } = (await getAdmin())!;
-  const t = await loadTonight(org.id, (await params).id);
+  const t = await loadCurrentLeagueSession(org.id, (await params).id);
   if (!t) notFound();
   const sp = await searchParams;
   const url = await leagueUrl(org.slug);
@@ -32,11 +32,11 @@ export default async function CheckInPage({ params, searchParams }: {
       <AutoRefresh seconds={8} />
       <div className="row" style={{ alignItems: "center" }}>
         <div style={{ flex: 1 }}>
-          <h1>{L.admin.tonight.checkin}</h1>
-          <NightContext session={t.session} />
-          {t.session.status === "scheduled" && (
+          <h1>{L.admin.thisSession.checkin}</h1>
+          <SessionContext leagueSession={t.leagueSession} />
+          {t.leagueSession.status === "scheduled" && (
             <form action={openCheckInAction} className="row" style={{ alignItems: "center", marginTop: 8 }}>
-              <input type="hidden" name="session" value={t.session.id} />
+              <input type="hidden" name="session" value={t.leagueSession.id} />
               <span className="notice" style={{ margin: 0 }}>{L.checkin.plannedHelp}</span>
               <button className="btn">{L.league.openCheckIn}</button>
             </form>
@@ -44,13 +44,13 @@ export default async function CheckInPage({ params, searchParams }: {
         </div>
         {t.rounds.length === 0 ? (
           <form action={buildRoundAction} className="stack" style={{ gap: 4, alignItems: "end" }}>
-            <input type="hidden" name="session" value={t.session.id} />
+            <input type="hidden" name="session" value={t.leagueSession.id} />
             <input type="hidden" name="round" value="1" />
             <input type="hidden" name="method" value={defaultMethod(t, 1)} />
             <button className="btn">{L.checkin.startRound}</button>
             <span className="sub">{L.checkin.startRoundHelp}</span>
           </form>
-        ) : <Link className="btn" href={`/admin/sessions/${t.session.id}/seating`}>{L.checkin.seatingLink}</Link>}
+        ) : <Link className="btn" href={`/admin/sessions/${t.leagueSession.id}/seating`}>{L.checkin.seatingLink}</Link>}
       </div>
 
       <div className="row" style={{ gap: 10 }}>
@@ -72,11 +72,11 @@ export default async function CheckInPage({ params, searchParams }: {
           <div className="card stack" style={{ alignItems: "center", textAlign: "center" }}>
             <div className="qr-box" style={{ padding: 10 }} dangerouslySetInnerHTML={{ __html: svg }} role="img" aria-label={`QR code for ${url}`} />
             <p className="muted" style={{ margin: 0, fontSize: 14 }}>{L.checkin.qrHelp}</p>
-            <Link className="btn secondary small" href={`/admin/tv/${t.session.id}?view=checkin`} target="_blank">{L.checkin.tv}</Link>
+            <Link className="btn secondary small" href={`/admin/tv/${t.leagueSession.id}?view=checkin`} target="_blank">{L.checkin.tv}</Link>
           </div>
 
           <form action={walkInAction} className="card stack">
-            <input type="hidden" name="session" value={t.session.id} />
+            <input type="hidden" name="session" value={t.leagueSession.id} />
             <h2>{L.checkin.walkInTitle}</h2>
             <p className="muted" style={{ margin: 0, fontSize: 14 }}>{L.checkin.walkInHelp}</p>
             <label>{L.roster.firstName}<input name="first_name" required /></label>
@@ -91,7 +91,7 @@ export default async function CheckInPage({ params, searchParams }: {
 
           {others.length > 0 && (
             <form action={checkInFromRoster} className="card stack">
-              <input type="hidden" name="session" value={t.session.id} />
+              <input type="hidden" name="session" value={t.leagueSession.id} />
               <input type="hidden" name="as" value="player" />
               <label>{L.checkin.fromRoster}
                 <select name="member" required style={{ minHeight: 48, borderRadius: 10, font: "600 16px var(--f-body)" }}>
@@ -108,7 +108,7 @@ export default async function CheckInPage({ params, searchParams }: {
   );
 }
 
-function People({ title, people, t }: { title: string; people: MemberWithRoles[]; t: NonNullable<Awaited<ReturnType<typeof loadTonight>>> }) {
+function People({ title, people, t }: { title: string; people: MemberWithRoles[]; t: NonNullable<Awaited<ReturnType<typeof loadCurrentLeagueSession>>> }) {
   const sorted = [...people].sort((a, b) => fullName(a).localeCompare(fullName(b)));
   return (
     <table className="list rows-on-phone">
@@ -133,7 +133,7 @@ function People({ title, people, t }: { title: string; people: MemberWithRoles[]
               </td>
               <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                 <form action={adminAttendance} style={{ display: "inline-flex", gap: 6 }}>
-                  <input type="hidden" name="session" value={t.session.id} />
+                  <input type="hidden" name="session" value={t.leagueSession.id} />
                   <input type="hidden" name="member" value={m.id} />
                   {a?.status !== "here" && <button className="btn small" name="status" value="here">{L.checkin.checkIn}</button>}
                   {!a && <button className="btn secondary small" name="status" value="no_show">{L.checkin.noShow}</button>}

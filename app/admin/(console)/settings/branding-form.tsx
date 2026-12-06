@@ -128,7 +128,7 @@ export function BrandingForm({ initial, fonts, clubName, contactEmail }: {
             <div style={{ border: "8px solid #111", borderRadius: 28, overflow: "hidden", background: "var(--c-bg)", color: "var(--c-text)", fontFamily: "var(--f-body)", minHeight: 380 }}>
               {header()}
               <div className="stack" style={{ padding: 12, gap: 10 }}>
-                <h2 style={{ fontSize: 18 }}>Tonight</h2>
+                <h2 style={{ fontSize: 18 }}>{L.standings.thisSession}</h2>
                 <div className="card" style={{ padding: 10 }}>
                   <div className="org-sub" style={{ fontSize: 10 }}>Round 1 · Your table</div>
                   <div style={{ fontWeight: 800 }}>Table 3 · East</div>
@@ -143,7 +143,7 @@ export function BrandingForm({ initial, fonts, clubName, contactEmail }: {
             <div className="sub" style={{ marginBottom: 4 }}>{S.previewTv}</div>
             <div style={{ border: "6px solid #111", borderRadius: 6, overflow: "hidden", background: "var(--c-bg)", color: "var(--c-text)", fontFamily: "var(--f-body)", aspectRatio: "16 / 9" }}>
               {header(true)}
-              <div className="band" style={{ padding: "4px 12px 8px" }}><h1 style={{ fontSize: 16 }}>Tonight&apos;s top 10</h1></div>
+              <div className="band" style={{ padding: "4px 12px 8px" }}><h1 style={{ fontSize: 16 }}>{L.standings.sessionTop}</h1></div>
               <div style={{ padding: "6px 12px", fontSize: 12 }}>
                 {["Joan W.", "Kara B.", "Priya S."].map((n, i) => (
                   <div key={n} className="row" style={{ justifyContent: "space-between", borderBottom: "1px solid var(--c-line)", padding: "3px 0" }}>

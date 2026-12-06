@@ -149,7 +149,7 @@ export type AuditEntry = { action: string; reason: string; before: Game; after: 
 export type CorrectionResult = { ok: true; game: Game; audit: AuditEntry } | { ok: false; error: string };
 
 /**
- * Applies an Admin correction. Works for any game: tonight's, an earlier round,
+ * Applies an Admin correction. Works for any game: this session's, an earlier round,
  * or a closed session. A reason is required and the audit entry keeps before and after.
  */
 export function correctGame(before: Game, c: Correction, ctx: CorrectionContext): CorrectionResult {

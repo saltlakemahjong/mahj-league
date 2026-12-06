@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { L } from "@/lib/labels";
 import { authClient } from "@/lib/supabase";
-import { getPlatformOwner } from "@/lib/session";
+import { getPlatformOwner } from "@/lib/auth";
 import { ThemeStyle } from "@/lib/theme";
 import { adminSignOut } from "../admin/actions";
 

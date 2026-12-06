@@ -1,9 +1,9 @@
 # GAPS: app vs. designs, prototype handoff and CLAUDE.md
 
-Audited 2026-11-28 on localhost (SLMC club, Monday Mahj Night · Night 1).
+Audited 2026-11-28 on localhost (SLMC club, Monday Mahj · Session 1).
 Sources: the 14 design boards in `mahj-league-app-designs/`, `PROTOTYPE-HANDOFF.md`, `Mahjong Tournament App Product Spec v1.pdf`, and `CLAUDE.md`.
 
-**Groups:** **MUST** = used by an Admin, player or the TV on a league night · **SHOULD** = before selling (club/owner features, polish) · **LATER** = nice to have · **KATIE** = Katie does it in Club settings → Branding (no code)
+**Groups:** **MUST** = used by an Admin, player or the TV during a league session · **SHOULD** = before selling (club/owner features, polish) · **LATER** = nice to have · **KATIE** = Katie does it in Club settings → Branding (no code)
 **Status:** Missing = not in the app · Partly = some of it is there
 
 Fixed so far: TV table assignments, and (2026-11-28) the 7 items marked "Built 2026-11-28" below.
@@ -13,8 +13,8 @@ Fixed so far: TV table assignments, and (2026-11-28) the 7 items marked "Built 2
 ## Phone · 1 Check-in (Main)
 - [ ] **KATIE** · Branding, no code · SLMC look is off: phones, Admin and TV show the product default (Inter font, teal, plain header). Design has the striped header with scallop, Fraunces/Montserrat, sage/slate. *Fix in Club settings → Branding (no code).*
 - [ ] **KATIE** · Branding, no code · SLMC logo not uploaded (initials "SLM" shown). *Club settings → Branding.*
-- [ ] **SHOULD** · Missing · Night band under the header ("Night 2 · Tue, Dec 1").
-- [ ] **LATER** · Missing · Doors / play-starts time for a night (no field for it).
+- [ ] **SHOULD** · Missing · Session band under the header ("Session 2 · Tue, Dec 1").
+- [ ] **LATER** · Missing · Doors / play-starts time for a session (no field for it).
 - [ ] **LATER** · Missing · "Players checked in 27 of 36" counter on the phone.
 
 ## Phone · 2 My Table
@@ -32,11 +32,11 @@ Fixed so far: TV table assignments, and (2026-11-28) the 7 items marked "Built 2
 - [x] Built · "Look right?" review, Submit / Go back, tablemates Confirm or Flag with a note, auto-confirm, East fixes or sends to Admin.
 
 ## Phone · 4 Standings
-- [x] **MUST** · Built 2026-11-28 · Player standings screen ("See standings" on the phone): This night / Season toggle, "your rank" card (points, mahjongs, throw-ins, up/down since last round / last night), full leaderboard with your row highlighted and a YOU tag. Sample: /demo/standings.
+- [x] **MUST** · Built 2026-11-28 · Player standings screen ("See standings" on the phone): This session / Season toggle, "your rank" card (points, mahjongs, throw-ins, up/down since last round / last session), full leaderboard with your row highlighted and a YOU tag. Sample: /demo/standings.
 - [ ] **SHOULD** · Missing · My game history (games, points, wins, throw-ins) across seasons.
 
 ## Phone · 5a Request a Sub / 5b Sub Requested
-- [x] Built · pick a night, rest-of-night from a round, optionally name a sub, cancel, subs set their own availability.
+- [x] Built · pick a session, rest-of-session from a round, optionally name a sub, cancel, subs set their own availability.
 - [ ] **LATER** · Partly · "Sub Requested" step-by-step timeline (sent → contact sub → approved → checks in).
 - [ ] **LATER** · Missing · Subs join the pool themselves from a link (Admin adds them today).
 
@@ -47,12 +47,12 @@ Fixed so far: TV table assignments, and (2026-11-28) the 7 items marked "Built 2
 ---
 
 ## Admin · Top bar (on every design board)
-- [ ] **SHOULD** · Missing · Night status bar: "Night 2 of 5 · Round 1 of 2 live", dispute count, sub-request count, Open TV display, and links to the night's screens (Check-in, Tables, Round control, Corrections) from anywhere.
+- [ ] **SHOULD** · Missing · Session status bar: "Session 2 of 5 · Round 1 of 2 live", dispute count, sub-request count, Open TV display, and links to the session's screens (Check-in, Tables, Round control, Corrections) from anywhere.
 
 ## Admin · A Round control (AdminRound)
-- [x] Built · timer, Pause, +5 min, Call time (voids games in play), Undo, closes night and opens the next.
+- [x] Built · timer, Pause, +5 min, Call time (voids games in play), Undo, closes session and opens the next.
 - [x] **MUST** · Built 2026-11-28 · Table status grid: games done per table (2 of 4), In play, Waiting on confirm, East checking, Disputed, Done. Tap a table with a problem to open that game. Sample: /demo/round-control.
-- [x] **MUST** · Built 2026-11-28 · "Needs you" list: disputes (with who flagged and what they said), games waiting on a confirm (with who hasn't confirmed), tonight's sub requests. Each links straight to that game in Score corrections, or the request on Subs.
+- [x] **MUST** · Built 2026-11-28 · "Needs you" list: disputes (with who flagged and what they said), games waiting on a confirm (with who hasn't confirmed), this session's sub requests. Each links straight to that game in Score corrections, or the request on Subs.
 - [x] **MUST** · Built 2026-11-28 · Admin confirms a game tablemates haven't: Score corrections → "Waiting for tablemates" → Confirm this game (reason required, audit log).
 - [x] **MUST** · Built 2026-11-28 · Start timer warns and blocks when a seated player isn't checked in (names shown, links to Check-in and Seating).
 
@@ -66,15 +66,15 @@ Fixed so far: TV table assignments, and (2026-11-28) the 7 items marked "Built 2
 - [ ] **SHOULD** · Partly · Warn when **standings** change after tables are built (only attendance changes warn today).
 - [ ] **SHOULD** · Missing · Marking a seated player Out doesn't prompt for a sub (has to be done separately on Seating).
 - [ ] **SHOULD** · Partly · Swap by drag or tap-two-players (today two dropdowns).
-- [ ] **LATER** · Missing · Rank number and "MOVED" tag on each seat; browse any past night/round's tables.
+- [ ] **LATER** · Missing · Rank number and "MOVED" tag on each seat; browse any past session/round's tables.
 
 ## Admin · A Roster (AdminRoster)
-- [x] Built · add, edit, delete, CSV import with column matching and duplicate matching, PIN reset, tonight's table per player.
+- [x] Built · add, edit, delete, CSV import with column matching and duplicate matching, PIN reset, this session's table per player.
 - [ ] **LATER** · Missing · Check-in status + filter chips on the Roster (they live on the Check-in page instead).
 - [ ] **LATER** · Missing · Skill level field.
 
 ## Admin · A Season setup (AdminSetup)
-- [x] Built · name, dates, how often, nights, rounds, minutes, games, best-N count, all scoring values, auto-confirm, seating methods incl. avoid repeat opponents.
+- [x] Built · name, dates, how often, sessions, rounds, minutes, games, best-N count, all scoring values, auto-confirm, seating methods incl. avoid repeat opponents.
 - [ ] **SHOULD** · Missing · One-day Tournaments (separate from leagues). Plans already promise them.
 - [ ] **LATER** · Missing · Saved scoring presets and card year.
 - [ ] **LATER** · Missing · "Who keeps score" (East / any player) and "late arrival points per missed game" settings.
@@ -82,22 +82,22 @@ Fixed so far: TV table assignments, and (2026-11-28) the 7 items marked "Built 2
 
 ## Admin · A Sub requests (AdminSubs)
 - [x] Built · approve, decline, assign someone else, book a sub yourself, Copy message, sub pool with availability.
-- [ ] **SHOULD** · Partly · "Book a sub yourself" offers Rounds 2–6 even when a night has 2 rounds.
+- [ ] **SHOULD** · Partly · "Book a sub yourself" offers Rounds 2–6 even when a session has 2 rounds.
 - [ ] **LATER** · Missing · "Subbed 4 times" count next to each sub.
 
 ## Admin · Check-in
 - [x] Built · Here / Late / Out / No-show / Undo, walk-ins, QR on TV.
 
 ## Admin · Export
-- [x] Built · CSV with season rank, totals, each night, this night's rounds.
+- [x] Built · CSV with season rank, totals, each session, this session's rounds.
 
 ---
 
 ## TV · Display
-- [x] Built · round timer, tonight top 10 ↔ season top 10, movement arrows, T-ranks, check-in QR before tables are posted.
+- [x] Built · round timer, this session top 10 ↔ season top 10, movement arrows, T-ranks, check-in QR before tables are posted.
 - [x] **MUST** · Built 2026-11-28 · Table assignments on the TV ("Find your name": Table 1 E/S/W/N…).
-- [ ] **SHOULD** · Partly · Rotate check-in QR / tables / standings during the night (QR disappears once tables post).
-- [x] **MUST** · Built 2026-11-28 · Private TV link with no login (Admin → Player sign-in QR → TV screen link): Copy, Open TV, Make a new link (old one stops working). Shows tonight's night by itself every week; asks which league if several are open. View only.
+- [ ] **SHOULD** · Partly · Rotate check-in QR / tables / standings during the session (QR disappears once tables post).
+- [x] **MUST** · Built 2026-11-28 · Private TV link with no login (Admin → Player sign-in QR → TV screen link): Copy, Open TV, Make a new link (old one stops working). Shows the current session by itself every week; asks which league if several are open. View only.
 
 ---
 
@@ -117,7 +117,7 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 | Feature | Status |
 |---|---|
 | Roles: Player phone, Admin console, TV | Built |
-| League season with dated nights | Built |
+| League season with dated sessions | Built |
 | One-day tournament | Missing (SHOULD, listed above) |
 | Logo upload on phones, Admin, TV | Built (SLMC logo not uploaded yet) |
 | Editable scoring values, NMJL defaults | Built |
@@ -125,7 +125,7 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 | 2 rounds, 4 games / 60 min, best 3 | Built |
 | Server timer, pause, +5 min | Built |
 | Call time voids game in play, locks entry | Built |
-| Final call time saves night, opens next, undo | Built |
+| Final call time saves session, opens next, undo | Built |
 | Tablemates confirm, auto-confirm 5 min | Built |
 | Flag goes to East, East fixes or sends to Admin | Built |
 | Admin corrects any game with reason, audit log | Built |
@@ -140,15 +140,15 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 | Warning: standings changed after tables built | Missing (SHOULD, listed above) |
 | Session and season standings, live | Built (Admin, TV and phone) |
 | Tie-breakers and "T-2" | Built |
-| TV arrows, tonight ↔ season top 10 | Built |
+| TV arrows, this session ↔ season top 10 | Built |
 | Phone "I'm here" / "Running late" | Built |
 | Admin check-in, no-show, mark out, undo, walk-ins | Built |
 | CSV import | Built (any CSV, Admin matches columns) |
 | QR on TV and Roster | Built |
 | Roster add / edit / delete | Built |
 | Tap a table to see who's seated there | Built |
-| Sub pool with per-night availability | Built |
-| Player requests sub (rest of night or future night), names one | Built |
+| Sub pool with per-session availability | Built |
+| Player requests sub (rest of session or future session), names one | Built |
 | Admin approves, declines, assigns someone else | Built |
 | Marking a seated player out prompts for a sub | Missing (SHOULD, listed above) |
 | Sub scores credit the player; game records who played | Built |
@@ -174,7 +174,7 @@ Every feature in `PROTOTYPE-HANDOFF.md`, marked against the app.
 
 | Group | Open | Done |
 |---|---|---|
-| MUST for Night 1 | 0 | 9 |
+| MUST for Session 1 | 0 | 9 |
 | KATIE (Branding, no code) | 2 | 0 |
 | SHOULD before selling | 14 | 0 |
 | LATER | 17 | 0 |

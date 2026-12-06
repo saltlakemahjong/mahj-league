@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { isHex } from "@/lib/contrast";
 import { addAdmin, removeAdmin, saveTheme, updateClubDetails, uploadClubImage, type ThemeInput } from "@/lib/db-club";
 import { getTheme } from "@/lib/db";
-import { requireOpenAdmin } from "@/lib/session";
+import { requireOpenAdmin } from "@/lib/auth";
 import { DEFAULT_THEME, FONTS } from "@/lib/theme";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();

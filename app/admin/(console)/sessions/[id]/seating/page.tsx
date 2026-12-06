@@ -1,11 +1,11 @@
-import { NightContext } from "@/app/admin/(console)/night-context";
+import { SessionContext } from "@/app/admin/(console)/session-context";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/app/components/auto-refresh";
 import { L } from "@/lib/labels";
 import { WINDS, seatedIds, type Method } from "@/lib/seating";
-import { getAdmin } from "@/lib/session";
-import { defaultMethod, fullName, hereIds, loadTonight, roundWarnings } from "@/lib/tonight";
+import { getAdmin } from "@/lib/auth";
+import { defaultMethod, fullName, hereIds, loadCurrentLeagueSession, roundWarnings } from "@/lib/current-session";
 import { buildRoundAction, publishRoundAction } from "../../../../league-actions";
 import { SeatEditor } from "./seat-editor";
 import { Bench } from "./bench";
@@ -14,10 +14,10 @@ export default async function SeatingPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ round?: string; error?: string; done?: string }>;
 }) {
   const { org } = (await getAdmin())!;
-  const t = await loadTonight(org.id, (await params).id);
+  const t = await loadCurrentLeagueSession(org.id, (await params).id);
   if (!t) notFound();
   const sp = await searchParams;
-  const total = Math.max(t.session.season.rounds_per_session, t.rounds.length);
+  const total = Math.max(t.leagueSession.season.rounds_per_session, t.rounds.length);
   const n = Math.min(Math.max(1, Number(sp.round) || (t.rounds.at(-1)?.number ?? 1)), total);
   const round = t.rounds.find((r) => r.number === n);
   const canBuild = n === 1 || t.rounds.some((r) => r.number === n - 1);
@@ -38,13 +38,13 @@ export default async function SeatingPage({ params, searchParams }: {
       <div className="row" style={{ alignItems: "center" }}>
         <div style={{ flex: 1 }}>
           <h1>{L.seating.title}</h1>
-          <NightContext session={t.session} />
+          <SessionContext leagueSession={t.leagueSession} />
           <p className="muted" style={{ margin: "4px 0 0" }}>
             {here.players.length} {L.league.players} {L.checkin.here.toLowerCase()} · {here.subs.length} {L.checkin.subs.toLowerCase()} {L.checkin.here.toLowerCase()}
           </p>
         </div>
-        <Link className="btn secondary" href={`/admin/sessions/${t.session.id}/scores`}>{L.corrections.title}</Link>
-        <Link className="btn" href={`/admin/sessions/${t.session.id}/live`}>{L.live.nav} →</Link>
+        <Link className="btn secondary" href={`/admin/sessions/${t.leagueSession.id}/scores`}>{L.corrections.title}</Link>
+        <Link className="btn" href={`/admin/sessions/${t.leagueSession.id}/live`}>{L.live.nav} →</Link>
       </div>
 
       <nav className="row" aria-label="Rounds">
@@ -61,7 +61,7 @@ export default async function SeatingPage({ params, searchParams }: {
 
       {canBuild && (
         <form action={buildRoundAction} className="card row" style={{ alignItems: "end" }}>
-          <input type="hidden" name="session" value={t.session.id} />
+          <input type="hidden" name="session" value={t.leagueSession.id} />
           <input type="hidden" name="round" value={n} />
           {round && <input type="hidden" name="round_id" value={round.id} />}
           <label style={{ flex: "0 1 260px" }}>{L.seating.method}
@@ -99,7 +99,7 @@ export default async function SeatingPage({ params, searchParams }: {
             {warn && warn.unseatedSubs.length > 0 && <span className="pill grey">{L.seating.subsBench}: {warn.unseatedSubs.map(name).join(", ")}</span>}
           </div>
           <Bench
-            sessionId={t.session.id} roundId={round.id}
+            leagueSessionId={t.leagueSession.id} roundId={round.id}
             tables={round.layout.map((tb) => ({
               table: tb.table, size: tb.size,
               seats: WINDS.filter((w) => tb.seats[w]).map((w) => {
@@ -111,7 +111,7 @@ export default async function SeatingPage({ params, searchParams }: {
             subs={benchSubs}
           />
           <SeatEditor
-            sessionId={t.session.id} roundId={round.id} layout={round.layout} name={name}
+            leagueSessionId={t.leagueSession.id} roundId={round.id} layout={round.layout} name={name}
             subs={benchSubs}
             waiting={[...(warn?.unseated ?? []), ...(warn?.unseatedSubs ?? [])].map((id) => ({ id, name: name(id) }))}
           />

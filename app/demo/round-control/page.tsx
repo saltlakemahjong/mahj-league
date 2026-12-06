@@ -34,8 +34,8 @@ export default function RoundControlDemo() {
   return (
     <div style={{ padding: "24px 32px 60px", maxWidth: 1200, margin: "0 auto" }} className="stack">
       <ThemeStyle theme={null} />
-      <h2 className="muted">Admin · Round control (sample night, Round 2)</h2>
-      <RoundStatusView sessionId="demo" games={games} requests={requests} rules={NMJL_DEFAULT}
+      <h2 className="muted">Admin · Round control (sample session, Round 2)</h2>
+      <RoundStatusView leagueSessionId="demo" games={games} requests={requests} rules={NMJL_DEFAULT}
         round={{ id: "r2", number: 2, layout }} names={names} called={false} />
     </div>
   );

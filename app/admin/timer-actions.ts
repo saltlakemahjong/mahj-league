@@ -4,12 +4,12 @@
 // The server's clock is used for every timestamp.
 import { redirect } from "next/navigation";
 import {
-  getSession, listRounds, openNextNight, saveRoundTimer, setSessionStatus, unopenNight,
+  getLeagueSession, listRounds, openNextLeagueSession, saveRoundTimer, setSessionStatus, unopenLeagueSession,
 } from "@/lib/db-league";
 import { L } from "@/lib/labels";
-import { requireOpenAdmin } from "@/lib/session";
+import { requireOpenAdmin } from "@/lib/auth";
 import { applyTimer, type TimerAction } from "@/lib/timer";
-import { fullName, loadTonight, roundWarnings } from "@/lib/tonight";
+import { fullName, loadCurrentLeagueSession, roundWarnings } from "@/lib/current-session";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const ACTIONS: TimerAction[] = ["start", "pause", "resume", "add", "call", "undo_call"];
@@ -17,16 +17,16 @@ const ACTIONS: TimerAction[] = ["start", "pause", "resume", "add", "call", "undo
 export async function timerAction(form: FormData) {
   const admin = await requireOpenAdmin(); // signed in, club not locked
   const { org } = admin;
-  const session = await getSession(org.id, str(form, "session"));
-  if (!session) redirect("/admin/leagues");
-  const round = (await listRounds(org.id, session.id)).find((r) => r.id === str(form, "round_id"));
-  const back = `/admin/sessions/${session.id}/live?round=${round?.number ?? 1}`;
+  const leagueSession = await getLeagueSession(org.id, str(form, "session"));
+  if (!leagueSession) redirect("/admin/leagues");
+  const round = (await listRounds(org.id, leagueSession.id)).find((r) => r.id === str(form, "round_id"));
+  const back = `/admin/sessions/${leagueSession.id}/live?round=${round?.number ?? 1}`;
   const action = str(form, "action") as TimerAction;
   if (!round || !ACTIONS.includes(action)) redirect(back);
 
   // Start is blocked while anyone seated hasn't checked in (handoff stress test 2).
   if (action === "start") {
-    const t = await loadTonight(org.id, session.id);
+    const t = await loadCurrentLeagueSession(org.id, leagueSession.id);
     const absent = t ? roundWarnings(t, round).absent : [];
     if (absent.length) redirect(`${back}&error=${encodeURIComponent(`${L.timer.absentBlock} ${absent.map((id) => fullName(t!.byId.get(id))).join(", ")}. ${L.timer.absentFix}`)}`);
   }
@@ -34,20 +34,20 @@ export async function timerAction(form: FormData) {
   const r = applyTimer(round.timer, action, Date.now());
   if (!r.ok) redirect(`${back}&error=${encodeURIComponent(r.error)}`);
 
-  const isLast = round.number >= session.season.rounds_per_session;
+  const isLast = round.number >= leagueSession.season.rounds_per_session;
   let msg = "";
   try {
-    if (action === "call" && isLast && session.status !== "closed") {
-      // Last round: save (close) this night and open the season's next planned night.
-      const next = await openNextNight(org.id, session);
+    if (action === "call" && isLast && leagueSession.status !== "closed") {
+      // Last round: save (close) this session and open the season's next planned session.
+      const next = await openNextLeagueSession(org.id, leagueSession);
       await saveRoundTimer(org.id, round.id, r.state, next?.id ?? null);
-      await setSessionStatus(org.id, session.id, "closed");
+      await setSessionStatus(org.id, leagueSession.id, "closed");
       msg = next ? L.timer.closedNext(next.number) : L.timer.closedLast;
-    } else if (action === "undo_call" && (round.opened_session_id || session.status === "closed")) {
-      // Put the next night back to planned (left open if someone already checked in to it).
-      if (round.opened_session_id) await unopenNight(org.id, round.opened_session_id);
+    } else if (action === "undo_call" && (round.opened_session_id || leagueSession.status === "closed")) {
+      // Put the next session back to planned (left open if someone already checked in to it).
+      if (round.opened_session_id) await unopenLeagueSession(org.id, round.opened_session_id);
       await saveRoundTimer(org.id, round.id, r.state, null);
-      await setSessionStatus(org.id, session.id, "live");
+      await setSessionStatus(org.id, leagueSession.id, "live");
       msg = L.timer.undone;
     } else {
       await saveRoundTimer(org.id, round.id, r.state);

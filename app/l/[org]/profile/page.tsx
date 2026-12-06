@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getMember, getOrgBySlug } from "@/lib/db";
 import { L } from "@/lib/labels";
-import { getPlayer, seasonExpiry } from "@/lib/session";
+import { getPlayer, seasonExpiry } from "@/lib/auth";
 import { playerSignOut } from "../actions";
 import { changePinAction, saveProfileAction } from "./actions";
 

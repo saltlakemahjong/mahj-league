@@ -24,7 +24,7 @@ export default async function StandingsDemo({ searchParams }: { searchParams: Pr
     <div className="phone">
       <ThemeStyle theme={null} />
       <StandingsView
-        back={<Link href="#" className="sub">← Back</Link>} season={season} heading="Monday Mahj Night · Night 2"
+        back={<Link href="#" className="sub">← Back</Link>} season={season} heading="Monday Mahj · Session 2"
         me={{ id: "p3", name: "Alicia Moreno" }} isSub={false}
         rows={season ? rows(2.6) : rows(1)} moves={moves}
         names={new Map(people.map(([n], i) => [`p${i}`, n]))}

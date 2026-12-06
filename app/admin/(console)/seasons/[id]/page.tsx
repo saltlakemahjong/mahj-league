@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { getSeason, listRegistrations, listSessions } from "@/lib/db-league";
 import { fmtDate, fmtTime, todayIn } from "@/lib/format";
 import { L } from "@/lib/labels";
-import { LOCATION_MAX, nightPlace, settingsOf, timeInput } from "@/lib/season-plan";
-import { getAdmin } from "@/lib/session";
-import { openCheckInAction, openSessionAction, saveNightPlaceAction, saveSeasonAction } from "../../../league-actions";
+import { LOCATION_MAX, leagueSessionPlace, settingsOf, timeInput } from "@/lib/season-plan";
+import { getAdmin } from "@/lib/auth";
+import { openCheckInAction, openSessionAction, saveLeagueSessionPlaceAction, saveSeasonAction } from "../../../league-actions";
 import { SeasonFields } from "../../leagues/season-fields";
 
 const S = L.season;
@@ -16,10 +16,10 @@ export default async function SeasonPage({ params, searchParams }: {
   const { org } = (await getAdmin())!;
   const season = await getSeason(org.id, (await params).id);
   if (!season) notFound();
-  const [nights, regs] = await Promise.all([listSessions(org.id, season.id), listRegistrations(org.id, season.id)]);
+  const [leagueSessions, regs] = await Promise.all([listSessions(org.id, season.id), listRegistrations(org.id, season.id)]);
   const sp = await searchParams;
   const kept = (sp.kept ?? "").split(",").filter(Boolean).map(Number);
-  const savedNight = nights.find((n) => n.id === sp.night_saved);
+  const savedLeagueSession = leagueSessions.find((n) => n.id === sp.night_saved);
   const seasonPlace = [fmtTime(season.start_time), season.location].filter(Boolean).join(" · ");
 
   return (
@@ -36,27 +36,27 @@ export default async function SeasonPage({ params, searchParams }: {
       {sp.error === "start_date" && <div className="error" role="alert">{S.startDateError}</div>}
       {sp.error === "start_time" && <div className="error" role="alert">{S.startTimeError}</div>}
       {sp.error === "migration" && <div className="error" role="alert">{S.needMigration}</div>}
-      {savedNight && <div className="notice" role="status">{S.nightSaved(savedNight.number)}</div>}
+      {savedLeagueSession && <div className="notice" role="status">{S.leagueSessionSaved(savedLeagueSession.number)}</div>}
 
       <div className="card stack">
         <h2>{L.league.sessions}</h2>
-        {nights.length === 0 && <p className="muted" style={{ margin: 0 }}>{L.league.noSessions}</p>}
-        {nights.map((s) => (
+        {leagueSessions.length === 0 && <p className="muted" style={{ margin: 0 }}>{L.league.noSessions}</p>}
+        {leagueSessions.map((s) => (
           <div key={s.id} className="row" style={{ alignItems: "center", opacity: s.status === "closed" ? 0.75 : 1 }}>
             <div style={{ flex: 1 }}>
               <div className="name">{L.league.sessionName(s.number)}</div>
               <div className="sub">
-                {[fmtDate(s.date), fmtTime(nightPlace(s, season).start_time), nightPlace(s, season).location, L.league.status[s.status]].filter(Boolean).join(" · ")}
+                {[fmtDate(s.date), fmtTime(leagueSessionPlace(s, season).start_time), leagueSessionPlace(s, season).location, L.league.status[s.status]].filter(Boolean).join(" · ")}
               </div>
             </div>
             <details open={sp.night === s.id} style={{ flexBasis: "100%", order: 2 }}>
-              <summary className="sub" style={{ cursor: "pointer", fontWeight: 700 }}>{S.nightPlace}</summary>
-              <form action={saveNightPlaceAction} className="row" style={{ marginTop: 8 }}>
+              <summary className="sub" style={{ cursor: "pointer", fontWeight: 700 }}>{S.leagueSessionPlace}</summary>
+              <form action={saveLeagueSessionPlaceAction} className="row" style={{ marginTop: 8 }}>
                 <input type="hidden" name="session" value={s.id} />
                 <label style={{ flex: "0 1 170px" }}>{S.startTime}<input type="time" name="start_time" defaultValue={timeInput(s.start_time)} /></label>
                 <label style={{ flex: "1 1 220px" }}>{S.location}<input name="location" defaultValue={s.location ?? ""} maxLength={LOCATION_MAX} placeholder={season.location ?? S.locationPlaceholder} /></label>
-                <button className="btn secondary">{S.saveNight}</button>
-                <span className="sub" style={{ flexBasis: "100%" }}>{S.nightPlaceHelp(seasonPlace)}</span>
+                <button className="btn secondary">{S.saveLeagueSession}</button>
+                <span className="sub" style={{ flexBasis: "100%" }}>{S.leagueSessionPlaceHelp(seasonPlace)}</span>
               </form>
             </details>
             {s.status === "scheduled" ? (

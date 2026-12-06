@@ -9,7 +9,7 @@ import {
 } from "@/lib/db-games";
 import { checkAnswers, nextGameNumber, seatedAt, seatsFromTable, withPoints, type GameAnswers } from "@/lib/games";
 import { L } from "@/lib/labels";
-import { getPlayer } from "@/lib/session";
+import { getPlayer } from "@/lib/auth";
 import { entryLocked } from "@/lib/timer";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -39,13 +39,13 @@ function parseAnswers(raw: string): GameAnswers | null {
 export async function submitGameAction(form: FormData) {
   const { org, player, home } = await me(form);
   const ctx = await getRound(org.id, str(form, "round"));
-  if (!ctx || ctx.round.status !== "published" || ctx.session.status === "closed") redirect(home);
+  if (!ctx || ctx.round.status !== "published" || ctx.leagueSession.status === "closed") redirect(home);
   const table = Number(str(form, "table"));
   const back = `${home}/${ctx.round.id}/${table}`;
   const tb = ctx.round.layout.find((t) => t.table === table);
   if (!seatedAt(ctx.round.layout, table, player.id)) redirect(`${back}?error=${encodeURIComponent(L.score.notSeated)}`);
   const answers = parseAnswers(str(form, "answers"));
-  const rules = rulesFor(ctx.session.season);
+  const rules = rulesFor(ctx.leagueSession.season);
   const fixing = str(form, "game") ? await getGame(org.id, str(form, "game")) : null;
 
   if (fixing) {
@@ -54,7 +54,7 @@ export async function submitGameAction(form: FormData) {
     const seats = fixing.seats.map(({ points: _p, ...s }) => s);
     const ok = answers && checkAnswers(answers, seats.map((s) => s.wind));
     if (!answers || !ok || !ok.ok) redirect(`${back}?game=${fixing.id}&error=${encodeURIComponent(ok && !ok.ok ? ok.error : "Try again.")}`);
-    await resubmitGame(org.id, fixing, answers, withPoints(seats, answers, rules), player.id, autoConfirmMinutes(ctx.session.season));
+    await resubmitGame(org.id, fixing, answers, withPoints(seats, answers, rules), player.id, autoConfirmMinutes(ctx.leagueSession.season));
     redirect(`${home}?scored=1`);
   }
 
@@ -69,7 +69,7 @@ export async function submitGameAction(form: FormData) {
   if (Number(str(form, "number")) !== n) redirect(back); // someone else already entered this game; show the next one
   await insertGame(org.id, {
     round_id: ctx.round.id, table, game_number: n, answers, seats: withPoints(seats, answers, rules),
-    by: player.id, autoMinutes: autoConfirmMinutes(ctx.session.season),
+    by: player.id, autoMinutes: autoConfirmMinutes(ctx.leagueSession.season),
   });
   redirect(`${home}?scored=1`);
 }

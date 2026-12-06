@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { L } from "@/lib/labels";
-import { getAdmin, getPlatformOwner } from "@/lib/session";
+import { getAdmin, getPlatformOwner } from "@/lib/auth";
 import { ThemeStyle } from "@/lib/theme";
 import { adminSignIn } from "../actions";
 

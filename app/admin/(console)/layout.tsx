@@ -2,20 +2,20 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getTheme } from "@/lib/db";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/auth";
 import { EndingBanner, LockedScreen, PLAN_BAR_COOKIE } from "@/app/components/plan-notice";
 import { cookies } from "next/headers";
 import { OrgHeader, ThemeStyle } from "@/lib/theme";
 import { adminSignOut } from "../actions";
 import { exitViewAsAction } from "../../platform/actions";
 import Link from "next/link";
-import { getPlatformOwner } from "@/lib/session";
+import { getPlatformOwner } from "@/lib/auth";
 import { AdminNav } from "./nav";
 import { Suspense } from "react";
 import { ReadOnlyNotice } from "@/app/components/read-only-notice";
 import { Live } from "@/app/components/live";
-import { loadOpenNights } from "@/lib/admin-shell";
-import { NightBand, TvButton } from "./night-band";
+import { loadOpenLeagueSessions } from "@/lib/admin-shell";
+import { SessionBand, TvButton } from "./session-band";
 
 /** Browser tab title and icon come from the club's own settings. */
 export async function generateMetadata() {
@@ -31,22 +31,22 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   const theme = await getTheme(admin.org.id);
   const isOwner = !admin.viewAs && !!(await getPlatformOwner());
   const locked = admin.access.state === "locked";
-  // Open nights drive the night band, the "Tonight" menu and "Open TV display".
-  const nights = locked ? [] : await loadOpenNights(admin.org.id);
+  // Open sessions drive the session band, the "This session" menu and "Open TV display".
+  const leagueSessions = locked ? [] : await loadOpenLeagueSessions(admin.org.id);
   return (
     <>
       <ThemeStyle theme={theme} />
       <OrgHeader name={admin.org.name} subtitle={L.admin.console} theme={theme} compact>
         <form action={adminSignOut} className="no-print header-actions">
-          <TvButton nights={nights} />
+          <TvButton leagueSessions={leagueSessions} />
           {isOwner && !admin.viewAs && <Link className="btn link" href="/platform">{L.admin.platformLink}</Link>}
           <span className="sub">{L.admin.signedInAs} {admin.member.email}</span>
           <button className="btn secondary small">{L.admin.signOut}</button>
         </form>
       </OrgHeader>
-      {nights.length > 0 && (
+      {leagueSessions.length > 0 && (
         <>
-          <NightBand nights={nights} serverNow={Date.now()} />
+          <SessionBand leagueSessions={leagueSessions} serverNow={Date.now()} />
           {/* Keeps the band's counts and round status current on every Admin page. */}
           <Live orgId={admin.org.id} seconds={30} />
         </>
@@ -67,7 +67,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
         <>
           <EndingBanner access={admin.access} hidden={(await cookies()).has(PLAN_BAR_COOKIE)} />
           <div className="console">
-            <Suspense><AdminNav nights={nights} /></Suspense>
+            <Suspense><AdminNav leagueSessions={leagueSessions} /></Suspense>
             <div className="content">{children}</div>
           </div>
         </>

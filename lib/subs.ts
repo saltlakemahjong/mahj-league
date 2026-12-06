@@ -2,14 +2,14 @@
 //
 // Rules (from CLAUDE.md):
 // - The sub pool belongs to the club (members with the Sub role).
-// - A player asks for a sub for a night (whole night, or the rest of it from a round),
+// - A player asks for a sub for a session (whole session, or the rest of it from a round),
 //   optionally naming one. The Admin approves, declines, or assigns someone else.
 // - A booked sub plays in the player's place; scores credit the registered player,
 //   and each seat records who actually played.
 import type { Layout } from "./seating.ts";
 import { WINDS } from "./seating.ts";
 
-/** subFor[session][player] = { sub, fromRound }, for one night. */
+/** subFor[session][player] = { sub, fromRound }, for one session. */
 export type Booking = { player: string; sub: string; from_round: number };
 
 /**
@@ -25,7 +25,7 @@ export function standInsFor(bookings: Booking[], round: number, isHere: (id: str
 }
 
 /**
- * Subs the Admin put in a player's seat earlier tonight keep playing for that player
+ * Subs the Admin put in a player's seat earlier this session keep playing for that player
  * in later rounds, while the player is away (marked out). player -> sub.
  * Bookings win: a sub booked for someone else this round isn't carried over.
  */
@@ -79,7 +79,7 @@ export function applyStandIns(input: { players: string[]; subs: string[]; previo
 
 export type Availability = "yes" | "no" | "none";
 
-/** How a sub shows in the Admin's "choose a sub" list for one night. Can play first, then not answered, then can't. */
+/** How a sub shows in the Admin's "choose a sub" list for one session. Can play first, then not answered, then can't. */
 export function rankSubs<T extends { id: string; name: string }>(subs: T[], avail: Map<string, boolean>, booked: Set<string>) {
   const state = (id: string): Availability => (avail.has(id) ? (avail.get(id) ? "yes" : "no") : "none");
   const order: Record<Availability, number> = { yes: 0, none: 1, no: 2 };
@@ -88,8 +88,8 @@ export function rankSubs<T extends { id: string; name: string }>(subs: T[], avai
     .sort((a, b) => Number(a.booked) - Number(b.booked) || order[a.availability] - order[b.availability] || a.name.localeCompare(b.name));
 }
 
-/** Rounds a player can still ask a sub for tonight: from the round after the latest one built, up to the last. */
-export function roundsLeft(roundsPerNight: number, roundsBuilt: number): number[] {
+/** Rounds a player can still ask a sub for this session: from the round after the latest one built, up to the last. */
+export function roundsLeft(roundsPerLeagueSession: number, roundsBuilt: number): number[] {
   const first = Math.max(1, roundsBuilt + 1);
-  return Array.from({ length: Math.max(0, roundsPerNight - first + 1) }, (_, i) => first + i);
+  return Array.from({ length: Math.max(0, roundsPerLeagueSession - first + 1) }, (_, i) => first + i);
 }

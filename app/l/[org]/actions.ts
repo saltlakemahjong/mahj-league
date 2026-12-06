@@ -4,8 +4,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { hashSecret, verifySecret } from "@/lib/crypto";
 import { getMember, getOrgBySlug, isLocked, recordPinAttempt, setMemberPin } from "@/lib/db";
-import { getSession, seasonsForMember, setAttendance } from "@/lib/db-league";
-import { endPlayerSession, getPlayer, startPlayerSession } from "@/lib/session";
+import { getLeagueSession, seasonsForMember, setAttendance } from "@/lib/db-league";
+import { endPlayerSession, getPlayer, startPlayerSession } from "@/lib/auth";
 
 const PIN = /^\d{4}$/;
 
@@ -58,12 +58,12 @@ export async function playerCheckIn(form: FormData) {
   const me = await getPlayer(org);
   if (!me) redirect(`/l/${org.slug}`);
   const status = form.get("status") === "late" ? "late" : "here";
-  const session = await getSession(org.id, String(form.get("session") ?? ""));
-  if (!session || session.status === "closed") redirect(`/l/${org.slug}`);
+  const leagueSession = await getLeagueSession(org.id, String(form.get("session") ?? ""));
+  if (!leagueSession || leagueSession.status === "closed") redirect(`/l/${org.slug}`);
   // Registered in this league, or a Sub in this club.
-  const mine = (await seasonsForMember(org.id, me.id)).includes(session.season_id);
+  const mine = (await seasonsForMember(org.id, me.id)).includes(leagueSession.season_id);
   const full = await getMember(org.id, me.id);
   if (!mine && !full?.roles.includes("sub")) redirect(`/l/${org.slug}`);
-  await setAttendance(org.id, session.id, me.id, status, { via: "phone", memberId: me.id });
+  await setAttendance(org.id, leagueSession.id, me.id, status, { via: "phone", memberId: me.id });
   redirect(`/l/${org.slug}`);
 }

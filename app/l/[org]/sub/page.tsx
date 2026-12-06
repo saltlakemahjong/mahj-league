@@ -3,10 +3,10 @@ import { Live } from "@/app/components/live";
 import { getOrgBySlug, listMembers } from "@/lib/db";
 import { subsReady } from "@/lib/db-subs";
 import { L } from "@/lib/labels";
-import { getPlayer } from "@/lib/session";
+import { getPlayer } from "@/lib/auth";
 import { SubsCard } from "../subs-card";
 
-/** Sub tab: players ask for a sub; subs mark the nights they can play. */
+/** Sub tab: players ask for a sub; subs mark the sessions they can play. */
 export default async function SubTab({ params, searchParams }: {
   params: Promise<{ org: string }>; searchParams: Promise<{ subSent?: string; subCancelled?: string; subError?: string }>;
 }) {

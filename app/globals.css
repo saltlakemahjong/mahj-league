@@ -19,7 +19,7 @@
   --c-line-strong: color-mix(in srgb, var(--c-primary) 26%, var(--c-bg)); /* input and button borders */
   --c-soft: color-mix(in srgb, var(--c-primary) 15%, white);         /* selected / "you" tint */
   --c-panel: color-mix(in srgb, var(--c-text) 5%, var(--c-bg));      /* side menu */
-  --c-band: var(--c-secondary);                                      /* night band, phone band, scallop */
+  --c-band: var(--c-secondary);                                      /* session band, phone band, scallop */
   --c-on-band: #fff;
   --c-on-band-muted: color-mix(in srgb, white 86%, var(--c-secondary));
   --c-alert-soft: color-mix(in srgb, var(--c-alert) 12%, white);
@@ -137,17 +137,17 @@ select { min-height: 44px; border-radius: var(--r-sm); border: 1.5px solid var(-
 .side a.on { background: #fff; color: var(--c-ink); box-shadow: inset 4px 0 0 var(--c-primary); }
 .side .cnt { margin-left: auto; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: var(--c-alert); color: #fff; font: 800 12px/24px var(--f-body); text-align: center; }
 .content { flex: 999 1 560px; min-width: 0; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: var(--s-5); max-width: 1180px; }
-/* Night band: under the header while a night is open */
-.night-band { background: var(--c-band); color: var(--c-on-band); padding: 6px 28px 12px; display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; font: 600 15px/1.3 var(--f-body); }
-.night-band .nb-title { display: inline-flex; align-items: baseline; gap: 10px; }
-.night-band .nb-season { font: 700 22px/1.15 var(--f-heading); }
-.night-band .nb-league { font: 700 13px/1.2 var(--f-body); color: var(--c-on-band-muted); }
-.night-band .nb-when { color: var(--c-on-band-muted); }
-.night-band .nb-round { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; }
-.night-band .nb-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c-on-band-muted); opacity: .6; }
-.night-band .nb-dot.live { background: color-mix(in srgb, var(--c-primary) 30%, white); opacity: 1; }
-.night-band .nb-alerts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
-.night-band .nb-other { color: var(--c-on-band); font-weight: 700; font-size: 14px; }
+/* Session band: under the header while a session is open */
+.session-band { background: var(--c-band); color: var(--c-on-band); padding: 6px 28px 12px; display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; font: 600 15px/1.3 var(--f-body); }
+.session-band .nb-title { display: inline-flex; align-items: baseline; gap: 10px; }
+.session-band .nb-season { font: 700 22px/1.15 var(--f-heading); }
+.session-band .nb-league { font: 700 13px/1.2 var(--f-body); color: var(--c-on-band-muted); }
+.session-band .nb-when { color: var(--c-on-band-muted); }
+.session-band .nb-round { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; }
+.session-band .nb-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c-on-band-muted); opacity: .6; }
+.session-band .nb-dot.live { background: color-mix(in srgb, var(--c-primary) 30%, white); opacity: 1; }
+.session-band .nb-alerts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.session-band .nb-other { color: var(--c-on-band); font-weight: 700; font-size: 14px; }
 .band-alert { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: var(--r-pill); background: #fff; color: var(--c-ink); font: 800 14px/1 var(--f-body); text-decoration: none; }
 .band-alert.r { color: var(--c-alert); }
 /* Season Pass "ending soon" bar: one slim line, hideable for the day */
@@ -220,7 +220,7 @@ table.list td { padding: 10px 14px; border-top: 1px solid var(--c-line); vertica
 .reason-chips label:has(input:checked) { border-color: var(--c-ink); background: var(--c-soft); }
 
 @media print {
-  .side, .dev-banner, .no-print, .org-header, .night-band, .scallop { display: none !important; }
+  .side, .dev-banner, .no-print, .org-header, .session-band, .scallop { display: none !important; }
   .content { padding: 0; }
 }
 @media (max-width: 760px) {
@@ -247,7 +247,7 @@ table.list td { padding: 10px 14px; border-top: 1px solid var(--c-line); vertica
   .side-head { display: none; }
   .side a { flex: none; }
   .content { padding: 20px 16px 40px; }
-  .org-header.compact .org-header-inner, .night-band { padding-left: 16px; padding-right: 16px; }
+  .org-header.compact .org-header-inner, .session-band { padding-left: 16px; padding-right: 16px; }
   h1 { font-size: 28px; }
 }
 

@@ -3,7 +3,7 @@ import { CopyLink } from "@/app/components/copy-link";
 import { getTvToken } from "@/lib/db-tv";
 import { L } from "@/lib/labels";
 import { leagueUrl, siteUrl } from "@/lib/league-url";
-import { getAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/auth";
 import { resetTvLinkAction } from "../../tv-actions";
 import { PrintButton } from "./print-button";
 

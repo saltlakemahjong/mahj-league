@@ -2,16 +2,16 @@
 
 import { redirect } from "next/navigation";
 import { getMember } from "@/lib/db";
-import { getSession, listRegistrations } from "@/lib/db-league";
+import { getLeagueSession, listRegistrations } from "@/lib/db-league";
 import { bookSub, decideRequest, getRequest, removeAssignment, setAvailability } from "@/lib/db-subs";
-import { requireOpenAdmin } from "@/lib/session";
+import { requireOpenAdmin } from "@/lib/auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const BACK = "/admin/subs";
-/** Back to the page the Admin came from: tonight's "Sub requests" (?night=) or the full Subs page. */
+/** Back to the page the Admin came from: this session's "Sub requests" (?night=) or the full Subs page. */
 const back = (f: FormData) => {
-  const night = str(f, "night");
-  return /^[0-9a-f-]{36}$/i.test(night) ? `${BACK}?night=${night}&` : `${BACK}?`;
+  const leagueSession = str(f, "leagueSession");
+  return /^[0-9a-f-]{36}$/i.test(leagueSession) ? `${BACK}?night=${leagueSession}&` : `${BACK}?`;
 };
 
 /** A sub must be an active member of this club with the Sub role. */
@@ -48,14 +48,14 @@ export async function declineRequestAction(form: FormData) {
 export async function bookSubAction(form: FormData) {
   const fail = (code: string): never => redirect(`${back(form)}error=${code}`);
   const { org, member } = await requireOpenAdmin();
-  const session = await getSession(org.id, str(form, "session"));
+  const leagueSession = await getLeagueSession(org.id, str(form, "session"));
   const player = str(form, "player"), subId = str(form, "sub");
-  if (!session || session.status === "closed" || !player || !subId || player === subId) fail("pick");
-  if (!(await listRegistrations(org.id, session!.season_id)).includes(player)) fail("notInSeason");
+  if (!leagueSession || leagueSession.status === "closed" || !player || !subId || player === subId) fail("pick");
+  if (!(await listRegistrations(org.id, leagueSession!.season_id)).includes(player)) fail("notInSeason");
   if (!(await poolSub(org.id, subId))) fail("notSub");
   const from = Math.min(6, Math.max(1, Number(str(form, "from_round")) || 1));
-  if (!(await bookSub(org.id, { session_id: session!.id, player, sub: subId, from_round: from, request_id: null, by: member.id }))) fail("taken");
-  redirect(`${back(form)}booked=${player}:${session!.id}`);
+  if (!(await bookSub(org.id, { session_id: leagueSession!.id, player, sub: subId, from_round: from, request_id: null, by: member.id }))) fail("taken");
+  redirect(`${back(form)}booked=${player}:${leagueSession!.id}`);
 }
 
 export async function cancelBookingAction(form: FormData) {
@@ -66,8 +66,8 @@ export async function cancelBookingAction(form: FormData) {
 
 export async function adminAvailabilityAction(form: FormData) {
   const { org } = await requireOpenAdmin();
-  const session = await getSession(org.id, str(form, "session"));
+  const leagueSession = await getLeagueSession(org.id, str(form, "session"));
   const sub = await poolSub(org.id, str(form, "member"));
-  if (session && sub) await setAvailability(org.id, session.id, sub.id, str(form, "available") === "yes");
+  if (leagueSession && sub) await setAvailability(org.id, leagueSession.id, sub.id, str(form, "available") === "yes");
   redirect(`${BACK}#pool`);
 }

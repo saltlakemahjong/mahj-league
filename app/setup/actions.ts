@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createFirstOrganization, hasAnyOrganization } from "@/lib/db";
-import { signInAdmin } from "@/lib/session";
+import { signInAdmin } from "@/lib/auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 

@@ -50,10 +50,10 @@ const SUBS = ["Sam", "Sid", "Sky", "Sol", "Syd"].map((n, i) => {
 
 // ---------- A league as the database would hold it ----------
 type Round = { number: number; method: Method; layout: Layout; credited: Record<string, string> };
-type Night = { number: number; rounds: Round[]; here: Set<string>; arrived: string[]; bookings: Booking[]; out: Set<string> };
+type LeagueSession = { number: number; rounds: Round[]; here: Set<string>; arrived: string[]; bookings: Booking[]; out: Set<string> };
 type League = {
   name: string; method: Method; round1: Method; avoidRepeats: boolean;
-  registered: Set<string>; nights: Night[]; games: (Game & { round_id: string; night: number; round_number: number })[];
+  registered: Set<string>; leagueSessions: LeagueSession[]; games: (Game & { round_id: string; leagueSession: number; round_number: number })[];
   audit: { reason: string; action: string; gameId: string }[];
   log: string[];
 };
@@ -63,11 +63,11 @@ const fail = (league: League, week: number, msg: string) => problems.push(`${lea
 
 function newLeague(name: string, size: number, method: Method, round1: Method): League {
   const reg = new Set(Array.from({ length: size }, () => person("p")));
-  return { name, method, round1, avoidRepeats: true, registered: reg, nights: [], games: [], audit: [], log: [] };
+  return { name, method, round1, avoidRepeats: true, registered: reg, leagueSessions: [], games: [], audit: [], log: [] };
 }
 
-// ---------- The same steps the app takes (lib/tonight.ts + app/admin/league-actions.ts) ----------
-function hereIds(L: League, n: Night) {
+// ---------- The same steps the app takes (lib/current-session.ts + app/admin/league-actions.ts) ----------
+function hereIds(L: League, n: LeagueSession) {
   const earlier = new Set(n.rounds.flatMap((r) => seatedIds(r.layout)));
   const order = (id: string) => n.arrived.indexOf(id);
   const isHere = (id: string) => n.here.has(id) && !n.out.has(id);
@@ -76,18 +76,18 @@ function hereIds(L: League, n: Night) {
   return { players, subs };
 }
 
-function standingsUpTo(L: League, night: number, onlyNight?: number) {
-  const games = L.games.filter((g) => (onlyNight ? g.night === onlyNight : g.night <= night));
-  return computeStandings(games, { counted: COUNTED, names, registered: L.registered, include: onlyNight ? undefined : L.registered });
+function standingsUpTo(L: League, leagueSession: number, onlyLeagueSession?: number) {
+  const games = L.games.filter((g) => (onlyLeagueSession ? g.leagueSession === onlyLeagueSession : g.leagueSession <= leagueSession));
+  return computeStandings(games, { counted: COUNTED, names, registered: L.registered, include: onlyLeagueSession ? undefined : L.registered });
 }
 
 /** buildRoundAction: seat the round and work out whose score each seat counts for. */
-function buildRound(L: League, n: Night, number: number): Round {
+function buildRound(L: League, n: LeagueSession, number: number): Round {
   const method = number === 1 ? (n.number === 1 ? "random" : L.round1) : L.method;
   let ranking: string[] = [];
   if (method === "ranked" || method === "seeded") {
-    const tonight = method === "ranked" ? rankingFrom(standingsUpTo(L, n.number, n.number)) : [];
-    ranking = tonight.length ? tonight : rankingFrom(standingsUpTo(L, n.number - 1));
+    const leagueSessionStandings = method === "ranked" ? rankingFrom(standingsUpTo(L, n.number, n.number)) : [];
+    ranking = leagueSessionStandings.length ? leagueSessionStandings : rankingFrom(standingsUpTo(L, n.number - 1));
   }
   const before = n.rounds.filter((r) => r.number < number);
   const isHere = (id: string) => n.here.has(id) && !n.out.has(id);
@@ -98,7 +98,7 @@ function buildRound(L: League, n: Night, number: number): Round {
     method, players, subs, previous, ranking: order, rng,
     metBefore: pairsFrom(before.map((x) => x.layout)), avoidRepeats: L.avoidRepeats,
   });
-  if (!r.ok) throw new Error(`${L.name} night ${n.number} round ${number}: ${r.error}`);
+  if (!r.ok) throw new Error(`${L.name} session ${n.number} round ${number}: ${r.error}`);
   const subFor = new Map<string, string>();
   for (const x of before) for (const tb of x.layout) for (const [w, id] of Object.entries(tb.seats)) {
     const credit = x.credited[`${tb.table}${w}`];
@@ -129,22 +129,22 @@ function randomAnswers(winds: Wind[]): GameAnswers {
   };
 }
 let gameSeq = 0;
-function playGame(L: League, n: Night, round: Round, table: number, game_number: number, status: Game["status"] = "confirmed") {
+function playGame(L: League, n: LeagueSession, round: Round, table: number, game_number: number, status: Game["status"] = "confirmed") {
   const seats = seatsFromTable(round.layout, round.credited, table);
   const answers = randomAnswers(seats.map((s) => s.wind));
   const g = {
-    id: `g${gameSeq++}`, round_id: `${L.name}|${n.number}|${round.number}`, night: n.number, round_number: round.number,
+    id: `g${gameSeq++}`, round_id: `${L.name}|${n.number}|${round.number}`, leagueSession: n.number, round_number: round.number,
     table, game_number, status, answers, seats: withPoints(seats, answers, RULES),
   };
   L.games.push(g);
   return g;
 }
-function playTable(L: League, n: Night, round: Round, table: number, from = 1, to = 4) {
+function playTable(L: League, n: LeagueSession, round: Round, table: number, from = 1, to = 4) {
   for (let k = from; k <= to; k++) playGame(L, n, round, table, k);
 }
 
 // ---------- Checks ----------
-function checkRound(L: League, n: Night, r: Round, players: string[], subs: string[], previous?: Layout) {
+function checkRound(L: League, n: LeagueSession, r: Round, players: string[], subs: string[], previous?: Layout) {
   const w = n.number;
   const seated = seatedIds(r.layout);
   if (new Set(seated).size !== seated.length) fail(L, w, `round ${r.number}: someone is seated twice`);
@@ -196,17 +196,17 @@ function handCount(L: League, games: League["games"]) {
 
 function checkWeek(L: League, week: number) {
   const season = standingsUpTo(L, week);
-  const hand = handCount(L, L.games.filter((g) => g.night <= week));
+  const hand = handCount(L, L.games.filter((g) => g.leagueSession <= week));
   if (season.length !== L.registered.size) fail(L, week, `standings list ${season.length} players, league has ${L.registered.size}`);
   for (const s of season) {
     if (!L.registered.has(s.member)) fail(L, week, `${s.name} is in the standings but isn't a registered player`);
     if ((hand.get(s.member) ?? 0) !== s.points) fail(L, week, `${s.name}: standings say ${s.points}, hand count says ${hand.get(s.member) ?? 0}`);
   }
-  // Season = sum of nights.
-  const nights = Array.from({ length: week }, (_, i) => new Map(standingsUpTo(L, week, i + 1).map((s) => [s.member, s.points])));
+  // Season = sum of sessions.
+  const leagueSessions = Array.from({ length: week }, (_, i) => new Map(standingsUpTo(L, week, i + 1).map((s) => [s.member, s.points])));
   for (const s of season) {
-    const sum = nights.reduce((a, m) => a + (m.get(s.member) ?? 0), 0);
-    if (sum !== s.points) fail(L, week, `${s.name}: season ${s.points} but nights add up to ${sum}`);
+    const sum = leagueSessions.reduce((a, m) => a + (m.get(s.member) ?? 0), 0);
+    if (sum !== s.points) fail(L, week, `${s.name}: season ${s.points} but sessions add up to ${sum}`);
   }
   // Ranks: sorted, ties share a rank.
   for (let i = 1; i < season.length; i++) {
@@ -215,7 +215,7 @@ function checkWeek(L: League, week: number) {
     if (a.points === b.points && a.mahjongs === b.mahjongs && a.throwIns === b.throwIns && a.rank !== b.rank) fail(L, week, `${a.name} and ${b.name} are tied but ranked differently`);
   }
   // Every seat in every game: the person who played and the person credited.
-  for (const g of L.games.filter((x) => x.night === week)) {
+  for (const g of L.games.filter((x) => x.leagueSession === week)) {
     for (const s of g.seats) {
       if (!L.registered.has(s.credited) && !SUBS.includes(s.played_by)) fail(L, week, `game ${g.id}: ${names.get(s.played_by)} credited to someone not registered`);
       if (SUBS.includes(s.played_by) && s.credited === s.played_by && L.registered.has(s.credited)) fail(L, week, `game ${g.id}: sub credited to themselves`);
@@ -223,33 +223,33 @@ function checkWeek(L: League, week: number) {
   }
 }
 
-// ---------- One night ----------
+// ---------- One session ----------
 type Script = {
   absent: number;           // registered players who don't come
   subsHere: number;         // subs from the pool who check in
-  booking?: boolean;        // an absent player books a sub for the whole night
+  booking?: boolean;        // an absent player books a sub for the whole session
   leaveMidRound?: boolean;  // a player leaves after game 2 of round 1; a sub takes the seat
   lateJoiner?: boolean;     // a brand-new player registers and arrives during round 1
   voidGame?: boolean;       // call time voids a game in progress in round 2
 };
 
-function runNight(L: League, week: number, s: Script) {
-  const n: Night = { number: week, rounds: [], here: new Set(), arrived: [], bookings: [], out: new Set() };
-  L.nights.push(n);
+function runLeagueSession(L: League, week: number, s: Script) {
+  const n: LeagueSession = { number: week, rounds: [], here: new Set(), arrived: [], bookings: [], out: new Set() };
+  L.leagueSessions.push(n);
   const all = [...L.registered];
   const absent = new Set<string>();
   while (absent.size < s.absent) absent.add(pick(all));
   for (const id of all) if (!absent.has(id)) { n.here.add(id); n.arrived.push(id); }
-  const subsTonight = SUBS.slice(0, s.subsHere);
-  for (const id of subsTonight) { n.here.add(id); n.arrived.push(id); }
-  L.log.push(`Week ${week}: ${absent.size} absent (${[...absent].map((x) => names.get(x)).join(", ")}), ${subsTonight.length} subs checked in`);
+  const subsThisLeagueSession = SUBS.slice(0, s.subsHere);
+  for (const id of subsThisLeagueSession) { n.here.add(id); n.arrived.push(id); }
+  L.log.push(`Week ${week}: ${absent.size} absent (${[...absent].map((x) => names.get(x)).join(", ")}), ${subsThisLeagueSession.length} subs checked in`);
 
   let bookedFor: string | undefined, bookedSub: string | undefined;
   if (s.booking) {
     bookedFor = [...absent][0];
-    bookedSub = subsTonight.at(-1)!;
+    bookedSub = subsThisLeagueSession.at(-1)!;
     n.bookings.push({ player: bookedFor, sub: bookedSub, from_round: 1 });
-    L.log.push(`  ${names.get(bookedFor)} booked ${names.get(bookedSub)} to play for her all night`);
+    L.log.push(`  ${names.get(bookedFor)} booked ${names.get(bookedSub)} to play for her the whole session`);
   }
 
   // ---- Round 1 ----
@@ -305,9 +305,9 @@ function runNight(L: League, week: number, s: Script) {
     } else playTable(L, n, r2, t.table);
   }
 
-  // Night checks that need to know the story.
+  // Session checks that need to know the story.
   if (bookedFor) {
-    const mine = L.games.filter((g) => g.night === week && g.seats.some((x) => x.credited === bookedFor));
+    const mine = L.games.filter((g) => g.leagueSession === week && g.seats.some((x) => x.credited === bookedFor));
     if (!mine.length) fail(L, week, `${names.get(bookedFor)} booked a sub but got no games credited`);
     if (mine.some((g) => g.seats.some((x) => x.credited === bookedFor && x.played_by !== bookedSub))) fail(L, week, `${names.get(bookedFor)}'s seat was played by the wrong person`);
   }
@@ -318,20 +318,20 @@ function runNight(L: League, week: number, s: Script) {
     const r1games = L.games.filter((g) => g.round_id.endsWith(`|${week}|1`) && g.table === leaverSeat!.table);
     if (r1games.filter((g) => g.seats.some((x) => x.credited === leaver)).length !== 4) fail(L, week, `${names.get(leaver)} should be credited all 4 round-1 games`);
   }
-  if (late && !L.games.some((g) => g.night === week && g.seats.some((x) => x.credited === late))) fail(L, week, `late joiner ${names.get(late)} has no games`);
+  if (late && !L.games.some((g) => g.leagueSession === week && g.seats.some((x) => x.credited === late))) fail(L, week, `late joiner ${names.get(late)} has no games`);
   checkWeek(L, week);
 }
 
 // ---------- Week 3: Admin corrects a week-1 game ----------
 function correction(L: League) {
-  const g = L.games.find((x) => x.night === 1 && x.status === "confirmed" && x.answers.outcome === "mahjong" && x.seats.length === 4)!;
+  const g = L.games.find((x) => x.leagueSession === 1 && x.status === "confirmed" && x.answers.outcome === "mahjong" && x.seats.length === 4)!;
   const before = computeStandings(L.games, { counted: COUNTED, names, registered: L.registered, include: L.registered });
   const a = g.answers as Extract<GameAnswers, { outcome: "mahjong" }>;
   const newWinner = WINDS.find((w) => w !== a.winner && w !== a.thrower)!;
   const newThrower = WINDS.find((w) => w !== newWinner)!;
-  const round = L.nights[0].rounds[g.round_number - 1];
+  const round = L.leagueSessions[0].rounds[g.round_number - 1];
   const r = correctGame(g, {
-    reason: "Wrong winner entered; table confirmed after the night",
+    reason: "Wrong winner entered; table confirmed after the session",
     answers: { ...a, winner: newWinner, thrower: newThrower, hand_value: 35, self_pick: false, jokerless: "no", high_exposures: false },
   }, {
     rules: RULES, layout: round.layout, credited: round.credited, registered: L.registered,
@@ -357,7 +357,7 @@ function correction(L: League) {
 
 // ---------- Run ----------
 const leagues = [
-  newLeague("Monday Mahj Night", 20, "rotation", "random"),
+  newLeague("Monday Mahj League", 20, "rotation", "random"),
   newLeague("Wednesday League", 28, "ranked", "seeded"),
   newLeague("Friday Social", 40, "rotation", "random"),
 ];
@@ -373,7 +373,7 @@ for (const L of leagues) {
   plan.forEach((s, i) => {
     const week = i + 1;
     if (week === 3) correction(L);
-    runNight(L, week, s);
+    runLeagueSession(L, week, s);
     const now = standingsUpTo(L, week);
     const moves = movement(now, prev);
     weeks.push({ league: L.name, week, standings: now.map((x) => ({ ...x, label: rankLabel(x), move: moves.get(x.member) ?? null })) });

@@ -1,5 +1,5 @@
 // Keeps the Admin's Supabase Auth session fresh (Next.js 16 "proxy", formerly middleware).
-// Players don't use Supabase Auth; their season-long cookie is checked in lib/session.ts.
+// Players don't use Supabase Auth; their season-long cookie is checked in lib/auth.ts.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 

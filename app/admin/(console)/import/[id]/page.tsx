@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getRosterImport, listMembers } from "@/lib/db";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/auth";
 import { guessColumns, readStored, type PlanItem } from "@/lib/roster-import";
 import { applyImport, cancelImport } from "../../../actions";
 import { MatchColumns } from "./match-columns";

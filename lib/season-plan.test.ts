@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { copySettings, nextStartAfter, nightDates, planNights, settingsFromForm, type SeasonSettings } from "./season-plan.ts";
+import { copySettings, nextStartAfter, leagueSessionDates, planLeagueSessions, settingsFromForm, type SeasonSettings } from "./season-plan.ts";
 
 const base: SeasonSettings = {
   start_date: "2027-01-06", frequency: "weekly", nights_count: 3,
@@ -10,37 +10,37 @@ const base: SeasonSettings = {
 };
 
 test("weekly and every-2-weeks dates", () => {
-  assert.deepEqual(nightDates("2027-01-06", "weekly", 3), ["2027-01-06", "2027-01-13", "2027-01-20"]);
-  assert.deepEqual(nightDates("2026-12-30", "every_2_weeks", 2), ["2026-12-30", "2027-01-13"]);
+  assert.deepEqual(leagueSessionDates("2027-01-06", "weekly", 3), ["2027-01-06", "2027-01-13", "2027-01-20"]);
+  assert.deepEqual(leagueSessionDates("2026-12-30", "every_2_weeks", 2), ["2026-12-30", "2027-01-13"]);
 });
 
 test("monthly keeps the day, or the last day of a short month", () => {
-  assert.deepEqual(nightDates("2027-01-31", "monthly", 3), ["2027-01-31", "2027-02-28", "2027-03-31"]);
+  assert.deepEqual(leagueSessionDates("2027-01-31", "monthly", 3), ["2027-01-31", "2027-02-28", "2027-03-31"]);
 });
 
-test("new season: every night is added", () => {
-  const p = planNights(base, []);
+test("new season: every session is added", () => {
+  const p = planLeagueSessions(base, []);
   assert.deepEqual(p.add.map((n) => n.number), [1, 2, 3]);
   assert.equal(p.move.length + p.remove.length, 0);
 });
 
-test("changing the start date moves only unused scheduled nights", () => {
+test("changing the start date moves only unused scheduled sessions", () => {
   const existing = [
     { id: "a", number: 1, date: "2027-01-06", status: "closed", used: true },
     { id: "b", number: 2, date: "2027-01-13", status: "scheduled", used: false },
     { id: "c", number: 3, date: "2027-01-20", status: "scheduled", used: false },
   ];
-  const p = planNights({ ...base, start_date: "2027-01-07" }, existing);
+  const p = planLeagueSessions({ ...base, start_date: "2027-01-07" }, existing);
   assert.deepEqual(p.move, [{ id: "b", date: "2027-01-14" }, { id: "c", date: "2027-01-21" }]);
 });
 
-test("fewer nights removes unused ones, keeps used ones", () => {
+test("fewer sessions removes unused ones, keeps used ones", () => {
   const existing = [
     { id: "a", number: 1, date: "2027-01-06", status: "closed", used: true },
     { id: "b", number: 2, date: "2027-01-13", status: "check_in", used: true },
     { id: "c", number: 3, date: "2027-01-20", status: "scheduled", used: false },
   ];
-  const p = planNights({ ...base, nights_count: 1 }, existing);
+  const p = planLeagueSessions({ ...base, nights_count: 1 }, existing);
   assert.deepEqual(p.remove, ["c"]);
   assert.deepEqual(p.kept, [2]);
 });
@@ -53,7 +53,7 @@ test("copy settings keeps everything but the start date, and doesn't share scori
   assert.equal(base.scoring.jokerless_bonus, 10);
 });
 
-test("next season starts one step after the last night", () => {
+test("next season starts one step after the last session", () => {
   assert.equal(nextStartAfter(base), "2027-01-27");
 });
 

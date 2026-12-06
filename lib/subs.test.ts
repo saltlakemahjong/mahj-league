@@ -14,13 +14,13 @@ test("a booking applies from its round, and only when the sub is here", () => {
   assert.deepEqual([...standInsFor(b, 2, here(["s2"]))], [["p2", "s2"]]);
 });
 
-test("whole-night sub takes the absent player's place; not used as a spare", () => {
+test("whole-session sub takes the absent player's place; not used as a spare", () => {
   const r = applyStandIns({ players: ["a", "b", "c"], subs: ["s1", "s9"], ranking: [] }, new Map([["d", "s1"]]));
   assert.deepEqual(r.players, ["a", "b", "c", "s1"]);
   assert.deepEqual(r.subs, ["s9"]);
 });
 
-test("rest-of-night sub replaces the player in rotation and ranking", () => {
+test("rest-of-session sub replaces the player in rotation and ranking", () => {
   const previous = [{ table: 1, size: 4 as const, seats: { E: "a", S: "b", W: "c", N: "d" } }];
   const r = applyStandIns({ players: ["a", "b", "c", "d"], subs: ["s1"], previous, ranking: ["d", "a"] }, new Map([["d", "s1"]]));
   assert.deepEqual(r.players, ["a", "b", "c", "s1"]);
@@ -56,17 +56,17 @@ test("CSV cells are quoted and formula-safe", () => {
   assert.equal(csvCell("Lee, Ann"), '"Lee, Ann"');
 });
 
-test("standings CSV has season, nights and this night's rounds", () => {
+test("standings CSV has season, sessions and this session's rounds", () => {
   const s = (member: string, name: string, points: number, rank: number, tied = false) =>
     ({ member, name, points, mahjongs: 1, throwIns: 0, games: 3, rank, tied });
   const csv = standingsCsv({
     season: [s("a", "Ann", 90, 1), s("b", "Bea", 40, 2, true), s("c", "Cy", 40, 2, true)],
-    nights: [{ number: 2, points: new Map([["a", 50]]) }, { number: 1, points: new Map([["a", 40], ["b", 40]]) }],
-    thisNight: 2,
+    leagueSessions: [{ number: 2, points: new Map([["a", 50]]) }, { number: 1, points: new Map([["a", 40], ["b", 40]]) }],
+    thisLeagueSession: 2,
     rounds: [{ number: 1, points: new Map([["a", 30]]) }, { number: 2, points: new Map([["a", 20], ["c", -10]]) }],
   });
   const lines = csv.trim().split("\r\n");
-  assert.equal(lines[0], "Season rank,Player,Season total (through Night 2),Mahjongs,Throw-ins,Night 1,Night 2,Night 2 Round 1,Night 2 Round 2,Night 2 total");
+  assert.equal(lines[0], "Season rank,Player,Season total (through Session 2),Mahjongs,Throw-ins,Session 1,Session 2,Session 2 Round 1,Session 2 Round 2,Session 2 total");
   assert.equal(lines[1], "1,Ann,90,1,0,40,50,30,20,50");
   assert.equal(lines[2], "T-2,Bea,40,1,0,40,0,0,0,0");
   assert.equal(lines[3], "T-2,Cy,40,1,0,0,0,0,-10,-10");

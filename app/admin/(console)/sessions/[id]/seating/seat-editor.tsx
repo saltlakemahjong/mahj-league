@@ -8,8 +8,8 @@ type Person = { id: string; name: string; note?: string };
 const selectStyle = { minHeight: 44, borderRadius: 10, font: "600 15px var(--f-body)", width: "100%" } as const;
 
 /** Admin seat changes for one built round. Plain forms, one per change. */
-export function SeatEditor({ sessionId, roundId, layout, name, subs, waiting }: {
-  sessionId: string; roundId: string; layout: Layout; name: (id: string) => string;
+export function SeatEditor({ leagueSessionId: leagueSessionId, roundId, layout, name, subs, waiting }: {
+  leagueSessionId: string; roundId: string; layout: Layout; name: (id: string) => string;
   subs: Person[]; waiting: Person[];
 }) {
   const E = L.seating.edit;
@@ -19,7 +19,7 @@ export function SeatEditor({ sessionId, roundId, layout, name, subs, waiting }: 
   const threes = layout.filter((t) => WINDS.filter((w) => t.seats[w]).length === 3);
   const hidden = (kind: string) => (
     <>
-      <input type="hidden" name="session" value={sessionId} />
+      <input type="hidden" name="session" value={leagueSessionId} />
       <input type="hidden" name="round_id" value={roundId} />
       <input type="hidden" name="kind" value={kind} />
     </>

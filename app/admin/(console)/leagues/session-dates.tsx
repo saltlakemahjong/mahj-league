@@ -11,9 +11,10 @@ const fmt = (iso: string) =>
 
 /**
  * Live list of session dates under the season fields. Reads the first date, how often and
- * number of sessions from the surrounding form as they change. Display only for now.
+ * number of sessions from the surrounding form as they change. Skipped dates are left out.
+ * Change or skip one date on the season page (each session's "Date, time & place").
  */
-export function SessionDates({ initial }: { initial: Inputs }) {
+export function SessionDates({ initial, skipped = [] }: { initial: Inputs; skipped?: string[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [v, setV] = useState<Inputs>(initial);
 
@@ -33,7 +34,7 @@ export function SessionDates({ initial }: { initial: Inputs }) {
   const count = Number(v.count);
   const ready = /^\d{4}-\d{2}-\d{2}$/.test(v.start) && FREQUENCIES.includes(v.frequency as Frequency)
     && Number.isInteger(count) && count >= 1 && count <= 52;
-  const dates = ready ? leagueSessionDates(v.start, v.frequency as Frequency, count) : [];
+  const dates = ready ? leagueSessionDates(v.start, v.frequency as Frequency, count, skipped) : [];
 
   return (
     <div ref={ref} className="stack" style={{ gap: 4 }} aria-live="polite">
@@ -42,6 +43,9 @@ export function SessionDates({ initial }: { initial: Inputs }) {
         <ol className="date-list">
           {dates.map((d, i) => <li key={d}>{L.season.dateLine(i + 1, fmt(d))}</li>)}
         </ol>
+      )}
+      {ready && skipped.length > 0 && (
+        <span className="sub">{L.season.skippedList(skipped.map(fmt).join(", "))}</span>
       )}
     </div>
   );

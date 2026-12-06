@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getMember, getOrgBySlug } from "@/lib/db";
-import { getLeagueSession, listRounds, seasonsForMember } from "@/lib/db-league";
+import { getLeagueSession, listRounds, roundsFor, seasonsForMember } from "@/lib/db-league";
 import { createRequest, decideRequest, getRequest, listRequests, setAvailability } from "@/lib/db-subs";
 import { getPlayer } from "@/lib/auth";
 import { roundsLeft } from "@/lib/subs";
@@ -25,7 +25,7 @@ export async function requestSubAction(form: FormData) {
   if (!leagueSession) redirect(`${back}?subError=leagueSession#sub`);
   if (leagueSession.status === "closed") redirect(`${back}?subError=closed#sub`);
   if (!(await seasonsForMember(org.id, player.id)).includes(leagueSession.season_id)) redirect(`${back}?subError=leagueSession#sub`);
-  const left = roundsLeft(leagueSession.season.rounds_per_session, (await listRounds(org.id, leagueSession.id)).length);
+  const left = roundsLeft(roundsFor(leagueSession), (await listRounds(org.id, leagueSession.id)).length);
   const from = Number(fromStr) || 1;
   if (!left.includes(from)) redirect(`${back}?subError=closed#sub`);
   const open = await listRequests(org.id, { leagueSessionIds: [leagueSession.id], memberId: player.id, status: ["pending", "approved"] });

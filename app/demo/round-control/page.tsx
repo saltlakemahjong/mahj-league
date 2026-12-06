@@ -14,7 +14,7 @@ const layout = [0, 1, 2, 3, 4, 5].map((t) => ({ table: t + 1, seats: Object.from
 
 let n = 0;
 const game = (table: number, game_number: number, status: GameStatus, extra: Partial<GameRow> = {}): GameRow => ({
-  id: `g${n++}`, round_id: "r2", round_number: 2, table, game_number, status,
+  id: `g${n++}`, round_id: "r2", table_id: `t${table}`, round_number: 2, table, game_number, status,
   answers: { outcome: "mahjong", winner: "S", hand_value: 30, self_pick: false, jokerless: "no", thrower: "W", high_exposures: false },
   seats: W.map((w, i) => ({ wind: w, credited: `p${(table - 1) * 4 + i}`, played_by: `p${(table - 1) * 4 + i}`, points: 0 })),
   submitted_by: `p${(table - 1) * 4}`, submitted_at: "", auto_confirm_at: null, confirmed_at: null,

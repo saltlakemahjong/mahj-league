@@ -21,20 +21,23 @@ export const NO_TIMER: TimerState = { started_at: null, paused_at: null, paused_
 export const EXTRA_STEP_MINUTES = 5;
 
 export type Phase = "not_started" | "running" | "paused" | "time_up" | "called";
-export type Clock = { phase: Phase; remainingMs: number; totalMs: number };
+/** remainingMs counts down; on a round with no time limit (minutes = null) it counts UP (time played)
+ *  and the round never reaches "time up". */
+export type Clock = { phase: Phase; remainingMs: number; totalMs: number; untimed: boolean };
 
 const ms = (iso: string) => new Date(iso).getTime();
 
-/** Where the clock is at `now` (ms since epoch). */
-export function clockAt(t: TimerState, minutes: number, now: number): Clock {
-  const totalMs = (minutes + t.extra_minutes) * 60_000;
-  if (!t.started_at) return { phase: "not_started", remainingMs: totalMs, totalMs };
+/** Where the clock is at `now` (ms since epoch). minutes = null: "Number of games" rounds, no time limit. */
+export function clockAt(t: TimerState, minutes: number | null, now: number): Clock {
+  const untimed = minutes === null;
+  const totalMs = ((minutes ?? 0) + t.extra_minutes) * 60_000;
+  if (!t.started_at) return { phase: "not_started", remainingMs: untimed ? 0 : totalMs, totalMs, untimed };
   // The clock stops at the earliest of: paused, time called, now.
   const stop = Math.min(now, t.paused_at ? ms(t.paused_at) : Infinity, t.time_called_at ? ms(t.time_called_at) : Infinity);
   const elapsed = Math.max(0, stop - ms(t.started_at) - t.paused_seconds * 1000);
-  const remainingMs = Math.max(0, totalMs - elapsed);
-  const phase: Phase = t.time_called_at ? "called" : t.paused_at ? "paused" : remainingMs === 0 ? "time_up" : "running";
-  return { phase, remainingMs, totalMs };
+  const remainingMs = untimed ? elapsed : Math.max(0, totalMs - elapsed);
+  const phase: Phase = t.time_called_at ? "called" : t.paused_at ? "paused" : !untimed && remainingMs === 0 ? "time_up" : "running";
+  return { phase, remainingMs, totalMs, untimed };
 }
 
 /** 61:05 style. Rounds up so the clock shows 0:00 only when time is really up. */

@@ -4,7 +4,7 @@
 // The server's clock is used for every timestamp.
 import { redirect } from "next/navigation";
 import {
-  getLeagueSession, listRounds, openNextLeagueSession, saveRoundTimer, setSessionStatus, unopenLeagueSession,
+  getLeagueSession, listRounds, openNextLeagueSession, roundsFor, saveRoundTimer, setSessionStatus, unopenLeagueSession,
 } from "@/lib/db-league";
 import { L } from "@/lib/labels";
 import { requireOpenAdmin } from "@/lib/auth";
@@ -29,12 +29,14 @@ export async function timerAction(form: FormData) {
     const t = await loadCurrentLeagueSession(org.id, leagueSession.id);
     const absent = t ? roundWarnings(t, round).absent : [];
     if (absent.length) redirect(`${back}&error=${encodeURIComponent(`${L.timer.absentBlock} ${absent.map((id) => fullName(t!.byId.get(id))).join(", ")}. ${L.timer.absentFix}`)}`);
+    const threes = t ? roundWarnings(t, round).threeTables : [];
+    if (threes.length) redirect(`${back}&error=${encodeURIComponent(L.seating.threePlayer.block(threes))}`);
   }
 
   const r = applyTimer(round.timer, action, Date.now());
   if (!r.ok) redirect(`${back}&error=${encodeURIComponent(r.error)}`);
 
-  const isLast = round.number >= leagueSession.season.rounds_per_session;
+  const isLast = round.number >= roundsFor(leagueSession);
   let msg = "";
   try {
     if (action === "call" && isLast && leagueSession.status !== "closed") {

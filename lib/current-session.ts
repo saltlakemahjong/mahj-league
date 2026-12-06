@@ -74,7 +74,11 @@ export function roundWarnings(t: CurrentLeagueSession, round: Round) {
   const subbedOut = standIns(t, round.number); // their booked sub plays instead
   const unseated = players.filter((id) => !seated.includes(id) && !subbedOut.has(id));
   const unseatedSubs = subs.filter((id) => !seated.includes(id));
-  return { absent, unseated, unseatedSubs };
+  // 3-player tables are off for the season and the Admin hasn't said "use one this session":
+  // the round can't start until they add subs or choose to use the 3-player table(s).
+  const threeTables = round.layout.filter((tb) => tb.size === 3).map((tb) => tb.table);
+  const needsThreeOk = threeTables.length > 0 && !t.leagueSession.season.allow_three_player && !t.leagueSession.three_player_ok;
+  return { absent, unseated, unseatedSubs, threeTables: needsThreeOk ? threeTables : [] };
 }
 
 export const fullName = (m?: { first_name: string; last_name: string }) => (m ? `${m.first_name} ${m.last_name}`.trim() : "?");

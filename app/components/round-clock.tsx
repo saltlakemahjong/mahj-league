@@ -9,7 +9,7 @@ import { clockAt, fmtClock, type TimerState } from "@/lib/timer";
  * page was made, so a phone whose own clock is wrong still shows the right time.
  */
 export function RoundClock({ timer, minutes, serverNow, label, size = "admin" }: {
-  timer: TimerState; minutes: number; serverNow: number; label?: string; size?: "phone" | "admin" | "tv";
+  timer: TimerState; minutes: number | null; serverNow: number; label?: string; size?: "phone" | "admin" | "tv";
 }) {
   const offset = useMemo(() => serverNow - Date.now(), [serverNow]);
   const [now, setNow] = useState(serverNow);
@@ -27,7 +27,7 @@ export function RoundClock({ timer, minutes, serverNow, label, size = "admin" }:
     <div className={`clock clock-${size}${low || c.phase === "time_up" || c.phase === "called" ? " low" : ""}`} role="timer" aria-live="off">
       {label && <div className="clock-label">{label}</div>}
       <div className="clock-time" style={{ opacity: c.phase === "paused" ? 0.55 : 1 }}>{fmtClock(c.remainingMs)}</div>
-      <div className={`clock-phase${stopped ? " stopped" : ""}`}>{L.timer.phase[c.phase]}</div>
+      <div className={`clock-phase${stopped ? " stopped" : ""}`}>{L.timer.phase[c.phase]}{c.untimed && c.phase !== "not_started" ? ` · ${L.timer.timePlayed}` : ""}</div>
     </div>
   );
 }

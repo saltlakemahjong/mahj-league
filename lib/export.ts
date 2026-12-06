@@ -4,7 +4,7 @@ import { listMembers } from "./db";
 import { listGames } from "./db-games";
 import { gamesCounted, getLeagueSession, listRegistrations, listSeasonRounds, listSessions } from "./db-league";
 import { standingsCsv } from "./export-csv";
-import { computeStandings, type StandingGame } from "./standings";
+import { computeStandings, seasonStandings, type StandingGame } from "./standings";
 
 export async function leagueSessionCsv(orgId: string, leagueSessionId: string): Promise<{ csv: string; filename: string } | null> {
   const leagueSession = await getLeagueSession(orgId, leagueSessionId);
@@ -24,10 +24,13 @@ export async function leagueSessionCsv(orgId: string, leagueSessionId: string): 
   const pointsOf = (gs: StandingGame[]) => new Map(computeStandings(gs, opts).map((s) => [s.member, s.points]));
 
   const csv = standingsCsv({
-    season: computeStandings(games.filter((g) => (leagueSessionNumber.get(leagueSessionOfRound.get(g.round_id) ?? "") ?? Infinity) <= leagueSession.number), {
+    season: seasonStandings(games.filter((g) => (leagueSessionNumber.get(leagueSessionOfRound.get(g.round_id) ?? "") ?? Infinity) <= leagueSession.number), {
       ...opts, include: regs, // everyone in the season, even with 0
+      mode: leagueSession.season.standings_mode ?? "total",
+      sessionOf: (g) => leagueSessionOfRound.get(g.round_id) ?? "",
+      played: upTo.filter((n) => n.status !== "scheduled").map((n) => n.id),
     }),
-    leagueSessions: upTo.map((n) => ({ number: n.number, points: pointsOf(games.filter((g) => leagueSessionOfRound.get(g.round_id) === n.id)) })),
+    leagueSessions: upTo.map((n) => ({ number: n.number, id: n.id, points: pointsOf(games.filter((g) => leagueSessionOfRound.get(g.round_id) === n.id)) })),
     thisLeagueSession: leagueSession.number,
     rounds: seasonRounds.filter((r) => r.session_id === leagueSession.id)
       .map((r) => ({ number: r.number, points: pointsOf(games.filter((g) => g.round_id === r.id)) })),

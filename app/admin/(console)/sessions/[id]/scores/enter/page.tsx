@@ -53,7 +53,7 @@ export default async function AdminEnterPage({ params, searchParams }: {
                 const c = gameCounter(games, tb.table, rules);
                 const who = WINDS.filter((w) => tb.seats[w]).map((w) => `${w} ${fullName(t.byId.get(tb.seats[w]!))}`).join(" · ");
                 return <option key={tb.table} value={tb.table} disabled={!c.current}>
-                  {L.seating.table(tb.table)} · {c.current ? L.games.counter(c.current, c.total) : L.games.allPlayed(c.total)} · {who}
+                  {L.seating.table(tb.table)} · {L.games.count(c)} · {who}
                 </option>;
               })}
             </select>

@@ -6,7 +6,7 @@ import {
   gamesCounted, getLeagueSession, listSeasonRounds, listRegistrations, listRounds, listSessions, roundMinutes, type Round,
 } from "./db-league";
 import { WINDS } from "./seating";
-import { computeStandings, movement, type Standing } from "./standings";
+import { computeStandings, movement, seasonStandings, type Standing } from "./standings";
 
 export type Live = NonNullable<Awaited<ReturnType<typeof loadLive>>>;
 
@@ -57,8 +57,14 @@ export async function loadLive(orgId: string, leagueSessionId: string) {
 
   // Season = this session and every one before it.
   const upTo = (n: number) => games.filter((g) => (numberOf.get(sessionOf.get(g.round_id) ?? "") ?? Infinity) <= n);
-  const season = computeStandings(upTo(leagueSession.number), { ...opts, include: leagueSessionStandings.map((s) => s.member) });
-  const seasonBefore = leagueSessions.some((s) => s.number < leagueSession.number) ? computeStandings(upTo(leagueSession.number - 1), opts) : null;
+  // Season standings setting: total points, or total minus each player's lowest played session.
+  const seasonOpts = (n: number) => ({
+    ...opts, mode: settings.standings_mode ?? "total" as const,
+    sessionOf: (g: { round_id: string }) => sessionOf.get(g.round_id) ?? "",
+    played: leagueSessions.filter((s) => s.number <= n && s.status !== "scheduled").map((s) => s.id),
+  });
+  const season = seasonStandings(upTo(leagueSession.number), { ...seasonOpts(leagueSession.number), include: leagueSessionStandings.map((s) => s.member) });
+  const seasonBefore = leagueSessions.some((s) => s.number < leagueSession.number) ? seasonStandings(upTo(leagueSession.number - 1), seasonOpts(leagueSession.number - 1)) : null;
 
   return {
     leagueSession: leagueSession, league, rounds, current, names, shortNames, counted,

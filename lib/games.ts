@@ -16,6 +16,8 @@ export type ScoringRules = {
   wall_game_points: number;
   max_games: number;           // games per table per round
 };
+/** Rules for one round. "Time limit" rounds: max_games is only a safety cap; tables play until time is called. */
+export type RoundRules = ScoringRules & { until_time?: boolean };
 
 export const NMJL_DEFAULT: ScoringRules = {
   self_pick_bonus: 10, jokerless_bonus: 10, throw_penalty_low: 10, throw_penalty_high: 20,
@@ -100,8 +102,8 @@ export function nextGameNumber(games: Pick<Game, "table" | "game_number" | "stat
 }
 
 /** "Game 2 of 4" at a table: the game being played now (null once every game is entered). */
-export function gameCounter(games: Pick<Game, "table" | "game_number" | "status">[], table: number, r: ScoringRules) {
-  return { current: nextGameNumber(games, table, r), total: r.max_games };
+export function gameCounter(games: Pick<Game, "table" | "game_number" | "status">[], table: number, r: RoundRules) {
+  return { current: nextGameNumber(games, table, r), total: r.max_games, untilTime: !!r.until_time };
 }
 
 /** True if this person sits at this table. Any of them can enter a game if East can't. */

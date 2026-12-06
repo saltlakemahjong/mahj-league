@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Live } from "@/app/components/live";
 import { RoundClock } from "@/app/components/round-clock";
 import { StandingsTable } from "@/app/components/standings-table";
+import { roundsFor } from "@/lib/db-league";
+import { ThreePlayerConfirm } from "../seating/three-player-confirm";
 import { L } from "@/lib/labels";
 import { boardRows, loadLive } from "@/lib/live";
 import { getAdmin } from "@/lib/auth";
@@ -25,10 +27,12 @@ export default async function LivePage({ params, searchParams }: {
   const { leagueSession: leagueSession, rounds } = live;
   const round = rounds.find((r) => r.number === Number(sp.round)) ?? live.current;
   const phase = round ? clockAt(round.timer, live.minutes, live.serverNow).phase : null;
-  const isLast = round ? round.number >= leagueSession.season.rounds_per_session : false;
+  const isLast = round ? round.number >= roundsFor(leagueSession) : false;
   // Before the start: anyone seated who hasn't checked in blocks the Start button.
   const t = round && phase === "not_started" ? await loadCurrentLeagueSession(org.id, leagueSession.id) : null;
   const absent = t && round ? roundWarnings(t, round).absent.map((id) => fullName(t.byId.get(id))) : [];
+  // 3-player tables are off and this round has one: Start waits until the Admin chooses.
+  const threes = t && round ? roundWarnings(t, round).threeTables : [];
   const btn = (action: string, label: string, cls = "") => (
     <button className={`btn ${cls}`} name="action" value={action}>{label}</button>
   );
@@ -44,7 +48,7 @@ export default async function LivePage({ params, searchParams }: {
         <a className="btn secondary" href={`/admin/export/${leagueSession.id}`} download title={L.export.help}>{L.export.button}</a>
       </div>
 
-      {sp.error && !absent.length && <div className="error" role="alert">{sp.error}</div>}
+      {sp.error && !absent.length && !threes.length && <div className="error" role="alert">{sp.error}</div>}
       {sp.done && <div className="notice" role="status">{sp.done}</div>}
 
       {rounds.length > 1 && (
@@ -66,6 +70,10 @@ export default async function LivePage({ params, searchParams }: {
         </div>
       )}
 
+      {round && threes.length > 0 && (
+        <ThreePlayerConfirm leagueSessionId={leagueSession.id} round={round.number} tables={threes} back="live" />
+      )}
+
       {!round ? <div className="notice">{T.noRound}</div> : (
         <form action={timerAction} className="card row timer-card" style={{ alignItems: "center", gap: 24 }}>
           <input type="hidden" name="session" value={leagueSession.id} />
@@ -74,10 +82,10 @@ export default async function LivePage({ params, searchParams }: {
             label={`${L.seating.round(round.number)} · ${T.minutes(live.minutes)}`} />
           <div className="stack" style={{ flex: 1, minWidth: 260, gap: 12 }}>
             <div className="row" style={{ alignItems: "center" }}>
-              {phase === "not_started" && <button className="btn" name="action" value="start" disabled={absent.length > 0}>{T.start}</button>}
+              {phase === "not_started" && <button className="btn" name="action" value="start" disabled={absent.length > 0 || threes.length > 0}>{T.start}</button>}
               {(phase === "running" || phase === "time_up") && btn("pause", T.pause, "secondary")}
               {phase === "paused" && btn("resume", T.resume)}
-              {phase !== "called" && btn("add", T.add, "secondary")}
+              {phase !== "called" && live.minutes !== null && btn("add", T.add, "secondary")}
               {phase === "called" && btn("undo_call", T.undo, "secondary")}
             </div>
             {phase !== "called" && (

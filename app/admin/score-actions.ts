@@ -40,7 +40,7 @@ export async function correctGameAction(form: FormData) {
     roundGames, registered: new Set(regs),
   });
   if (!r.ok) fail(r.error);
-  else await saveCorrection(org.id, member.id, r.audit);
+  else await saveCorrection(org.id, member.id, game.round_id, r.audit);
   redirect(`${back}&saved=1`);
 }
 

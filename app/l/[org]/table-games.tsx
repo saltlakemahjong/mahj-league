@@ -24,14 +24,15 @@ export async function TableGames({ orgSlug, orgId, memberId, round, table, seaso
   const iAmEast = tb?.seats.E === memberId;
   // Any seated player can enter a game if East can't (East keeps the big button).
   const iAmSeated = seatedAt(round.layout, table, memberId);
-  const { current: next, total } = gameCounter(games, table, rulesFor(season));
+  const counter = gameCounter(games, table, rulesFor(season));
+  const next = counter.current;
   const name = (id: string) => names.get(id) ?? "?";
   const hidden = (g: GameRow) => <><input type="hidden" name="org" value={orgSlug} /><input type="hidden" name="game" value={g.id} /></>;
 
   return (
     <div className="stack" style={{ gap: 10, borderTop: "1px solid var(--c-line)", paddingTop: 14 }}>
       <span className={`pill ${next ? "" : "grey"}`} style={{ alignSelf: "flex-start", fontSize: 15 }}>
-        {next ? G.counter(next, total) : G.allPlayed(total)}
+        {G.count(counter)}
       </span>
       {iAmEast && next && !locked && (
         <Link className="btn big" href={`/l/${orgSlug}/score/${round.id}/${table}`}>{L.score.enter(next)}</Link>

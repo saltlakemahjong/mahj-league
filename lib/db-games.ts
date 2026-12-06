@@ -7,12 +7,13 @@ import { pingLive } from "./live-ping";
 import { serviceDb } from "./supabase";
 import {
   NMJL_DEFAULT, afterConfirmation, type AuditEntry, type Confirmation, type Game, type GameAnswers,
-  type GameSeat, type GameStatus, type ScoringRules,
+  type GameSeat, type GameStatus, type RoundRules, type ScoringRules,
 } from "./games";
 import type { Wind } from "./seating";
+import { TIME_MODE_MAX_GAMES, type RoundEndMode } from "./season-plan";
 
 export type GameRow = Game & {
-  round_id: string; submitted_by: string | null; submitted_at: string; auto_confirm_at: string | null;
+  round_id: string; table_id: string; submitted_by: string | null; submitted_at: string; auto_confirm_at: string | null;
   confirmed_at: string | null; flagged_by: string | null; flag_note: string | null; confirmations: Confirmation[];
 };
 export type AuditRow = {
@@ -28,22 +29,26 @@ function must<T>(res: { data: T; error: { message: string } | null }): T {
   return res.data;
 }
 
-/** Scoring rules for a season. Missing values use the NMJL default. */
-export const rulesFor = (season: { scoring?: Partial<ScoringRules> | null }): ScoringRules =>
-  ({ ...NMJL_DEFAULT, ...(season.scoring ?? {}) });
+/** Scoring rules for a season. Missing values use the NMJL default.
+ *  "Time limit" rounds have no games setting: tables play until time is called, up to 10 games. */
+export const rulesFor = (season: { scoring?: Partial<ScoringRules> | null; round_end_mode?: RoundEndMode | null }): RoundRules => {
+  const r = { ...NMJL_DEFAULT, ...(season.scoring ?? {}) };
+  return season.round_end_mode === "time" ? { ...r, max_games: TIME_MODE_MAX_GAMES, until_time: true } : r;
+};
 export const autoConfirmMinutes = (season: { auto_confirm_minutes?: number | null }) => season.auto_confirm_minutes ?? 5;
 
 type Row = {
-  id: string; round_id: string; table_number: number; game_number: number; status: GameStatus; answers: GameAnswers;
+  id: string; round_id: string; table_id: string; game_number: number; status: GameStatus; answers: GameAnswers;
   submitted_by: string | null; submitted_at: string; auto_confirm_at: string | null; confirmed_at: string | null;
   flagged_by: string | null; flag_note: string | null;
   rounds: { number: number };
+  round_tables: { table_number: number };
   game_seats: { wind: Wind; credited_member_id: string; played_by_member_id: string; points: number }[];
   game_confirmations: { member_id: string; action: "confirm" | "flag"; note: string | null }[];
 };
 const ORDER: Wind[] = ["E", "S", "W", "N"];
 const toGame = (r: Row): GameRow => ({
-  id: r.id, round_id: r.round_id, round_number: r.rounds.number, table: r.table_number, game_number: r.game_number,
+  id: r.id, round_id: r.round_id, table_id: r.table_id, round_number: r.rounds.number, table: r.round_tables.table_number, game_number: r.game_number,
   status: r.status, answers: r.answers, submitted_by: r.submitted_by, submitted_at: r.submitted_at,
   auto_confirm_at: r.auto_confirm_at, confirmed_at: r.confirmed_at, flagged_by: r.flagged_by, flag_note: r.flag_note,
   seats: [...r.game_seats].sort((a, b) => ORDER.indexOf(a.wind) - ORDER.indexOf(b.wind)).map((s) => ({
@@ -51,15 +56,15 @@ const toGame = (r: Row): GameRow => ({
   })),
   confirmations: r.game_confirmations.map((c) => ({ member: c.member_id, action: c.action, note: c.note ?? undefined })),
 });
-const SELECT = "*, rounds(number), game_seats(wind,credited_member_id,played_by_member_id,points), game_confirmations(member_id,action,note)";
+// The table number shown on screen comes from the table record (games.table_id), not games.table_number.
+const SELECT = "*, rounds(number), round_tables!games_table_id_fkey(table_number), game_seats(wind,credited_member_id,played_by_member_id,points), game_confirmations(member_id,action,note)";
 
 /** Games in these rounds. Confirms any game whose auto-confirm time has passed first. */
 export async function listGames(orgId: string, roundIds: string[]): Promise<GameRow[]> {
   if (!roundIds.length) return [];
   await autoConfirmDue(orgId, roundIds);
-  const rows = must(await db().from("games").select(SELECT).eq("organization_id", orgId).in("round_id", roundIds)
-    .order("table_number").order("game_number")) as Row[];
-  return rows.map(toGame);
+  const rows = must(await db().from("games").select(SELECT).eq("organization_id", orgId).in("round_id", roundIds)) as Row[];
+  return rows.map(toGame).sort((a, b) => a.round_number - b.round_number || a.table - b.table || a.game_number - b.game_number);
 }
 
 export async function getGame(orgId: string, id: string): Promise<GameRow | null> {
@@ -86,14 +91,23 @@ const seatRows = (orgId: string, gameId: string, seats: GameSeat[]) => seats.map
   credited_member_id: s.credited, played_by_member_id: s.played_by, points: s.points,
 }));
 
+/** The table record for a table number in a round. null if that round has no such table. */
+export async function tableIdFor(orgId: string, roundId: string, table: number): Promise<string | null> {
+  const row = must(await db().from("round_tables").select("id").eq("organization_id", orgId).eq("round_id", roundId)
+    .eq("table_number", table).maybeSingle()) as { id: string } | null;
+  return row?.id ?? null;
+}
+
 export async function insertGame(orgId: string, g: {
   round_id: string; table: number; game_number: number; answers: GameAnswers; seats: GameSeat[];
   by: string; autoMinutes: number;
   /** The Admin entered it for the table (East couldn't): saved as confirmed, with the reason. */
   admin?: { reason: string };
 }): Promise<string> {
+  const tableId = await tableIdFor(orgId, g.round_id, g.table);
+  if (!tableId) throw new Error(`There is no Table ${g.table} in this round.`);
   const row = must(await db().from("games").insert({
-    organization_id: orgId, round_id: g.round_id, table_number: g.table, game_number: g.game_number,
+    organization_id: orgId, round_id: g.round_id, table_id: tableId, table_number: g.table, game_number: g.game_number,
     answers: g.answers, submitted_by: g.by,
     ...(g.admin
       ? { status: "confirmed", confirmed_at: now(), auto_confirm_at: null }
@@ -154,15 +168,18 @@ export async function sendToAdmin(orgId: string, g: GameRow, by: string) {
 }
 
 /** Saves an Admin correction (see correctGame in lib/games.ts) and writes the audit entry. */
-export async function saveCorrection(orgId: string, adminId: string, audit: AuditEntry) {
+export async function saveCorrection(orgId: string, adminId: string, roundId: string, audit: AuditEntry) {
   const a = audit.after;
+  // Moving to another table points the game at that table's record (same round).
+  const tableId = await tableIdFor(orgId, roundId, a.table);
+  if (!tableId) throw new Error(`There is no Table ${a.table} in this round.`);
   must(await db().from("games").update({
-    table_number: a.table, game_number: a.game_number, status: a.status, answers: a.answers, updated_at: now(),
+    table_id: tableId, table_number: a.table, game_number: a.game_number, status: a.status, answers: a.answers, updated_at: now(),
     confirmed_at: a.status === "confirmed" ? now() : null, auto_confirm_at: null,
   }).eq("organization_id", orgId).eq("id", a.id));
   await replaceSeats(orgId, a.id, a.seats);
   await addAudit(orgId, {
-    actor: adminId, role: "admin", gameId: a.id, action: audit.action, reason: audit.reason, before: audit.before, after: a,
+    actor: adminId, role: "admin", gameId: a.id, action: audit.action, reason: audit.reason, before: audit.before, after: { ...a, table_id: tableId } as Game,
   });
 }
 

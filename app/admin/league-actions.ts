@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { addMembers, getMember, listMembers, type Role } from "@/lib/db";
 import {
-  archiveLeague, countLeaguesAndSeasons, createLeague, createSeason, createLeagueSession, deleteLeague, getLeague, getSeason, getLeagueSession, listRegistrations,
+  allowThreePlayerForSession, archiveLeague, changeLeagueSessionDate, countLeaguesAndSeasons, setLeagueSessionRounds, skipLeagueSessionDate, createLeague, createSeason, createLeagueSession, deleteLeague, getLeague, getSeason, getLeagueSession, listRegistrations,
   listRounds, publishRound, registerMembers, rewriteRoundSeats, saveRound, savePlace, setAttendance, setSessionStatus, undoAttendance,
   updateSeason, type AttendanceStatus,
 } from "@/lib/db-league";
@@ -255,4 +255,55 @@ export async function seatEditAction(form: FormData) {
   if (kind === "sub") await setAttendance(org.id, leagueSession.id, str(form, "member"), "here", by);
   if (leaving && markOut) await setAttendance(org.id, leagueSession.id, leaving, "out", by);
   redirect(`${back}&done=1`);
+}
+
+// ---------- 3-player tables (when they're off for the season) ----------
+/** "Use a 3-player table this session": saved for this session only, written to the audit log. */
+export async function allowThreePlayerAction(form: FormData) {
+  const { org, member } = await requireAdmin();
+  const leagueSession = await getLeagueSession(org.id, str(form, "session"));
+  if (!leagueSession) redirect("/admin/leagues");
+  await allowThreePlayerForSession(org.id, leagueSession.id, member.id, L.seating.threePlayer.auditReason);
+  const page = str(form, "back") === "live" ? "live" : "seating";
+  const round = Number(str(form, "round")) || 1;
+  // Seating shows its own "done" text for done=three; Round control shows the message itself.
+  redirect(`/admin/sessions/${leagueSession.id}/${page}?round=${round}&done=${page === "live" ? encodeURIComponent(L.seating.threePlayer.done) : "three"}`);
+}
+
+// ---------- Session dates (change or skip) ----------
+/** Changes one session's date. The page then lists subs who'd said they could play on the old date. */
+export async function changeSessionDateAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const leagueSession = await getLeagueSession(org.id, str(form, "session"));
+  if (!leagueSession) redirect("/admin/leagues");
+  const back = `/admin/seasons/${leagueSession.season_id}`;
+  const r = await changeLeagueSessionDate(org.id, leagueSession.season_id, leagueSession.id, str(form, "date"));
+  if (!r.ok) redirect(`${back}?date_error=${r.error}&night=${leagueSession.id}`);
+  redirect(`${back}?date_saved=${leagueSession.id}&old=${r.oldDate}${r.subs.length ? `&subs=${r.subs.join(",")}` : ""}`);
+}
+
+/** Skips one date before the season starts. A session is added at the end so the count stays the same. */
+export async function skipSessionDateAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const leagueSession = await getLeagueSession(org.id, str(form, "session"));
+  if (!leagueSession) redirect("/admin/leagues");
+  const back = `/admin/seasons/${leagueSession.season_id}`;
+  const r = await skipLeagueSessionDate(org.id, leagueSession.season, leagueSession.id);
+  if (!r.ok) redirect(`${back}?date_error=${r.error}&night=${leagueSession.id}`);
+  redirect(`${back}?skipped=${r.date}${r.subs.length ? `&subs=${r.subs.join(",")}` : ""}`);
+}
+
+/** Rounds for one session only. Blank or "reset" = use the league's number. */
+export async function setSessionRoundsAction(form: FormData) {
+  const { org } = await requireAdmin();
+  const leagueSession = await getLeagueSession(org.id, str(form, "session"));
+  if (!leagueSession) redirect("/admin/leagues");
+  const back = `/admin/sessions/${leagueSession.id}/seating?round=${Number(str(form, "round")) || 1}`;
+  const built = (await listRounds(org.id, leagueSession.id)).length;
+  const reset = str(form, "reset") === "1";
+  const n = reset ? leagueSession.season.rounds_per_session : Math.round(Number(str(form, "rounds")));
+  if (!Number.isFinite(n) || n < 1 || n > 6) redirect(back);
+  if (n < built) redirect(`${back}&error=${encodeURIComponent(L.seating.roundsOverride.tooFew(built))}`);
+  await setLeagueSessionRounds(org.id, leagueSession.id, reset || n === leagueSession.season.rounds_per_session ? null : n);
+  redirect(`${back}&done=rounds`);
 }

@@ -12,7 +12,15 @@ const step = (t: TimerState, a: Parameters<typeof applyTimer>[1], at: number) =>
 };
 
 test("not started: shows the full round", () => {
-  assert.deepEqual(clockAt(NO_TIMER, 60, T0), { phase: "not_started", remainingMs: min(60), totalMs: min(60) });
+  assert.deepEqual(clockAt(NO_TIMER, 60, T0), { phase: "not_started", remainingMs: min(60), totalMs: min(60), untimed: false });
+});
+
+test("no time limit (Number of games rounds): the clock counts up and never reaches time's up", () => {
+  const t = step(NO_TIMER, "start", T0);
+  const c = clockAt(t, null, T0 + min(500));
+  assert.equal(c.phase, "running");
+  assert.equal(c.untimed, true);
+  assert.equal(c.remainingMs, min(500)); // time played
 });
 
 test("running: counts down from the start time", () => {

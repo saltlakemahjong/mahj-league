@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeStandings, movement, rankLabel, rankingFrom, type StandingGame } from "./standings.ts";
+import { computeStandings, movement, rankLabel, rankingFrom, seasonStandings, type StandingGame } from "./standings.ts";
 import type { GameAnswers } from "./games.ts";
 import type { Wind } from "./seating.ts";
 
@@ -113,4 +113,82 @@ test("movement arrows: up, down, new", () => {
 test("ranking for seating: best first, players without games left out", () => {
   const rows = computeStandings([game("r1", { E: 5, S: 30 }, { winner: "S", who: [["E", "a"], ["S", "b"]] })], { ...opts, include: ["c"] });
   assert.deepEqual(rankingFrom(rows), ["b", "a"]);
+});
+
+// ---------- Season standings: total, or total minus lowest session ----------
+// Round ids here are "s<session>r<round>", so the session is the part before "r".
+const sessionOf = (g: StandingGame) => g.round_id.split("r")[0];
+const season = (games: StandingGame[], mode: "total" | "drop_lowest", played: string[]) =>
+  by(seasonStandings(games, { ...opts, include: registered, mode, sessionOf, played }));
+
+test("total points: every session adds up (same as before)", () => {
+  const games = [game("s1r1", { E: 30 }, { winner: "E" }), game("s2r1", { E: 10, S: 10, W: 10, N: 10 })];
+  const rows = season(games, "total", ["s1", "s2"]);
+  assert.deepEqual(seasonStandings(games, { ...opts, include: registered, mode: "total", sessionOf, played: ["s1", "s2"] }),
+    computeStandings(games, { ...opts, include: registered }));
+  assert.equal(rows.a.points, 40);
+});
+
+test("drop lowest drops exactly one session, the lowest", () => {
+  const rows = season([
+    game("s1r1", { E: 30, S: 5 }, { winner: "E" }),
+    game("s2r1", { E: -10, S: 20 }, { winner: "S", thrower: "E" }),
+    game("s3r1", { E: 25, S: 15 }, { winner: "E" }),
+  ], "drop_lowest", ["s1", "s2", "s3"]);
+  assert.equal(rows.a.points, 55); // 30 + 25, the -10 session dropped
+  assert.equal(rows.a.droppedSession, "s2");
+  assert.equal(rows.a.throwIns, 0); // the dropped session's throw-in doesn't count
+  assert.equal(rows.b.points, 35); // 20 + 15, the 5 session dropped
+});
+
+test("drop lowest: a missed session counts as 0 and is the one dropped", () => {
+  const rows = season([
+    game("s1r1", { E: 30, S: 40 }, { winner: "S" }),
+    game("s2r1", { E: 20 }, { winner: "E" }), // Bea played and scored 0
+    game("s3r1", { E: 10, S: 10, W: 10 }, { who: [["E", "a"], ["S", "c"], ["W", "d"]] }), // Bea missed, no sub
+  ], "drop_lowest", ["s1", "s2", "s3"]);
+  // b: 40, 0, missed (0) -> one 0 dropped, total 40
+  assert.equal(rows.b.points, 40);
+});
+
+test("drop lowest: a player who missed 2 sessions only has one 0 dropped", () => {
+  const games = [
+    game("s1r1", { E: 30, S: 20, W: 10, N: 5 }, { winner: "E" }),
+    // Sessions 2 and 3: Dot (d) is away, no sub. Ann, Bea, Cal play a 3-player table.
+    game("s2r1", { E: 15, S: 15, W: 15 }, { who: [["E", "a"], ["S", "b"], ["W", "c"]] }),
+    game("s3r1", { E: 25, S: -10, W: 0 }, { winner: "E", thrower: "S", who: [["E", "a"], ["S", "b"], ["W", "c"]] }),
+    game("s4r1", { E: 40, S: 10, W: 10, N: 12 }, { winner: "E" }),
+  ];
+  const rows = season(games, "drop_lowest", ["s1", "s2", "s3", "s4"]);
+  // Dot: 5, 0 (missed), 0 (missed), 12 -> one 0 dropped -> 5 + 0 + 12 = 17
+  assert.equal(rows.d.points, 17);
+  assert.ok(["s2", "s3"].includes(rows.d.droppedSession!));
+  // Bea: 20, 15, -10, 10 -> the -10 dropped -> 45
+  assert.equal(rows.b.points, 45);
+  assert.equal(rows.b.droppedSession, "s3");
+});
+
+test("drop lowest: future sessions are not counted as 0", () => {
+  const rows = season([game("s1r1", { E: 30 }, { winner: "E" }), game("s2r1", { E: 20 }, { winner: "E" })],
+    "drop_lowest", ["s1", "s2"]); // sessions 3-10 not played yet
+  assert.equal(rows.a.points, 30); // 20 dropped; nothing else counts as 0
+});
+
+test("drop lowest: nothing is dropped after only one session", () => {
+  const rows = season([game("s1r1", { E: 30 }, { winner: "E" })], "drop_lowest", ["s1"]);
+  assert.equal(rows.a.points, 30);
+  assert.equal(rows.a.droppedSession, undefined);
+});
+
+test("drop lowest: tie-breakers use only the counted sessions", () => {
+  // Ann's only mahjong is in her dropped session, so it doesn't count. Both total 55;
+  // Bea has 1 mahjong in her counted sessions, Ann has 0, so Bea ranks first.
+  const rows = season([
+    game("s1r1", { E: 5, S: 0 }, { winner: "E" }),   // Ann mahjong (5) -> her lowest, dropped
+    game("s2r1", { E: 30, S: 30 }),
+    game("s3r1", { E: 25, S: 25 }, { winner: "S" }), // Bea mahjong
+  ], "drop_lowest", ["s1", "s2", "s3"]);
+  assert.equal(rows.a.points, 55); assert.equal(rows.b.points, 55);
+  assert.equal(rows.a.mahjongs, 0); assert.equal(rows.b.mahjongs, 1);
+  assert.equal(rows.b.rank, 1); assert.equal(rows.a.rank, 2);
 });

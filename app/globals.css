@@ -395,3 +395,8 @@ table.list td { padding: 10px 14px; border-top: 1px solid var(--c-line); vertica
 .table-tile.not_started { border-left-color: var(--c-line-strong); }
 .date-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 16px; font: 600 14px/1.6 var(--f-body); }
 .table-tile .pill { white-space: normal; line-height: 1.25; }
+
+/* Season setup: each setting with a short hint under it (Batch D1). */
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px 22px; align-items: start; }
+.hint { display: block; font-weight: 400; font-size: 13px; line-height: 1.35; color: var(--c-muted); }
+.date-list .skipped { text-decoration: line-through; color: var(--c-muted); }

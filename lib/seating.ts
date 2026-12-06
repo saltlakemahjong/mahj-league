@@ -22,7 +22,8 @@ export const WINDS: Wind[] = ["E", "S", "W", "N"];
 const THREE: Wind[] = ["E", "S", "W"]; // a 3-player table has no North
 
 export type Seats = Partial<Record<Wind, string>>; // wind -> person id
-export type Table = { table: number; size: 3 | 4; seats: Seats };
+/** id = the table's database record (round_tables), once saved. Seating code works by table number. */
+export type Table = { table: number; size: 3 | 4; seats: Seats; id?: string };
 export type Layout = Table[];
 export type Method = "random" | "seeded" | "rotation" | "ranked";
 

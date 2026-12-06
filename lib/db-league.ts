@@ -8,18 +8,28 @@ import { pingLive } from "./live-ping";
 import { serviceDb } from "./supabase";
 import type { Layout, Method, Wind } from "./seating";
 import type { TimerState } from "./timer";
-import { planLeagueSessions, type LeagueSessionPlace, type SeasonSettings } from "./season-plan";
+import {
+  dateChangeProblem, planLeagueSessions, skipProblem, type ExistingLeagueSession, type LeagueSessionPlace, type SeasonSettings,
+} from "./season-plan";
 
 /** A league. Its settings live on each season. */
 export type League = { id: string; organization_id: string; name: string; status: "active" | "archived" };
 export type Season = SeasonSettings & Partial<LeagueSessionPlace> & {
   id: string; organization_id: string; event_id: string; number: number; name: string;
   status: "active" | "ended"; copied_from_season_id: string | null;
+  /** Dates the Admin skipped (migration 0012). Planned sessions never land on these. */
+  skipped_dates?: string[];
 };
 /** A session. The table is called "sessions". 'scheduled' = planned, not open for check-in yet. */
 export type LeagueSession = Partial<LeagueSessionPlace> & {
   id: string; organization_id: string; event_id: string; season_id: string; number: number; date: string;
   status: "scheduled" | "check_in" | "live" | "closed";
+  /** Rounds for this session only (null = the season's number). Migration 0012. */
+  rounds_per_session?: number | null;
+  /** The Admin changed this date by hand, so re-planning the season won't move it. */
+  date_locked?: boolean;
+  /** The Admin chose "Use a 3-player table this session" (3-player tables are off for the season). */
+  three_player_ok?: boolean;
 };
 /** A session with its league and season (the season holds the settings). */
 export type SessionFull = LeagueSession & { league: League; season: Season };
@@ -39,7 +49,12 @@ export type Round = {
   opened_session_id: string | null;
 };
 
-export const roundMinutes = (s: Pick<Season, "round_minutes">) => s.round_minutes ?? 60;
+/** Minutes per round. null = no time limit ("Number of games" rounds). */
+export const roundMinutes = (s: Pick<Season, "round_minutes"> & Partial<Pick<Season, "round_end_mode">>): number | null =>
+  s.round_end_mode === "games" ? null : s.round_minutes ?? 60;
+/** Rounds in this session: its own number if the Admin changed it, else the season's. */
+export const roundsFor = (n: Pick<LeagueSession, "rounds_per_session"> & { season: Pick<Season, "rounds_per_session"> }) =>
+  n.rounds_per_session ?? n.season.rounds_per_session;
 export const gamesCounted = (s: Pick<Season, "games_counted">) => s.games_counted ?? 3;
 const LEAGUE_COLS = "id,organization_id,name,status";
 
@@ -127,7 +142,7 @@ export async function updateSeason(orgId: string, id: string, name: string, sett
 async function syncLeagueSessions(orgId: string, season: Season): Promise<number[]> {
   const leagueSessions = await listSessions(orgId, season.id);
   const used = await usedLeagueSessionIds(orgId, leagueSessions.map((n) => n.id));
-  const plan = planLeagueSessions(season, leagueSessions.map((n) => ({ ...n, used: used.has(n.id) })));
+  const plan = planLeagueSessions(season, leagueSessions.map((n) => ({ ...n, used: used.has(n.id), date_locked: !!n.date_locked })));
   if (plan.remove.length) must(await db().from("sessions").delete().eq("organization_id", orgId).in("id", plan.remove));
   for (const m of plan.move) {
     must(await db().from("sessions").update({ date: m.date, updated_at: now() }).eq("organization_id", orgId).eq("id", m.id));
@@ -149,6 +164,67 @@ async function usedLeagueSessionIds(orgId: string, ids: string[]): Promise<Set<s
   ]);
   const rows = [...(must(att) as { session_id: string }[]), ...(must(rounds) as { session_id: string }[])];
   return new Set(rows.map((r) => r.session_id));
+}
+
+// ---------- Changing or skipping a session's date (migration 0012) ----------
+/** The season's sessions with whether each is in use (for the date rules in lib/season-plan.ts). */
+export async function sessionsWithUse(orgId: string, seasonId: string): Promise<(LeagueSession & ExistingLeagueSession)[]> {
+  const all = await listSessions(orgId, seasonId);
+  const used = await usedLeagueSessionIds(orgId, all.map((n) => n.id));
+  return all.map((n) => ({ ...n, used: used.has(n.id), date_locked: !!n.date_locked }));
+}
+
+/** Subs who said "I can play" for this session. */
+async function availableSubs(orgId: string, leagueSessionId: string): Promise<string[]> {
+  const { data, error } = await db().from("sub_availability").select("member_id")
+    .eq("organization_id", orgId).eq("session_id", leagueSessionId).eq("available", true);
+  if (error) return []; // sub tables not set up yet (migration 0009)
+  return (data as { member_id: string }[]).map((r) => r.member_id);
+}
+
+/** Changes a session that hasn't happened yet to a new date (kept when the season is re-planned).
+ *  Subs' "I can play / I can't" answers were for the old date, so they are cleared.
+ *  Returns the old date and the subs who had said they could play, so the Admin can check with them. */
+export async function changeLeagueSessionDate(orgId: string, seasonId: string, id: string, date: string):
+  Promise<{ ok: true; oldDate: string; subs: string[] } | { ok: false; error: string }> {
+  const all = await sessionsWithUse(orgId, seasonId);
+  const problem = dateChangeProblem(all, id, date);
+  if (problem) return { ok: false, error: problem };
+  const n = all.find((x) => x.id === id)!;
+  if (n.date === date) return { ok: true, oldDate: n.date, subs: [] };
+  const subs = await availableSubs(orgId, id);
+  must(await db().from("sessions").update({ date, date_locked: true, updated_at: now() }).eq("organization_id", orgId).eq("id", id));
+  await db().from("sub_availability").delete().eq("organization_id", orgId).eq("session_id", id);
+  await pingLive(orgId);
+  return { ok: true, oldDate: n.date, subs };
+}
+
+/** Skips a date before the season starts: that session is removed, the ones after it move up a number,
+ *  and one is added at the end so the season keeps the same number of sessions.
+ *  Returns the subs who had said they could play on the skipped date. */
+export async function skipLeagueSessionDate(orgId: string, season: Season, id: string):
+  Promise<{ ok: true; date: string; subs: string[] } | { ok: false; error: string }> {
+  const all = await sessionsWithUse(orgId, season.id);
+  const problem = skipProblem(all, id);
+  if (problem) return { ok: false, error: problem };
+  const n = all.find((x) => x.id === id)!;
+  const subs = await availableSubs(orgId, id);
+  const skipped = [...new Set([...(season.skipped_dates ?? []), n.date])].sort();
+  must(await db().from("seasons").update({ skipped_dates: skipped, updated_at: now() }).eq("organization_id", orgId).eq("id", season.id));
+  must(await db().from("sessions").delete().eq("organization_id", orgId).eq("id", id));
+  // Move later sessions up one number, lowest first (session numbers are unique in a season).
+  for (const later of all.filter((x) => x.number > n.number).sort((a, b) => a.number - b.number)) {
+    must(await db().from("sessions").update({ number: later.number - 1, updated_at: now() }).eq("organization_id", orgId).eq("id", later.id));
+  }
+  await syncLeagueSessions(orgId, { ...season, skipped_dates: skipped });
+  await pingLive(orgId);
+  return { ok: true, date: n.date, subs };
+}
+
+/** Rounds for one session only (null = use the season's number). Can't go below the rounds already built. */
+export async function setLeagueSessionRounds(orgId: string, id: string, rounds: number | null) {
+  must(await db().from("sessions").update({ rounds_per_session: rounds, updated_at: now() }).eq("organization_id", orgId).eq("id", id));
+  await pingLive(orgId);
 }
 
 // ---------- Start time and location (migration 0011) ----------
@@ -223,6 +299,17 @@ export async function unopenLeagueSession(orgId: string, id: string): Promise<bo
   return true;
 }
 
+/** The Admin chose "Use a 3-player table this session". Saved for this session only, with an audit entry. */
+export async function allowThreePlayerForSession(orgId: string, leagueSessionId: string, adminId: string, reason: string) {
+  must(await db().from("sessions").update({ three_player_ok: true, updated_at: now() })
+    .eq("organization_id", orgId).eq("id", leagueSessionId));
+  must(await db().from("audit_log").insert({
+    organization_id: orgId, actor_member_id: adminId, actor_role: "admin", entity: "session", entity_id: leagueSessionId,
+    action: "three_player_ok", reason, after: { three_player_ok: true },
+  }));
+  await pingLive(orgId);
+}
+
 export async function setSessionStatus(orgId: string, id: string, status: LeagueSession["status"]) {
   must(await db().from("sessions").update({ status, updated_at: now() }).eq("organization_id", orgId).eq("id", id));
   await pingLive(orgId);
@@ -282,13 +369,13 @@ export async function undoAttendance(orgId: string, leagueSessionId: string, mem
 type SeatRow = { wind: Wind; credited_member_id: string; played_by_member_id: string };
 type RoundRow = Omit<Round, "layout" | "credited" | "timer" | "opened_session_id"> & Partial<TimerState> & {
   opened_session_id?: string | null;
-  round_tables: { table_number: number; size: 3 | 4; seats: SeatRow[] }[];
+  round_tables: { id: string; table_number: number; size: 3 | 4; seats: SeatRow[] }[];
 };
 
 export async function listRounds(orgId: string, leagueSessionId: string): Promise<Round[]> {
   const rows = must(await db().from("rounds")
     // "*" so this still works before migration 0004 adds the timer columns.
-    .select("*, round_tables(table_number,size, seats(wind,credited_member_id,played_by_member_id))")
+    .select("*, round_tables(id,table_number,size, seats(wind,credited_member_id,played_by_member_id))")
     .eq("organization_id", orgId).eq("session_id", leagueSessionId).order("number")) as RoundRow[];
   return rows.map(({ round_tables, ...row }) => {
     const r = {
@@ -301,7 +388,7 @@ export async function listRounds(orgId: string, leagueSessionId: string): Promis
     };
     const credited: Record<string, string> = {};
     const layout: Layout = [...round_tables].sort((a, b) => a.table_number - b.table_number).map((t) => ({
-      table: t.table_number, size: t.size,
+      table: t.table_number, size: t.size, id: t.id,
       seats: Object.fromEntries(t.seats.map((s) => {
         if (s.credited_member_id !== s.played_by_member_id) credited[`${t.table_number}${s.wind}`] = s.credited_member_id;
         return [s.wind, s.played_by_member_id];
@@ -344,19 +431,34 @@ export async function saveRound(orgId: string, leagueSessionId: string, number: 
   return round.id;
 }
 
-/** Replaces a round's tables after an Admin seat change. Keeps the round (and whether it's on phones). */
+/** Saves a round's seats after an Admin seat change. Keeps the round (and whether it's on phones).
+ *  Table records are updated in place, never re-created, so games stay linked to their table. */
 export async function rewriteRoundSeats(orgId: string, roundId: string, layout: Layout, credited: Record<string, string>) {
-  must(await db().from("round_tables").delete().eq("organization_id", orgId).eq("round_id", roundId));
-  await insertSeats(orgId, roundId, layout, credited);
+  const existing = must(await db().from("round_tables").select("id,table_number")
+    .eq("organization_id", orgId).eq("round_id", roundId)) as { id: string; table_number: number }[];
+  const byNumber = new Map(existing.map((t) => [t.table_number, t.id]));
+  const gone = existing.filter((t) => !layout.some((l) => l.table === t.table_number)).map((t) => t.id);
+  must(await db().from("seats").delete().eq("organization_id", orgId).eq("round_id", roundId));
+  if (gone.length) {
+    const { error } = await db().from("round_tables").delete().eq("organization_id", orgId).in("id", gone);
+    if (error) throw new Error("That table already has scores, so it can't be removed.");
+  }
+  for (const t of layout.filter((l) => byNumber.has(l.table))) {
+    must(await db().from("round_tables").update({ size: t.size }).eq("organization_id", orgId).eq("id", byNumber.get(t.table)!));
+  }
+  await insertSeats(orgId, roundId, layout, credited, byNumber);
   must(await db().from("rounds").update({ updated_at: now() }).eq("organization_id", orgId).eq("id", roundId));
   await pingLive(orgId);
 }
 
-async function insertSeats(orgId: string, roundId: string, layout: Layout, credited: Record<string, string>) {
-  const tables = must(await db().from("round_tables").insert(layout.map((t) => ({
+/** Adds the tables a layout needs (skipping ones already saved) and seats everyone. */
+async function insertSeats(orgId: string, roundId: string, layout: Layout, credited: Record<string, string>,
+  saved: Map<number, string> = new Map()) {
+  const fresh = layout.filter((t) => !saved.has(t.table));
+  const added = fresh.length ? must(await db().from("round_tables").insert(fresh.map((t) => ({
     organization_id: orgId, round_id: roundId, table_number: t.table, size: t.size,
-  }))).select("id,table_number")) as { id: string; table_number: number }[];
-  const tableId = new Map(tables.map((t) => [t.table_number, t.id]));
+  }))).select("id,table_number")) as { id: string; table_number: number }[] : [];
+  const tableId = new Map([...saved, ...added.map((t) => [t.table_number, t.id] as const)]);
   const seats = layout.flatMap((t) => Object.entries(t.seats).map(([wind, member]) => ({
     organization_id: orgId, round_id: roundId, table_id: tableId.get(t.table), wind,
     credited_member_id: credited[`${t.table}${wind}`] ?? member, played_by_member_id: member,

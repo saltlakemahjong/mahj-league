@@ -164,10 +164,17 @@ test("Admin void: game counts for nobody, audit keeps the old score", () => {
 
 // ---------- Game counter and who can enter ----------
 test("game counter: Game 1 of 4, then 3 of 4, then done", () => {
-  assert.deepEqual(gameCounter([], 1, R), { current: 1, total: 4 });
+  assert.deepEqual(gameCounter([], 1, R), { current: 1, total: 4, untilTime: false });
   const g = (n: number, status: Game["status"] = "confirmed") => ({ table: 1, game_number: n, status });
-  assert.deepEqual(gameCounter([g(1), g(2, "voided"), { ...g(1), table: 2 }], 1, R), { current: 3, total: 4 });
-  assert.deepEqual(gameCounter([g(1), g(2), g(3), g(4)], 1, R), { current: null, total: 4 });
+  assert.deepEqual(gameCounter([g(1), g(2, "voided"), { ...g(1), table: 2 }], 1, R), { current: 3, total: 4, untilTime: false });
+  assert.deepEqual(gameCounter([g(1), g(2), g(3), g(4)], 1, R), { current: null, total: 4, untilTime: false });
+});
+
+test("time limit rounds: tables keep playing past the games setting, up to 10", () => {
+  const timed = { ...R, max_games: 10, until_time: true };
+  const g = (n: number) => ({ table: 1, game_number: n, status: "confirmed" as const });
+  assert.deepEqual(gameCounter([1, 2, 3, 4].map(g), 1, timed), { current: 5, total: 10, untilTime: true });
+  assert.equal(gameCounter([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(g), 1, timed).current, null);
 });
 
 test("any seated player can enter a game, nobody from another table", () => {

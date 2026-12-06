@@ -4,14 +4,14 @@
 
 import "server-only";
 import { listGames } from "./db-games";
-import { listRounds, openSessions, roundMinutes } from "./db-league";
+import { listRounds, openSessions, roundMinutes, roundsFor } from "./db-league";
 import { listRequests } from "./db-subs";
 import { leagueSessionPlace } from "./season-plan";
 import type { TimerState } from "./timer";
 
 export type OpenLeagueSession = {
   id: string; number: number; date: string; status: "check_in" | "live";
-  league: string; season: string; leagueSessionsTotal: number; roundsTotal: number; minutes: number;
+  league: string; season: string; leagueSessionsTotal: number; roundsTotal: number; minutes: number | null;
   /** This session's start time ("18:30:00") and location, falling back to the season's. */
   startTime: string | null; location: string | null;
   /** Latest round that has tables (published first), or null before Round 1 is built. */
@@ -46,7 +46,7 @@ export async function loadOpenLeagueSessions(orgId: string): Promise<OpenLeagueS
       league: n.league.name, season: n.season.name,
       startTime: leagueSessionPlace(n, n.season).start_time, location: leagueSessionPlace(n, n.season).location,
       leagueSessionsTotal: Math.max(n.season.nights_count ?? 0, n.number),
-      roundsTotal: n.season.rounds_per_session, minutes: roundMinutes(n.season),
+      roundsTotal: roundsFor(n), minutes: roundMinutes(n.season),
       round: current ? { number: current.number, timer: current.timer } : null,
       subRequests: requests.filter((r) => r.session_id === n.id).length,
       disputes: games.filter((g) => ids.has(g.round_id) && g.status === "disputed").length,

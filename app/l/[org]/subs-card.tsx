@@ -1,5 +1,5 @@
 import type { MemberWithRoles, Organization } from "@/lib/db";
-import { listRounds, seasonsForMember, upcomingSessions, type SessionFull } from "@/lib/db-league";
+import { listRounds, roundsFor, seasonsForMember, upcomingSessions, type SessionFull } from "@/lib/db-league";
 import { listAssignments, listAvailability, listRequests, subsReady } from "@/lib/db-subs";
 import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
@@ -37,7 +37,7 @@ export async function SubsCard({ org, me, members, flash }: {
   const busy = new Set([...myBookings.map((b) => b.session_id), ...requests.filter((r) => r.status === "pending").map((r) => r.session_id)]);
   const options = (await Promise.all(mine.filter((n) => !busy.has(n.id)).map(async (n) => {
     const built = n.status === "scheduled" ? 0 : (await listRounds(org.id, n.id)).length;
-    const left = roundsLeft(n.season.rounds_per_session, built);
+    const left = roundsLeft(roundsFor(n), built);
     if (!left.length) return [];
     if (built === 0) return [{ value: `${n.id}:1`, text: label(n) }];
     return left.map((r) => ({ value: `${n.id}:${r}`, text: `${P.thisSessionRest(r)} · ${n.league.name}` }));

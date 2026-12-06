@@ -16,6 +16,8 @@ export type Standing = {
   member: string; name: string;
   points: number; mahjongs: number; throwIns: number; games: number;
   rank: number; tied: boolean;
+  /** Season standings with "drop lowest": the session left out of this player's total. */
+  droppedSession?: string;
 };
 
 type Entry = { points: number; mahjong: boolean; throwIn: boolean };
@@ -60,6 +62,41 @@ export function computeStandings(games: StandingGame[], opts: {
     }
   }
   return rank([...totals.values()]);
+}
+
+export type StandingsMode = "total" | "drop_lowest";
+
+/**
+ * Season standings (CLAUDE.md "Season standings" league setting).
+ * - total: every session adds up.
+ * - drop_lowest: each player's lowest session is left out, exactly one session.
+ *   Only sessions already played count; a played session the player missed (no sub) counts as 0.
+ *   Only the counted sessions feed the total and the tie-breakers (mahjongs, throw-ins).
+ *   Nothing is dropped until at least 2 sessions have been played.
+ *   If two sessions tie for lowest, the one with fewer mahjongs (then more throw-ins, then earlier) is dropped.
+ */
+export function seasonStandings(games: StandingGame[], opts: Parameters<typeof computeStandings>[1] & {
+  mode: StandingsMode;
+  /** Which session a game belongs to. */
+  sessionOf: (g: StandingGame) => string;
+  /** Sessions already played, in order. Games in other sessions are ignored for drop lowest. */
+  played: string[];
+}): Standing[] {
+  const all = computeStandings(games, opts);
+  if (opts.mode !== "drop_lowest" || opts.played.length < 2) return all;
+  const per = opts.played.map((id) => new Map(
+    computeStandings(games.filter((g) => opts.sessionOf(g) === id), { ...opts, include: undefined }).map((s) => [s.member, s])));
+  const zero = { points: 0, mahjongs: 0, throwIns: 0, games: 0 };
+  const rows = all.map((r) => {
+    const sessions = opts.played.map((id, i) => ({ id, i, ...(per[i].get(r.member) ?? zero) }));
+    const drop = [...sessions].sort((a, b) =>
+      a.points - b.points || a.mahjongs - b.mahjongs || b.throwIns - a.throwIns || a.i - b.i)[0];
+    const kept = sessions.filter((s) => s !== drop);
+    const sum = (k: "points" | "mahjongs" | "throwIns" | "games") => kept.reduce((n, s) => n + s[k], 0);
+    return { member: r.member, name: r.name, points: sum("points"), mahjongs: sum("mahjongs"), throwIns: sum("throwIns"),
+      games: sum("games"), droppedSession: drop.id };
+  });
+  return rank(rows);
 }
 
 const sameScore = (a: Pick<Standing, "points" | "mahjongs" | "throwIns">, b: typeof a) =>

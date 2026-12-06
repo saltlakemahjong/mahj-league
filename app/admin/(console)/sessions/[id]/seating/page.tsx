@@ -2,13 +2,15 @@ import { SessionContext } from "@/app/admin/(console)/session-context";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/app/components/auto-refresh";
+import { roundsFor } from "@/lib/db-league";
 import { L } from "@/lib/labels";
 import { WINDS, seatedIds, type Method } from "@/lib/seating";
 import { getAdmin } from "@/lib/auth";
 import { defaultMethod, fullName, hereIds, loadCurrentLeagueSession, roundWarnings } from "@/lib/current-session";
-import { buildRoundAction, publishRoundAction } from "../../../../league-actions";
+import { buildRoundAction, publishRoundAction, setSessionRoundsAction } from "../../../../league-actions";
 import { SeatEditor } from "./seat-editor";
 import { Bench } from "./bench";
+import { ThreePlayerConfirm } from "./three-player-confirm";
 
 export default async function SeatingPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ round?: string; error?: string; done?: string; changed?: string }>;
@@ -17,7 +19,8 @@ export default async function SeatingPage({ params, searchParams }: {
   const t = await loadCurrentLeagueSession(org.id, (await params).id);
   if (!t) notFound();
   const sp = await searchParams;
-  const total = Math.max(t.leagueSession.season.rounds_per_session, t.rounds.length);
+  const total = Math.max(roundsFor(t.leagueSession), t.rounds.length);
+  const RO = L.seating.roundsOverride;
   const n = Math.min(Math.max(1, Number(sp.round) || (t.rounds.at(-1)?.number ?? 1)), total);
   const round = t.rounds.find((r) => r.number === n);
   const canBuild = n === 1 || t.rounds.some((r) => r.number === n - 1);
@@ -60,9 +63,25 @@ export default async function SeatingPage({ params, searchParams }: {
         ))}
       </nav>
 
+      {/* Rounds for this session only (League settings: rounds per session, with a per-session override). */}
+      <form action={setSessionRoundsAction} className="row" style={{ alignItems: "end", gap: 8 }}>
+        <input type="hidden" name="session" value={t.leagueSession.id} />
+        <input type="hidden" name="round" value={n} />
+        <label style={{ flex: "0 1 170px" }}>{RO.label}
+          <input type="number" name="rounds" defaultValue={roundsFor(t.leagueSession)} min={Math.max(1, t.rounds.length)} max={6} required style={{ maxWidth: 120 }} />
+        </label>
+        <button className="btn small secondary">{RO.save}</button>
+        {t.leagueSession.rounds_per_session != null && t.leagueSession.rounds_per_session !== t.leagueSession.season.rounds_per_session && (
+          <button className="btn small secondary" name="reset" value="1" formNoValidate>{RO.reset(t.leagueSession.season.rounds_per_session)}</button>
+        )}
+        <span className="sub" style={{ flex: "1 1 220px", alignSelf: "center" }}>{RO.help(t.leagueSession.season.rounds_per_session)}</span>
+      </form>
+
       {sp.error && <div className="error" role="alert">{sp.error}</div>}
       {round?.status === "draft" && <div className="notice" role="status">{L.seating.nextPublish}</div>}
-      {sp.done && <div className="notice" role="status">{L.seating.edit.done}</div>}
+      {sp.done && <div className="notice" role="status">
+        {sp.done === "three" ? L.seating.threePlayer.done : sp.done === "rounds" ? L.seating.roundsOverride.saved(total) : L.seating.edit.done}
+      </div>}
       {changed && round && (
         <form action={publishRoundAction} className="notice row" role="status" style={{ alignItems: "center" }}>
           <input type="hidden" name="session" value={t.leagueSession.id} />
@@ -107,12 +126,17 @@ export default async function SeatingPage({ params, searchParams }: {
         </div>
       )}
 
+      {round && warn && warn.threeTables.length > 0 && (
+        <ThreePlayerConfirm leagueSessionId={t.leagueSession.id} round={round.number} tables={warn.threeTables} back="seating" />
+      )}
+
       {round ? (
         <>
           <div className="row" style={{ gap: 8 }}>
             <span className="pill grey">{L.seating.methods[round.seating_method]}</span>
             {round.status === "draft" && <span className="pill grey">{L.seating.draft}</span>}
             {round.notes.map((note) => <span key={note} className="pill">{note}</span>)}
+            {t.leagueSession.three_player_ok && !t.leagueSession.season.allow_three_player && <span className="pill grey">{L.seating.threePlayer.approved}</span>}
             {warn && warn.unseatedSubs.length > 0 && <span className="pill grey">{L.seating.subsBench}: {warn.unseatedSubs.map(name).join(", ")}</span>}
           </div>
           <Bench

@@ -104,7 +104,7 @@ export async function CurrentSessionCard({ org, memberId, isSub, view }: {
                 {myRow && myRow.games > 0 && <div className="pill" style={{ alignSelf: "flex-start", fontSize: 15 }}>{L.standings.you(rankLabel(myRow), myRow.points)}</div>}
                 {counter && (
                   <div className="stack" style={{ gap: 6 }}>
-                    <strong>{counter.current ? L.games.counter(counter.current, counter.total) : L.games.allPlayed(counter.total)}</strong>
+                    <strong>{L.games.count(counter)}</strong>
                     <div className="game-bar">
                       {Array.from({ length: counter.total }, (_, i) => (
                         <span key={i} className={counter.current === null || i + 1 < counter.current ? "done" : i + 1 === counter.current ? "now" : ""} />

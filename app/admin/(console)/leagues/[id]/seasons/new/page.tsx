@@ -60,6 +60,7 @@ export default async function NewSeasonPage({ params, searchParams }: {
         <input type="hidden" name="from" value={from?.id ?? ""} />
         <label>{S.name}<input name="name" required placeholder={S.namePlaceholder} /></label>
         <SeasonFields s={settings} place={from ?? undefined} />
+        <p className="muted" style={{ margin: 0, fontSize: 14 }}>{S.datesAfterCreate}</p>
         <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 4 }}>
           <legend><h3 style={{ margin: "0 0 6px" }}>{S.players}</h3></legend>
           {from && (

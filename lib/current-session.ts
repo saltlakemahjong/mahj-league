@@ -70,6 +70,12 @@ export function seatRound(t: CurrentLeagueSession, roundNumber: number, method: 
   return r;
 }
 
+/** Checked-in players with no level, in check-in order ("By skill level" seats them last). */
+export function noLevelHere(t: CurrentLeagueSession): string[] {
+  const ranks = levelRanks(t.members, t.levels);
+  return hereIds(t).players.filter((id) => !ranks.has(id));
+}
+
 /** Differences between a built round and who is here now. */
 export function roundWarnings(t: CurrentLeagueSession, round: Round) {
   const seated = seatedIds(round.layout);

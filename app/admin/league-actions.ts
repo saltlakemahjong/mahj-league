@@ -22,7 +22,7 @@ import { auditRoleOf, type Permission } from "@/lib/permissions";
 import { loadLive } from "@/lib/live";
 import { rankingFrom } from "@/lib/standings";
 import { levelRanks } from "@/lib/levels";
-import { loadCurrentLeagueSession, seatRound, standIns } from "@/lib/current-session";
+import { loadCurrentLeagueSession, noLevelHere, seatRound, standIns } from "@/lib/current-session";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const STATUSES: AttendanceStatus[] = ["here", "late", "no_show", "out"];
@@ -189,6 +189,10 @@ export async function buildRoundAction(form: FormData) {
   // By skill level is for Round 1 only.
   if (number > 1 && method === "skill") redirect(`${back}?round=${number}&error=${encodeURIComponent(L.seating.skillRound1Only)}`);
   const t = (await loadCurrentLeagueSession(org.id, leagueSession.id))!;
+  // Checked-in players with no level: ask first, unless the Admin chose "Build anyway".
+  if (method === "skill" && str(form, "anyway") !== "1" && noLevelHere(t).length) {
+    redirect(`${back}?round=${number}&method=skill&nolevel=1`);
+  }
   const existing = t.rounds.find((r) => r.number === number);
   // Regenerate replaces the round, so new tables start unposted. If the old ones were posted, say so.
   const wasPosted = existing?.status === "published";

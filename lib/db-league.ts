@@ -459,6 +459,7 @@ async function insertSeats(orgId: string, roundId: string, layout: Layout, credi
   const added = fresh.length ? must(await db().from("round_tables").insert(fresh.map((t) => ({
     organization_id: orgId, round_id: roundId, table_number: t.table, size: t.size,
     // Only sent for "By skill level" rounds with a mixed table (needs migration 0015).
+    // This is how the table looked when built. The Seating screen works out Mixed from who is seated now.
     ...(anyMixed ? { mixed: !!t.mixed } : {}),
   }))).select("id,table_number")) as { id: string; table_number: number }[] : [];
   const tableId = new Map([...saved, ...added.map((t) => [t.table_number, t.id] as const)]);

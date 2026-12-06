@@ -30,6 +30,20 @@ export function unknownLevels(rows: { line: number; level?: string }[], levels: 
   return [...out.values()];
 }
 
+/**
+ * Tables with more than one level on them, worked out from who is sitting there now
+ * (after swaps, subs and late arrivals). People with no level count as their own group.
+ * Admin screen only: never shown on phones or the TV.
+ */
+export function mixedTables(layout: { table: number; seats: Partial<Record<string, string>> }[], ranks: Map<string, number>): Set<number> {
+  const out = new Set<number>();
+  for (const t of layout) {
+    const groups = new Set(Object.values(t.seats).filter((id): id is string => !!id).map((id) => ranks.get(id) ?? -1));
+    if (groups.size > 1) out.add(t.table);
+  }
+  return out;
+}
+
 /** person id -> their level's place in the list (0 = first). People with no level are left out. */
 export function levelRanks(people: { id: string; level_id?: string | null }[], levels: { id: string; position: number; name: string }[]): Map<string, number> {
   const place = new Map(sortLevels(levels).map((l, i) => [l.id, i]));

@@ -111,9 +111,8 @@ export function buildSeating(input: SeatingInput): SeatingResult {
   } else if (input.method === "random") {
     layout = seatInOrder(shuffle(people, rng), sizes);
   } else if (input.method === "skill") {
+    // Mixed tables aren't noted here: the Seating screen works them out from who is seated now.
     layout = seatBySkill(people, input.levels ?? new Map(), sizes, rng);
-    const mixed = layout.filter((t) => t.mixed).length;
-    if (mixed) notes.push(`${mixed} mixed-level table${mixed === 1 ? "" : "s"}.`);
   } else {
     const order = rankOrder(people, input.ranking ?? [], rng);
     layout = seatInOrder(order, sizes);

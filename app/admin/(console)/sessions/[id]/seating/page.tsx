@@ -6,14 +6,16 @@ import { roundsFor } from "@/lib/db-league";
 import { L } from "@/lib/labels";
 import { WINDS, seatedIds, type Method } from "@/lib/seating";
 import { requirePage } from "@/lib/auth";
-import { defaultMethod, fullName, hereIds, loadCurrentLeagueSession, roundWarnings } from "@/lib/current-session";
+import { defaultMethod, fullName, hereIds, loadCurrentLeagueSession, noLevelHere, roundWarnings } from "@/lib/current-session";
 import { buildRoundAction, publishRoundAction, setSessionRoundsAction } from "../../../../league-actions";
 import { SeatEditor } from "./seat-editor";
+import { MethodPicker } from "./method-picker";
+import { levelRanks, mixedTables } from "@/lib/levels";
 import { Bench } from "./bench";
 import { ThreePlayerConfirm } from "./three-player-confirm";
 
 export default async function SeatingPage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ round?: string; error?: string; done?: string; changed?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ round?: string; error?: string; done?: string; changed?: string; method?: string; nolevel?: string }>;
 }) {
   const { org } = await requirePage("tables");
   const t = await loadCurrentLeagueSession(org.id, (await params).id);
@@ -33,11 +35,17 @@ export default async function SeatingPage({ params, searchParams }: {
   const levelName = new Map(t.levels.map((l) => [l.id, l.name]));
   const levelOf = (id: string) => { const lv = t.byId.get(id)?.level_id; return (lv && levelName.get(lv)) || L.roster.noLevel; };
   const showLevels = round?.seating_method === "skill";
+  // Mixed is worked out from who is sitting at each table now (after swaps, subs, late arrivals).
+  const mixed = showLevels && round ? mixedTables(round.layout, levelRanks(t.members, t.levels)) : new Set<number>();
   // Reopening a built round shows the method it used. A new round uses the league's setting
   // (Rotation unless changed in League settings). Round 1 never offers Rotation.
   const saved = round?.seating_method;
   const fallback = defaultMethod(t, n);
-  const method: Method = saved && methods.includes(saved) ? saved : methods.includes(fallback) ? fallback : methods[0];
+  const asked = sp.method as Method | undefined; // sent back here to confirm "Build anyway"
+  const method: Method = asked && methods.includes(asked) ? asked
+    : saved && methods.includes(saved) ? saved : methods.includes(fallback) ? fallback : methods[0];
+  // Checked-in players with no level (they'd be seated last "By skill level").
+  const noLevel = n === 1 ? noLevelHere(t).map(name) : [];
   const changed = sp.changed === "1" && round?.status !== "published";
   // Sub-pool members not at a table this round (Bench and "Change seats" both use this).
   const benchSubs = round ? t.subs.filter((m) => !seatedIds(round.layout).includes(m.id)).map((m) => ({
@@ -100,12 +108,8 @@ export default async function SeatingPage({ params, searchParams }: {
           <input type="hidden" name="session" value={t.leagueSession.id} />
           <input type="hidden" name="round" value={n} />
           {round && <input type="hidden" name="round_id" value={round.id} />}
-          <label style={{ flex: "0 1 260px" }}>{L.seating.method}
-            <select name="method" defaultValue={method} style={{ minHeight: 48, borderRadius: 10, font: "600 16px var(--f-body)" }}>
-              {methods.map((m) => <option key={m} value={m}>{L.seating.methods[m]}</option>)}
-            </select>
-          </label>
-          <button className={`btn ${round ? "secondary" : ""}`}>{round ? L.seating.regenerate : L.seating.build(n)}</button>
+          <MethodPicker key={`${n}-${method}`} methods={methods} initial={method} noLevel={noLevel} warnNow={sp.nolevel === "1"}
+            buildLabel={round ? L.seating.regenerate : L.seating.build(n)} secondary={!!round} />
           {!round && <span className="sub" style={{ flex: "1 1 220px", alignSelf: "center" }}>{L.seating.buildHelp}</span>}
           {n === 1 && <span className="sub" style={{ flex: "1 1 220px", alignSelf: "center" }}>{L.seating.rotationLater}</span>}
           {round && (
@@ -140,13 +144,14 @@ export default async function SeatingPage({ params, searchParams }: {
             <span className="pill grey">{L.seating.methods[round.seating_method]}</span>
             {round.status === "draft" && <span className="pill grey">{L.seating.draft}</span>}
             {round.notes.map((note) => <span key={note} className="pill">{note}</span>)}
+            {mixed.size > 0 && <span className="pill">{L.seating.mixedCount(mixed.size)}</span>}
             {t.leagueSession.three_player_ok && !t.leagueSession.season.allow_three_player && <span className="pill grey">{L.seating.threePlayer.approved}</span>}
             {warn && warn.unseatedSubs.length > 0 && <span className="pill grey">{L.seating.subsBench}: {warn.unseatedSubs.map(name).join(", ")}</span>}
           </div>
           <Bench
             leagueSessionId={t.leagueSession.id} roundId={round.id}
             tables={round.layout.map((tb) => ({
-              table: tb.table, size: tb.size, mixed: !!tb.mixed,
+              table: tb.table, size: tb.size, mixed: mixed.has(tb.table),
               seats: WINDS.filter((w) => tb.seats[w]).map((w) => {
                 const credit = round.credited[`${tb.table}${w}`];
                 return { wind: w, key: `${tb.table}${w}`, name: name(tb.seats[w]!), sub: isSub(tb.seats[w]!), note: credit ? L.seating.forPlayer(name(credit)) : undefined,

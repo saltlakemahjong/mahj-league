@@ -160,7 +160,6 @@ test("By skill level: 12 Beginners + 8 Intermediates + 5 Advanced, no subs", () 
     assert.ok(seatedIds([r.layout[6]]).every((p) => p.startsWith("A")));
     // Only the mixed table is marked.
     assert.deepEqual(r.layout.filter((t) => t.mixed).map((t) => t.table), [6]);
-    assert.ok(r.notes.some((n) => n.includes("1 mixed-level table")));
   }
 });
 

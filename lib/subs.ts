@@ -66,12 +66,16 @@ export function applyStandIns(input: { players: string[]; subs: string[]; previo
   const bookedSubs = new Set(standIns.values());
   const players = input.players.filter((id) => !bookedSubs.has(id)).map(swap);
   for (const [player, sub] of standIns) if (!players.includes(sub) && !input.players.includes(player)) players.push(sub);
+  // A booked sub who also had their own seat last round takes their player's seat instead,
+  // so their own old seat is cleared (otherwise they'd be seated twice). Someone else fills it.
+  const seatedBefore = new Set(input.previous?.flatMap((t) => WINDS.map((w) => t.seats[w]).filter(Boolean)) ?? []);
+  const leavesOwnSeat = new Set([...standIns].filter(([player]) => seatedBefore.has(player)).map(([, sub]) => sub));
   return {
     players,
     subs: input.subs.filter((id) => !bookedSubs.has(id)),
     previous: input.previous?.map((t) => ({
       ...t,
-      seats: Object.fromEntries(WINDS.filter((w) => t.seats[w]).map((w) => [w, swap(t.seats[w]!)])),
+      seats: Object.fromEntries(WINDS.filter((w) => t.seats[w] && !leavesOwnSeat.has(t.seats[w]!)).map((w) => [w, swap(t.seats[w]!)])),
     })),
     ranking: input.ranking.map(swap),
   };

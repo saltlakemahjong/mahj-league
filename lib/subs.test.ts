@@ -31,6 +31,27 @@ test("rest-of-session sub replaces the player in rotation and ranking", () => {
   if (seated.ok) assert.ok(Object.values(seated.layout[0].seats).includes("s1"));
 });
 
+test("a sub who played Round 1, then is booked for a player, gets exactly one seat in Round 2 rotation", () => {
+  // Round 1: sub s1 filled a seat at Table 1; player h sat at Table 2. Now s1 plays for h (h is gone).
+  const previous = [
+    { table: 1, size: 4 as const, seats: { E: "s1", S: "b", W: "c", N: "d" } },
+    { table: 2, size: 4 as const, seats: { E: "e", S: "f", W: "g", N: "h" } },
+  ];
+  const players = ["b", "c", "d", "e", "f", "g", "x"]; // h is out; x is a walk-in
+  const r = applyStandIns({ players, subs: ["s1"], previous, ranking: [] }, new Map([["h", "s1"]]));
+  assert.equal(r.previous![0].seats.E, undefined, "s1's own old seat is cleared");
+  assert.equal(r.previous![1].seats.N, "s1", "s1 takes h's seat");
+  const seated = buildSeating({ method: "rotation", players: r.players, subs: r.subs, previous: r.previous });
+  assert.ok(seated.ok);
+  if (!seated.ok) return;
+  const ids = seatedIds(seated.layout);
+  assert.equal(ids.filter((id) => id === "s1").length, 1, "s1 seated once");
+  assert.equal(new Set(ids).size, ids.length, "nobody seated twice");
+  assert.deepEqual([...ids].sort(), [...players, "s1"].sort());
+  // s1 moves the way h would have: h was North at Table 2, so s1 is East at Table 2.
+  assert.equal(seated.layout[1].seats.E, "s1");
+});
+
 test("no bookings changes nothing", () => {
   const input = { players: ["a"], subs: ["s"], ranking: [] };
   assert.equal(applyStandIns(input, new Map()), input);

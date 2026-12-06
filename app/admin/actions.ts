@@ -3,12 +3,12 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
-  addMembers, createRosterImport, deleteMember, getRosterImport, listMembers,
+  addMembers, createRosterImport, deleteMember, getMember, getRosterImport, listMembers,
   resetMemberPin, setRosterImportStatus, updateMember, updateRosterImport, type Role,
 } from "@/lib/db";
 import { hasGameHistory } from "@/lib/db-games";
 import { cookies } from "next/headers";
-import { endAdminSession, getAdmin, getPlatformOwner, signInAdmin, requireOpenAdmin, VIEW_AS_COOKIE } from "@/lib/auth";
+import { endAdminSession, getAdmin, getPlatformOwner, signInAdmin, requireCan, VIEW_AS_COOKIE } from "@/lib/auth";
 import {
   formatPhone, IMPORT_FIELDS, normalizeEmail, planImport, readStored, rowsFromTable, splitCsv,
   type ColumnMap, type PlanItem, type StoredImport,
@@ -17,8 +17,6 @@ import {
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const orNull = (s: string) => (s === "" ? null : s);
 
-/** Signed-in Admin of a club that isn't locked (lib/plan.ts). */
-const requireAdmin = requireOpenAdmin;
 
 // ---------- Sign in / out ----------
 export async function adminSignIn(form: FormData) {
@@ -41,7 +39,7 @@ export async function adminSignOut() {
 
 // ---------- Roster ----------
 export async function addPlayer(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("editPlayers");
   const first = str(form, "first_name");
   if (!first) redirect("/admin/roster?error=name");
   const role = (str(form, "role") === "sub" ? "sub" : "player") as Role;
@@ -54,8 +52,10 @@ export async function addPlayer(form: FormData) {
 }
 
 export async function savePlayer(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org, role } = await requireCan("editPlayers");
   const id = str(form, "id");
+  // A Team member can't change the details of someone who signs in to the Admin console.
+  if (role === "team" && (await getMember(org.id, id))?.auth_user_id) redirect(`/admin/roster/${id}?notallowed=1`);
   const roles = (["player", "sub"] as Role[]).filter((r) => form.get(`role_${r}`));
   await updateMember(org.id, id, {
     first_name: str(form, "first_name"), last_name: str(form, "last_name"),
@@ -65,7 +65,7 @@ export async function savePlayer(form: FormData) {
 }
 
 export async function removePlayer(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("deletePlayers");
   if (form.get("confirm") !== "yes") redirect(`/admin/roster/${str(form, "id")}?error=confirm`);
   if (await hasGameHistory(org.id, str(form, "id"))) redirect(`/admin/roster/${str(form, "id")}?error=history`);
   await deleteMember(org.id, str(form, "id"));
@@ -73,7 +73,7 @@ export async function removePlayer(form: FormData) {
 }
 
 export async function resetPin(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("editPlayers");
   const id = str(form, "id");
   await resetMemberPin(org.id, id);
   revalidatePath("/admin/roster");
@@ -83,7 +83,7 @@ export async function resetPin(form: FormData) {
 // ---------- CSV import ----------
 // Step 1: upload. Keep the raw file on a preview record, then the Admin matches columns.
 export async function previewImport(form: FormData) {
-  const { org, member } = await requireAdmin();
+  const { org, member } = await requireCan("importCsv");
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) redirect("/admin/roster?error=nofile");
   if (file.size > 2_000_000) redirect("/admin/roster?error=big");
@@ -100,7 +100,7 @@ export async function previewImport(form: FormData) {
 
 // Step 2: the Admin's column choices -> add / update / skip list. Nothing saved to the roster yet.
 export async function matchImportColumns(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("importCsv");
   const id = str(form, "id");
   const rec = await getRosterImport(org.id, id);
   if (!rec || rec.status !== "preview") redirect("/admin/roster");
@@ -126,7 +126,7 @@ export async function matchImportColumns(form: FormData) {
 
 // Step 3: write it to the roster.
 export async function applyImport(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("importCsv");
   const rec = await getRosterImport(org.id, str(form, "id"));
   if (!rec || rec.status !== "preview") redirect("/admin/roster");
   const plan = readStored(rec.plan).items;
@@ -149,7 +149,7 @@ export async function applyImport(form: FormData) {
 }
 
 export async function cancelImport(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("importCsv");
   await setRosterImportStatus(org.id, str(form, "id"), "cancelled");
   redirect("/admin/roster");
 }

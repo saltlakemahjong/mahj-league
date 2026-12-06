@@ -4,7 +4,8 @@ import { countLeaguesAndSeasons, getLeague, listRegistrations, listSeasons } fro
 import { canAdd } from "@/lib/plan";
 import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { leagueHasGames } from "@/lib/db-games";
 import { removeLeagueAction } from "../../../league-actions";
 
@@ -13,7 +14,8 @@ const S = L.season;
 export default async function LeaguePage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }>;
 }) {
-  const { org, access } = (await getAdmin())!;
+  const { org, access, role } = await requirePage("viewLeagues");
+  const canEdit = can(role, "editLeagues"); // Team members see leagues read-only
   const canAddSeason = canAdd(access.plan, "seasons", (await countLeaguesAndSeasons(org.id)).seasons);
   const league = await getLeague(org.id, (await params).id);
   if (!league) notFound();
@@ -33,9 +35,9 @@ export default async function LeaguePage({ params, searchParams }: {
       <div className="card stack" style={{ maxWidth: 720 }}>
         <div className="row" style={{ alignItems: "center" }}>
           <h2 style={{ flex: 1, margin: 0 }}>{L.league.seasons}</h2>
-          {canAddSeason && <Link className="btn" href={`/admin/leagues/${league.id}/seasons/new`}>{S.newTitle}</Link>}
+          {canEdit && canAddSeason && <Link className="btn" href={`/admin/leagues/${league.id}/seasons/new`}>{S.newTitle}</Link>}
         </div>
-        {!canAddSeason && <div className="notice">{L.plan.limitSeason}</div>}
+        {canEdit && !canAddSeason && <div className="notice">{L.plan.limitSeason}</div>}
         {seasons.length === 0 && <p className="muted" style={{ margin: 0 }}>{L.league.noSeasons}</p>}
         {[...seasons].reverse().map((s) => (
           <div key={s.id} className="row" style={{ alignItems: "center" }}>
@@ -50,6 +52,7 @@ export default async function LeaguePage({ params, searchParams }: {
         ))}
       </div>
 
+      {canEdit && (
       <form action={removeLeagueAction} className="card stack" style={{ maxWidth: 560, borderColor: "var(--c-alert)" }}>
         <input type="hidden" name="id" value={league.id} />
         <input type="hidden" name="kind" value={hasScores ? "archive" : "delete"} />
@@ -60,6 +63,7 @@ export default async function LeaguePage({ params, searchParams }: {
         <label style={{ flexDirection: "row", alignItems: "center", fontWeight: 700 }}><input type="checkbox" name="confirm" value="yes" /> {R.confirm}</label>
         <div><button className="btn danger">{hasScores ? R.archive : R.delete}</button></div>
       </form>
+      )}
     </>
   );
 }

@@ -7,7 +7,7 @@ import {
   getLeagueSession, listRounds, openNextLeagueSession, roundsFor, saveRoundTimer, setSessionStatus, unopenLeagueSession,
 } from "@/lib/db-league";
 import { L } from "@/lib/labels";
-import { requireOpenAdmin } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 import { applyTimer, type TimerAction } from "@/lib/timer";
 import { fullName, loadCurrentLeagueSession, roundWarnings } from "@/lib/current-session";
 
@@ -15,7 +15,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const ACTIONS: TimerAction[] = ["start", "pause", "resume", "add", "call", "undo_call"];
 
 export async function timerAction(form: FormData) {
-  const admin = await requireOpenAdmin(); // signed in, club not locked
+  const admin = await requireCan("roundControl"); // signed in, club not locked
   const { org } = admin;
   const leagueSession = await getLeagueSession(org.id, str(form, "session"));
   if (!leagueSession) redirect("/admin/leagues");

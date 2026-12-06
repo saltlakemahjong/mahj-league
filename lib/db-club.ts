@@ -6,6 +6,7 @@
 import "server-only";
 import { serviceDb } from "./supabase";
 import type { Member, OrgTheme, Role } from "./db";
+import { canManageLogin, type StaffRole } from "./permissions";
 
 const db = () => serviceDb();
 const now = () => new Date().toISOString();
@@ -51,21 +52,22 @@ export async function uploadClubImage(orgId: string, kind: "logo" | "favicon", f
 // ---------- Admins ----------
 export type ClubAdmin = Member & { roles: Role[] };
 
-/** Everyone in this club who can sign in to the Admin console. */
+/** Everyone in this club who can sign in to the Admin console: Owner, Admins and Team members. */
 export async function listAdmins(orgId: string): Promise<ClubAdmin[]> {
   const rows = must(await db().from("members").select("*, member_roles!inner(role)")
-    .eq("organization_id", orgId).in("member_roles.role", ["owner", "admin"]).order("first_name")) as (Member & { member_roles: { role: Role }[] })[];
-  // The inner filter trims member_roles to owner/admin, which is all this list needs.
+    .eq("organization_id", orgId).in("member_roles.role", ["owner", "admin", "team"]).order("first_name")) as (Member & { member_roles: { role: Role }[] })[];
+  // The inner filter trims member_roles to owner/admin/team, which is all this list needs.
   return rows.map(({ member_roles, ...m }) => ({ ...m, roles: member_roles.map((r) => r.role) }));
 }
 
 export type AddAdminResult = { ok: true } | { ok: false; error: "email_taken" | "other"; message?: string };
 
 /**
- * Gives someone an Admin login (email + a password the Admin chooses and shares in person).
+ * Gives someone an Admin or Team member login (email + a password chosen and shared in person).
  * If they're already on this club's roster (same email), their existing record gets the login.
+ * Who may do this (only the Owner adds Admins) is checked by the caller: lib/permissions.ts canManageLogin.
  */
-export async function addAdmin(orgId: string, p: { first_name: string; last_name: string; email: string; password: string }): Promise<AddAdminResult> {
+export async function addAdmin(orgId: string, p: { first_name: string; last_name: string; email: string; password: string }, role: "admin" | "team" = "admin"): Promise<AddAdminResult> {
   const email = p.email.toLowerCase();
   const existing = must(await db().from("members").select("id,auth_user_id").eq("organization_id", orgId).ilike("email", email).maybeSingle()) as
     { id: string; auth_user_id: string | null } | null;
@@ -88,7 +90,7 @@ export async function addAdmin(orgId: string, p: { first_name: string; last_name
       }).select("id").single()) as { id: string };
       memberId = m.id;
     }
-    must(await db().from("member_roles").upsert({ organization_id: orgId, member_id: memberId, role: "admin" },
+    must(await db().from("member_roles").upsert({ organization_id: orgId, member_id: memberId, role },
       { onConflict: "member_id,role", ignoreDuplicates: true }));
   } catch (e) {
     await db().auth.admin.deleteUser(data.user.id); // don't leave a login with no club
@@ -98,16 +100,18 @@ export async function addAdmin(orgId: string, p: { first_name: string; last_name
 }
 
 /**
- * Takes away someone's Admin login. Their roster record (and any scores) stay.
- * The club's Owner can't be removed here, and nobody can remove themself.
+ * Takes away someone's Admin or Team member login. Their roster record (and any scores) stay.
+ * The club's Owner can't be removed here, nobody can remove themself, and only the Owner removes Admins.
  */
-export async function removeAdmin(orgId: string, memberId: string, byMemberId: string): Promise<"ok" | "self" | "owner" | "missing"> {
-  if (memberId === byMemberId) return "self";
+export async function removeAdmin(orgId: string, memberId: string, by: { memberId: string; role: StaffRole }):
+  Promise<"ok" | "self" | "owner" | "missing" | "notallowed"> {
+  if (memberId === by.memberId) return "self";
   const admins = await listAdmins(orgId);
   const target = admins.find((a) => a.id === memberId);
   if (!target) return "missing";
   if (target.roles.includes("owner")) return "owner";
-  must(await db().from("member_roles").delete().eq("organization_id", orgId).eq("member_id", memberId).eq("role", "admin"));
+  if (!canManageLogin(by.role, target.roles.includes("admin") ? "admin" : "team")) return "notallowed";
+  must(await db().from("member_roles").delete().eq("organization_id", orgId).eq("member_id", memberId).in("role", ["admin", "team"]));
   if (target.auth_user_id) {
     must(await db().from("members").update({ auth_user_id: null, updated_at: now() }).eq("organization_id", orgId).eq("id", memberId));
     await db().auth.admin.deleteUser(target.auth_user_id); // frees the email and ends their sign-in

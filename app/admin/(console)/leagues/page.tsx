@@ -3,11 +3,13 @@ import { countLeaguesAndSeasons, listAllSeasons, listLeagues, openSessions } fro
 import { canAdd } from "@/lib/plan";
 import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { createLeagueAction } from "../../league-actions";
 
 export default async function LeaguesPage({ searchParams }: { searchParams: Promise<{ error?: string; removed?: string }> }) {
-  const { org, access } = (await getAdmin())!;
+  const { org, access, role } = await requirePage("viewLeagues");
+  const canEdit = can(role, "editLeagues"); // Team members see leagues read-only
   const canAddLeague = canAdd(access.plan, "leagues", (await countLeaguesAndSeasons(org.id)).leagues);
   const sp = await searchParams;
   const leagues = await listLeagues(org.id);
@@ -51,7 +53,7 @@ export default async function LeaguesPage({ searchParams }: { searchParams: Prom
         </table>
       )}
 
-      {!canAddLeague ? <div className="notice" style={{ maxWidth: 560 }}>{L.plan.limitLeague}</div> : (
+      {!canEdit ? null : !canAddLeague ? <div className="notice" style={{ maxWidth: 560 }}>{L.plan.limitLeague}</div> : (
       <form action={createLeagueAction} className="card stack" style={{ maxWidth: 560 }}>
         <h2>{L.league.create}</h2>
         <label>{L.league.name}<input name="name" required placeholder={L.league.namePlaceholder} /></label>

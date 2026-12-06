@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getRosterImport, listMembers } from "@/lib/db";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
 import { guessColumns, readStored, type PlanItem } from "@/lib/roster-import";
 import { applyImport, cancelImport } from "../../../actions";
 import { MatchColumns } from "./match-columns";
@@ -14,7 +14,7 @@ const PREVIEW_ROWS = 5;
 export default async function ImportPreview({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ step?: string; error?: string }>;
 }) {
-  const admin = (await getAdmin())!;
+  const admin = await requirePage("importCsv");
   const { id } = await params;
   const sp = await searchParams;
   const rec = await getRosterImport(admin.org.id, id);

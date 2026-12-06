@@ -6,7 +6,7 @@ import { Points } from "@/app/components/score-entry";
 import { listAudit, listGames, rulesFor, type AuditRow, type GameRow } from "@/lib/db-games";
 import { L } from "@/lib/labels";
 import { WINDS } from "@/lib/seating";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
 import { fullName, loadCurrentLeagueSession } from "@/lib/current-session";
 import { adminConfirmAction, correctGameAction } from "../../../../score-actions";
 import { CorrectionEditor } from "./correction-editor";
@@ -17,7 +17,7 @@ const time = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "
 export default async function ScoresPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ game?: string; error?: string; saved?: string; confirmed?: string; entered?: string }>;
 }) {
-  const { org } = (await getAdmin())!;
+  const { org } = await requirePage("scoreCorrections");
   const t = await loadCurrentLeagueSession(org.id, (await params).id);
   if (!t) notFound();
   const sp = await searchParams;
@@ -142,7 +142,7 @@ function AuditList({ title, rows, name, games }: { title: string; rows: AuditRow
             <div>
               <span className="sub">{time(a.created_at)} · </span>
               {g && <span className="sub">{C.roundGame(g.round_number, g.table, g.game_number)} · </span>}
-              <b>{a.actor_role === "system" ? "" : name(a.actor_member_id)}</b>{a.actor_role === "admin" && <span className="pill" style={{ fontSize: 11, marginLeft: 6 }}>{L.roles.admin}</span>}{" "}
+              <b>{a.actor_role === "system" ? "" : name(a.actor_member_id)}</b>{(a.actor_role === "admin" || a.actor_role === "team") && <span className="pill" style={{ fontSize: 11, marginLeft: 6 }}>{L.roles[a.actor_role]}</span>}{" "}
               {a.action.split(",").map((x) => C.actions[x] ?? x).join(", ")}
               {a.before && a.after && a.before.table !== a.after.table && <> (Table {a.before.table} → Table {a.after.table})</>}
             </div>

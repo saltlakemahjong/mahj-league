@@ -5,7 +5,7 @@ import { AutoRefresh } from "@/app/components/auto-refresh";
 import { roundsFor } from "@/lib/db-league";
 import { L } from "@/lib/labels";
 import { WINDS, seatedIds, type Method } from "@/lib/seating";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
 import { defaultMethod, fullName, hereIds, loadCurrentLeagueSession, roundWarnings } from "@/lib/current-session";
 import { buildRoundAction, publishRoundAction, setSessionRoundsAction } from "../../../../league-actions";
 import { SeatEditor } from "./seat-editor";
@@ -15,7 +15,7 @@ import { ThreePlayerConfirm } from "./three-player-confirm";
 export default async function SeatingPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ round?: string; error?: string; done?: string; changed?: string }>;
 }) {
-  const { org } = (await getAdmin())!;
+  const { org } = await requirePage("tables");
   const t = await loadCurrentLeagueSession(org.id, (await params).id);
   if (!t) notFound();
   const sp = await searchParams;

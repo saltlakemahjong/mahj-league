@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import type { OpenLeagueSession } from "@/lib/admin-shell";
 import { L } from "@/lib/labels";
+import { can, type Permission, type StaffRole } from "@/lib/permissions";
 
 const T = L.admin.thisSession;
 
@@ -31,18 +32,19 @@ export const ICONS = {
   tv: svg(<><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M8 20h8M12 16v4" /></>),
 };
 
-const CLUB = [
-  { href: "/admin/roster", label: L.admin.nav.roster, icon: ICONS.roster, match: ["/admin/roster", "/admin/import"] },
-  { href: "/admin/leagues", label: L.admin.nav.leagues, icon: ICONS.leagues, match: ["/admin/leagues", "/admin/seasons", "/admin/sessions"] },
-  { href: "/admin/subs", label: L.admin.nav.subs, icon: ICONS.sub, match: ["/admin/subs"] },
-  { href: "/admin/qr", label: L.admin.nav.qr, icon: ICONS.qr, match: ["/admin/qr"] },
-  { href: "/admin/settings", label: L.admin.nav.settings, icon: ICONS.settings, match: ["/admin/settings"] },
+// Each item shows only to people allowed to use it (lib/permissions.ts). The pages and actions check again.
+const CLUB: (Item & { need: Permission })[] = [
+  { href: "/admin/roster", label: L.admin.nav.roster, icon: ICONS.roster, match: ["/admin/roster", "/admin/import"], need: "viewRoster" },
+  { href: "/admin/leagues", label: L.admin.nav.leagues, icon: ICONS.leagues, match: ["/admin/leagues", "/admin/seasons", "/admin/sessions"], need: "viewLeagues" },
+  { href: "/admin/subs", label: L.admin.nav.subs, icon: ICONS.sub, match: ["/admin/subs"], need: "subRequests" },
+  { href: "/admin/qr", label: L.admin.nav.qr, icon: ICONS.qr, match: ["/admin/qr"], need: "viewQr" },
+  { href: "/admin/settings", label: L.admin.nav.settings, icon: ICONS.settings, match: ["/admin/settings"], need: "clubSettings" },
 ];
 
 type Item = { href: string; label: string; icon: ReactNode; match: string[]; count?: number };
 
 /** Side menu: "This session" (while a session is open) above the club menu. */
-export function AdminNav({ leagueSessions: leagueSessions }: { leagueSessions: OpenLeagueSession[] }) {
+export function AdminNav({ leagueSessions, role }: { leagueSessions: OpenLeagueSession[]; role: StaffRole }) {
   const path = usePathname();
   const leagueSessionParam = useSearchParams().get("night");
   const leagueSession = usePickedLeagueSession(leagueSessions);
@@ -77,7 +79,7 @@ export function AdminNav({ leagueSessions: leagueSessions }: { leagueSessions: O
       )}
       <div className="side-group">
         {leagueSession && <div className="side-head lbl">{T.club}</div>}
-        {CLUB.map((i) => link(i, !currentLeagueSessionOn && clubOn(i)))}
+        {CLUB.filter((i) => can(role, i.need)).map((i) => link(i, !currentLeagueSessionOn && clubOn(i)))}
       </div>
     </nav>
   );

@@ -4,10 +4,10 @@
 import { redirect } from "next/navigation";
 import { resetTvToken } from "@/lib/db-tv";
 import { L } from "@/lib/labels";
-import { requireOpenAdmin } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 
 export async function resetTvLinkAction() {
-  const { org } = await requireOpenAdmin();
+  const { org } = await requireCan("resetTvLink");
   const ok = await resetTvToken(org.id);
   redirect(`/admin/qr?${ok ? `tv_done=${encodeURIComponent(L.tvLink.resetDone)}` : "tv_error=1"}#tv`);
 }

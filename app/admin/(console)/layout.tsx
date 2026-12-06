@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTheme } from "@/lib/db";
 import { L } from "@/lib/labels";
 import { getAdmin } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { EndingBanner, LockedScreen, PLAN_BAR_COOKIE } from "@/app/components/plan-notice";
 import { cookies } from "next/headers";
 import { OrgHeader, ThemeStyle } from "@/lib/theme";
@@ -31,6 +32,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   const theme = await getTheme(admin.org.id);
   const isOwner = !admin.viewAs && !!(await getPlatformOwner());
   const locked = admin.access.state === "locked";
+  const canSeePlan = can(admin.role, "viewPlan");
   // Open sessions drive the session band, the "This session" menu and "Open TV display".
   const leagueSessions = locked ? [] : await loadOpenLeagueSessions(admin.org.id);
   return (
@@ -60,14 +62,18 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
         </form>
       )}
       {admin.viewAs && <Suspense><ReadOnlyNotice text={L.platform.readOnlyBlocked} /></Suspense>}
+      {/* A Team member tried something only Admins can do (lib/auth.ts requireCan / requirePage). */}
+      <Suspense><ReadOnlyNotice text={L.admin.notAllowed} param="notallowed" /></Suspense>
       {locked ? (
         // Locked: no viewing (CLAUDE.md "Plans and access"). Only the notice and Sign out.
-        <LockedScreen access={admin.access} />
+        // Team members don't see plan details (CLAUDE.md Roles).
+        canSeePlan ? <LockedScreen access={admin.access} />
+          : <div className="card" role="alert" style={{ maxWidth: 640, margin: "40px auto" }}>{L.plan.teamLocked}</div>
       ) : (
         <>
-          <EndingBanner access={admin.access} hidden={(await cookies()).has(PLAN_BAR_COOKIE)} />
+          {canSeePlan && <EndingBanner access={admin.access} hidden={(await cookies()).has(PLAN_BAR_COOKIE)} />}
           <div className="console">
-            <Suspense><AdminNav leagueSessions={leagueSessions} /></Suspense>
+            <Suspense><AdminNav leagueSessions={leagueSessions} role={admin.role} /></Suspense>
             <div className="content">{children}</div>
           </div>
         </>

@@ -5,7 +5,7 @@ import { listGames, rulesFor } from "@/lib/db-games";
 import { gameCounter } from "@/lib/games";
 import { L } from "@/lib/labels";
 import { WINDS } from "@/lib/seating";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
 import { fullName, loadCurrentLeagueSession } from "@/lib/current-session";
 import { adminEnterGameAction } from "../../../../../score-actions";
 
@@ -16,7 +16,7 @@ export default async function AdminEnterPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ round?: string; table?: string; reason_kind?: string; note?: string; error?: string }>;
 }) {
-  const { org } = (await getAdmin())!;
+  const { org } = await requirePage("scoreCorrections");
   const t = await loadCurrentLeagueSession(org.id, (await params).id);
   if (!t) notFound();
   const sp = await searchParams;

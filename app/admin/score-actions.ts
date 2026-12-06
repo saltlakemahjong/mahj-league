@@ -1,19 +1,19 @@
 "use server";
 
-// Admin corrections. Every change needs a reason and is written to the audit log.
+// Admin and Team member corrections. Every change needs a reason and is written to the audit log.
 import { redirect } from "next/navigation";
 import { getRound, listRegistrations } from "@/lib/db-league";
 import { adminConfirmGame, getGame, insertGame, listGames, rulesFor, saveCorrection } from "@/lib/db-games";
 import { checkAnswers, correctGame, nextGameNumber, seatsFromTable, withPoints, type Correction, type GameAnswers } from "@/lib/games";
 import { L } from "@/lib/labels";
 import type { Wind } from "@/lib/seating";
-import { requireOpenAdmin } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
+import { auditRoleOf } from "@/lib/permissions";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export async function correctGameAction(form: FormData) {
-  const admin = await requireOpenAdmin(); // signed in, club not locked
-  const { org, member } = admin;
+  const { org, member, role } = await requireCan("scoreCorrections"); // signed in, allowed, club not locked
   const game = await getGame(org.id, str(form, "game"));
   const ctx = game && await getRound(org.id, game.round_id);
   if (!game || !ctx) redirect("/admin/leagues");
@@ -40,7 +40,7 @@ export async function correctGameAction(form: FormData) {
     roundGames, registered: new Set(regs),
   });
   if (!r.ok) fail(r.error);
-  else await saveCorrection(org.id, member.id, game.round_id, r.audit);
+  else await saveCorrection(org.id, member.id, game.round_id, r.audit, auditRoleOf(role));
   redirect(`${back}&saved=1`);
 }
 
@@ -48,20 +48,20 @@ const reasonFrom = (form: FormData) => [str(form, "reason_kind"), str(form, "not
 
 /** Admin confirms a game the tablemates haven't confirmed (e.g. a phone died). Reason required. */
 export async function adminConfirmAction(form: FormData) {
-  const { org, member } = await requireOpenAdmin();
+  const { org, member, role } = await requireCan("scoreCorrections");
   const game = await getGame(org.id, str(form, "game"));
   const ctx = game && await getRound(org.id, game.round_id);
   if (!game || !ctx) redirect("/admin/leagues");
   const back = `/admin/sessions/${ctx.leagueSession.id}/scores?game=${game.id}`;
   const reason = reasonFrom(form);
   if (!reason) redirect(`${back}&error=${encodeURIComponent(L.corrections.needReason)}`);
-  await adminConfirmGame(org.id, member.id, game, reason);
+  await adminConfirmGame(org.id, member.id, game, reason, auditRoleOf(role));
   redirect(`${back}&confirmed=1`);
 }
 
 /** Admin enters a game for a table when East can't. Saved as confirmed, reason in the audit log. */
 export async function adminEnterGameAction(form: FormData) {
-  const { org, member } = await requireOpenAdmin();
+  const { org, member, role } = await requireCan("scoreCorrections");
   const ctx = await getRound(org.id, str(form, "round"));
   if (!ctx || ctx.round.status !== "published") redirect("/admin/leagues");
   const table = Number(str(form, "table"));
@@ -82,7 +82,7 @@ export async function adminEnterGameAction(form: FormData) {
   if (Number(str(form, "number")) !== n) redirect(back); // the table entered it meanwhile; show the next one
   const id = await insertGame(org.id, {
     round_id: ctx.round.id, table, game_number: n!, answers: answers!, seats: withPoints(seats, answers!, rules),
-    by: member.id, autoMinutes: 0, admin: { reason },
+    by: member.id, autoMinutes: 0, admin: { reason, role: auditRoleOf(role) },
   });
   redirect(`${base}?game=${id}&entered=1`);
 }

@@ -3,14 +3,15 @@ import { CopyLink } from "@/app/components/copy-link";
 import { getTvToken } from "@/lib/db-tv";
 import { L } from "@/lib/labels";
 import { leagueUrl, siteUrl } from "@/lib/league-url";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { resetTvLinkAction } from "../../tv-actions";
 import { PrintButton } from "./print-button";
 
 const T = L.tvLink;
 
 export default async function QrPage({ searchParams }: { searchParams: Promise<{ tv_done?: string; tv_error?: string }> }) {
-  const admin = (await getAdmin())!;
+  const admin = await requirePage("viewQr");
   const sp = await searchParams;
   const url = await leagueUrl(admin.org.slug);
   const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
@@ -44,7 +45,7 @@ export default async function QrPage({ searchParams }: { searchParams: Promise<{
             <CopyLink url={tvUrl} label={T.copy} copiedLabel={T.copied} />
             <div className="row" style={{ alignItems: "center" }}>
               <a className="btn" href={tvUrl} target="_blank" rel="noreferrer">{T.open} ↗</a>
-              {!admin.viewAs && (
+              {!admin.viewAs && can(admin.role, "resetTvLink") && (
                 <details style={{ marginLeft: "auto" }}>
                   <summary className="btn secondary small">{T.reset}</summary>
                   <form action={resetTvLinkAction} className="stack" style={{ marginTop: 8, maxWidth: 360 }}>

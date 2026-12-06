@@ -9,6 +9,7 @@ import {
 } from "./db";
 import { getOrgById, isPlatformOwner } from "./db-platform";
 import { authClient } from "./supabase";
+import { actionGate, can, type Permission, type StaffRole } from "./permissions";
 
 const secure = process.env.NODE_ENV === "production";
 
@@ -24,13 +25,37 @@ export async function getAdmin() {
   const viewAsId = (await cookies()).get(VIEW_AS_COOKIE)?.value;
   if (viewAsId && await isPlatformOwner(data.user.id)) {
     const org = await getOrgById(viewAsId);
-    if (org) return { member: viewer(org.id, data.user.email ?? null), org, access: clubAccess(org), viewAs: true as const };
+    // Sees everything a club Owner sees (read-only: requireOpenAdmin refuses every change).
+    if (org) return { member: viewer(org.id, data.user.email ?? null), org, role: "owner" as StaffRole, access: clubAccess(org), viewAs: true as const };
   }
   const admin = await getAdminForAuthUser(data.user.id);
   return admin ? { ...admin, access: clubAccess(admin.org), viewAs: false as const } : null;
 }
 
-/** For server actions: a signed-in Admin of a club that isn't locked. View as club can't change anything. */
+/**
+ * For server actions: a signed-in Owner, Admin or Team member of a club that isn't locked, who is
+ * allowed to do this (lib/permissions.ts). Anyone else is sent back with a "not allowed" note.
+ * Every server action starts with this, so hidden buttons are never the only protection.
+ */
+export async function requireCan(p: Permission) {
+  const admin = await getAdmin();
+  const verdict = actionGate(admin && { role: admin.role, viewAs: admin.viewAs, locked: admin.access.state === "locked" }, p);
+  if (verdict === "signin") redirect("/admin/login");
+  if (verdict === "readonly") redirect(await backToSamePage("readonly=1"));
+  if (verdict === "locked") redirect("/admin"); // shows the locked notice
+  if (verdict === "notallowed") redirect(await backToSamePage("notallowed=1"));
+  return admin!;
+}
+
+/** For pages: signed in and allowed to see this page, otherwise back to the Roster with a note. */
+export async function requirePage(p: Permission) {
+  const admin = await getAdmin();
+  if (!admin) redirect("/admin/login");
+  if (!can(admin.role, p)) redirect("/admin/roster?notallowed=1");
+  return admin;
+}
+
+/** Signed in, club not locked. View as club can't change anything. Server actions use requireCan instead. */
 export async function requireOpenAdmin() {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
@@ -46,6 +71,7 @@ async function backToSamePage(note: string): Promise<string> {
     const url = new URL(from ?? "", "http://x");
     if (url.pathname.startsWith("/admin/") && !url.pathname.startsWith("/admin/login")) {
       url.searchParams.delete("readonly");
+      url.searchParams.delete("notallowed");
       const q = url.searchParams.toString();
       return `${url.pathname}?${q ? `${q}&` : ""}${note}`;
     }

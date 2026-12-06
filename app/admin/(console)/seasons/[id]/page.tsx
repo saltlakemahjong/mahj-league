@@ -5,7 +5,8 @@ import { getSeason, listRegistrations, sessionsWithUse } from "@/lib/db-league";
 import { fmtDate, fmtTime, todayIn } from "@/lib/format";
 import { L } from "@/lib/labels";
 import { LOCATION_MAX, leagueSessionPlace, notHappened, seasonStarted, settingsOf, timeInput } from "@/lib/season-plan";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import {
   changeSessionDateAction, openCheckInAction, openSessionAction, saveLeagueSessionPlaceAction, saveSeasonAction, skipSessionDateAction,
 } from "../../../league-actions";
@@ -19,7 +20,8 @@ export default async function SeasonPage({ params, searchParams }: {
     date_saved?: string; old?: string; subs?: string; skipped?: string; date_error?: string;
   }>;
 }) {
-  const { org } = (await getAdmin())!;
+  const { org, role } = await requirePage("viewLeagues");
+  const canEdit = can(role, "editLeagues"); // Team members see dates read-only and can open check-in
   const season = await getSeason(org.id, (await params).id);
   if (!season) notFound();
   const sp = await searchParams;
@@ -65,7 +67,7 @@ export default async function SeasonPage({ params, searchParams }: {
                 {[fmtDate(s.date), s.date_locked ? S.dateLocked : null, fmtTime(leagueSessionPlace(s, season).start_time), leagueSessionPlace(s, season).location, L.league.status[s.status]].filter(Boolean).join(" · ")}
               </div>
             </div>
-            <details open={sp.night === s.id} style={{ flexBasis: "100%", order: 2 }}>
+            {canEdit && <details open={sp.night === s.id} style={{ flexBasis: "100%", order: 2 }}>
               <summary className="sub" style={{ cursor: "pointer", fontWeight: 700 }}>{notHappened(s) ? S.leagueSessionDatePlace : S.leagueSessionPlace}</summary>
               {notHappened(s) && (
                 <form action={changeSessionDateAction} className="row" style={{ marginTop: 8, alignItems: "end" }}>
@@ -83,7 +85,7 @@ export default async function SeasonPage({ params, searchParams }: {
                 <button className="btn secondary">{S.saveLeagueSession}</button>
                 <span className="sub" style={{ flexBasis: "100%" }}>{S.leagueSessionPlaceHelp(seasonPlace)}</span>
               </form>
-            </details>
+            </details>}
             {s.status === "scheduled" ? (
               <form action={openCheckInAction}>
                 <input type="hidden" name="session" value={s.id} />
@@ -99,22 +101,22 @@ export default async function SeasonPage({ params, searchParams }: {
             )}
           </div>
         ))}
-        <form action={openSessionAction} className="row" style={{ borderTop: "1px solid var(--c-line)", paddingTop: 16, alignItems: "end" }}>
+        {canEdit && <form action={openSessionAction} className="row" style={{ borderTop: "1px solid var(--c-line)", paddingTop: 16, alignItems: "end" }}>
           <input type="hidden" name="season" value={season.id} />
           <label>{L.league.date}<input type="date" name="date" defaultValue={todayIn(org.timezone)} /></label>
           <button className="btn secondary">{L.league.openSession}</button>
           <span className="sub">{L.league.openSessionHelp}</span>
-        </form>
+        </form>}
       </div>
 
-      <form action={saveSeasonAction} className="card stack" style={{ maxWidth: 720 }}>
+      {canEdit && <form action={saveSeasonAction} className="card stack" style={{ maxWidth: 720 }}>
         <input type="hidden" name="id" value={season.id} />
         <h2>{S.settings}</h2>
         <label>{S.name}<input name="name" defaultValue={season.name} required /></label>
         <SeasonFields s={settingsOf(season)} place={season} skipped={season.skipped_dates ?? []} />
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>{S.datesHelp}</p>
         <div><button className="btn">{S.save}</button></div>
-      </form>
+      </form>}
     </>
   );
 }

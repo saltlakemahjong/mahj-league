@@ -7,7 +7,7 @@ import { listAssignments, listAvailability, listRequests, subsReady, type SubAss
 import { fmtDate } from "@/lib/format";
 import { L } from "@/lib/labels";
 import { leagueUrl } from "@/lib/league-url";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
 import { rankSubs } from "@/lib/subs";
 import { fullName } from "@/lib/current-session";
 import {
@@ -21,7 +21,7 @@ const POOL_SESSIONS = 6; // columns in the availability grid
 export default async function SubsPage({ searchParams }: {
   searchParams: Promise<{ error?: string; booked?: string; declined?: string; removed?: string; night?: string }>;
 }) {
-  const { org } = (await getAdmin())!;
+  const { org } = await requirePage("subRequests");
   const sp = await searchParams;
   if (!(await subsReady(org.id))) {
     return (<><h1>{S.title}</h1><div className="error" role="alert">{S.needMigration}</div></>);

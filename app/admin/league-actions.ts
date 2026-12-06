@@ -17,7 +17,8 @@ import {
   addToTable, parseSeat, putInSub, removeFromSeat, swapSeats, type EditResult, type SeatRef,
 } from "@/lib/seat-edits";
 import { leagueHasGames, roundHasGames } from "@/lib/db-games";
-import { requireOpenAdmin } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
+import { auditRoleOf, type Permission } from "@/lib/permissions";
 import { loadLive } from "@/lib/live";
 import { rankingFrom } from "@/lib/standings";
 import { loadCurrentLeagueSession, seatRound, standIns } from "@/lib/current-session";
@@ -26,13 +27,11 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const STATUSES: AttendanceStatus[] = ["here", "late", "no_show", "out"];
 const METHODS: Method[] = ["random", "seeded", "rotation", "ranked"];
 
-/** Signed-in Admin of a club that isn't locked (lib/plan.ts). */
-const requireAdmin = requireOpenAdmin;
 
 // ---------- Leagues ----------
 /** Creates a league, then goes straight to setting up its first season. */
 export async function createLeagueAction(form: FormData) {
-  const { org, access } = await requireAdmin();
+  const { org, access } = await requireCan("editLeagues");
   const name = str(form, "name");
   if (!name) redirect("/admin/leagues?error=name");
   if (!canAdd(access.plan, "leagues", (await countLeaguesAndSeasons(org.id)).leagues)) redirect("/admin/leagues?error=limit");
@@ -43,7 +42,7 @@ export async function createLeagueAction(form: FormData) {
 // ---------- Seasons ----------
 /** New season: settings from the form (maybe copied from an earlier season), its sessions, its players. */
 export async function createSeasonAction(form: FormData) {
-  const { org, access } = await requireAdmin();
+  const { org, access } = await requireCan("editLeagues");
   const league = await getLeague(org.id, str(form, "league"));
   if (!league) redirect("/admin/leagues");
   if (!canAdd(access.plan, "seasons", (await countLeaguesAndSeasons(org.id)).seasons)) redirect(`/admin/leagues/${league.id}`);
@@ -65,7 +64,7 @@ export async function createSeasonAction(form: FormData) {
 }
 
 export async function saveSeasonAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("editLeagues");
   const season = await getSeason(org.id, str(form, "id"));
   if (!season) redirect("/admin/leagues");
   const back = `/admin/seasons/${season.id}`;
@@ -86,7 +85,7 @@ async function savePlaceIfSet(orgId: string, table: "seasons" | "sessions", id: 
 
 /** One session's own start time and location (blank = use the season's). */
 export async function saveLeagueSessionPlaceAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("editLeagues");
   const leagueSession = await getLeagueSession(org.id, str(form, "session"));
   if (!leagueSession) redirect("/admin/leagues");
   const back = `/admin/seasons/${leagueSession.season_id}`;
@@ -98,7 +97,7 @@ export async function saveLeagueSessionPlaceAction(form: FormData) {
 
 /** Opens a planned session for check-in (phones can then tap "I'm here"). */
 export async function openCheckInAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("openSession");
   const leagueSession = await getLeagueSession(org.id, str(form, "session"));
   if (!leagueSession) redirect("/admin/leagues");
   if (leagueSession.status === "scheduled") await setSessionStatus(org.id, leagueSession.id, "check_in");
@@ -107,7 +106,7 @@ export async function openCheckInAction(form: FormData) {
 
 /** Delete a league with no scores, or archive (hide) one that has scores. */
 export async function removeLeagueAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("editLeagues");
   const league = await getLeague(org.id, str(form, "id"));
   if (!league) redirect("/admin/leagues");
   const back = `/admin/leagues/${league.id}`;
@@ -123,7 +122,7 @@ export async function removeLeagueAction(form: FormData) {
 
 /** An extra session (e.g. a make-up session), added at the end of the season and opened now. */
 export async function openSessionAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("editLeagues");
   const season = await getSeason(org.id, str(form, "season"));
   if (!season) redirect("/admin/leagues");
   const date = /^\d{4}-\d{2}-\d{2}$/.test(str(form, "date")) ? str(form, "date") : new Date().toISOString().slice(0, 10);
@@ -132,15 +131,16 @@ export async function openSessionAction(form: FormData) {
 }
 
 // ---------- Check-in ----------
-async function sessionFor(form: FormData) {
-  const admin = await requireAdmin();
+/** requireCan(p), then this session (sent back to Leagues if it doesn't exist). */
+async function requireCanFor(form: FormData, p: Permission) {
+  const admin = await requireCan(p);
   const leagueSession = await getLeagueSession(admin.org.id, str(form, "session"));
   if (!leagueSession) redirect("/admin/leagues");
   return { ...admin, leagueSession: leagueSession, back: `/admin/sessions/${leagueSession.id}/check-in` };
 }
 
 export async function adminAttendance(form: FormData) {
-  const { org, member, leagueSession: leagueSession, back } = await sessionFor(form);
+  const { org, member, leagueSession: leagueSession, back } = await requireCanFor(form, "checkIn");
   const status = str(form, "status") as AttendanceStatus;
   if (!STATUSES.includes(status)) redirect(back);
   await setAttendance(org.id, leagueSession.id, str(form, "member"), status, { via: "admin", memberId: member.id });
@@ -148,13 +148,13 @@ export async function adminAttendance(form: FormData) {
 }
 
 export async function adminUndo(form: FormData) {
-  const { org, leagueSession: leagueSession, back } = await sessionFor(form);
+  const { org, leagueSession: leagueSession, back } = await requireCanFor(form, "checkIn");
   await undoAttendance(org.id, leagueSession.id, str(form, "member"));
   revalidatePath(back);
 }
 
 export async function walkInAction(form: FormData) {
-  const { org, member, leagueSession: leagueSession, back } = await sessionFor(form);
+  const { org, member, leagueSession: leagueSession, back } = await requireCanFor(form, "checkIn");
   const first = str(form, "first_name");
   if (!first) redirect(`${back}?error=name`);
   const role: Role = str(form, "role") === "sub" ? "sub" : "player";
@@ -168,7 +168,7 @@ export async function walkInAction(form: FormData) {
 
 /** Someone already on the roster but not in this season. */
 export async function checkInFromRoster(form: FormData) {
-  const { org, member, leagueSession: leagueSession, back } = await sessionFor(form);
+  const { org, member, leagueSession: leagueSession, back } = await requireCanFor(form, "checkIn");
   const m = await getMember(org.id, str(form, "member"));
   if (!m) redirect(back);
   if (str(form, "as") === "player") await registerMembers(org.id, leagueSession.season_id, [m.id]);
@@ -178,7 +178,7 @@ export async function checkInFromRoster(form: FormData) {
 
 // ---------- Seating ----------
 export async function buildRoundAction(form: FormData) {
-  const { org, leagueSession: leagueSession } = await sessionFor(form);
+  const { org, leagueSession: leagueSession } = await requireCanFor(form, "tables");
   const back = `/admin/sessions/${leagueSession.id}/seating`;
   const number = Math.max(1, Number(str(form, "round")) || 1);
   const method = str(form, "method") as Method;
@@ -224,14 +224,14 @@ export async function buildRoundAction(form: FormData) {
 }
 
 export async function publishRoundAction(form: FormData) {
-  const { org, leagueSession: leagueSession } = await sessionFor(form);
+  const { org, leagueSession: leagueSession } = await requireCanFor(form, "tables");
   const round = (await listRounds(org.id, leagueSession.id)).find((r) => r.id === str(form, "round_id"));
   if (round) await publishRound(org.id, round.id);
   redirect(`/admin/sessions/${leagueSession.id}/seating?round=${round?.number ?? 1}`);
 }
 
 export async function seatEditAction(form: FormData) {
-  const { org, member, leagueSession: leagueSession } = await sessionFor(form);
+  const { org, member, leagueSession: leagueSession } = await requireCanFor(form, "tables");
   const round = (await listRounds(org.id, leagueSession.id)).find((r) => r.id === str(form, "round_id"));
   if (!round) redirect(`/admin/sessions/${leagueSession.id}/seating`);
   const back = `/admin/sessions/${leagueSession.id}/seating?round=${round.number}`;
@@ -260,10 +260,10 @@ export async function seatEditAction(form: FormData) {
 // ---------- 3-player tables (when they're off for the season) ----------
 /** "Use a 3-player table this session": saved for this session only, written to the audit log. */
 export async function allowThreePlayerAction(form: FormData) {
-  const { org, member } = await requireAdmin();
+  const { org, member, role } = await requireCan("tables");
   const leagueSession = await getLeagueSession(org.id, str(form, "session"));
   if (!leagueSession) redirect("/admin/leagues");
-  await allowThreePlayerForSession(org.id, leagueSession.id, member.id, L.seating.threePlayer.auditReason);
+  await allowThreePlayerForSession(org.id, leagueSession.id, member.id, L.seating.threePlayer.auditReason, auditRoleOf(role));
   const page = str(form, "back") === "live" ? "live" : "seating";
   const round = Number(str(form, "round")) || 1;
   // Seating shows its own "done" text for done=three; Round control shows the message itself.
@@ -273,7 +273,7 @@ export async function allowThreePlayerAction(form: FormData) {
 // ---------- Session dates (change or skip) ----------
 /** Changes one session's date. The page then lists subs who'd said they could play on the old date. */
 export async function changeSessionDateAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("editLeagues");
   const leagueSession = await getLeagueSession(org.id, str(form, "session"));
   if (!leagueSession) redirect("/admin/leagues");
   const back = `/admin/seasons/${leagueSession.season_id}`;
@@ -284,7 +284,7 @@ export async function changeSessionDateAction(form: FormData) {
 
 /** Skips one date before the season starts. A session is added at the end so the count stays the same. */
 export async function skipSessionDateAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("editLeagues");
   const leagueSession = await getLeagueSession(org.id, str(form, "session"));
   if (!leagueSession) redirect("/admin/leagues");
   const back = `/admin/seasons/${leagueSession.season_id}`;
@@ -295,7 +295,7 @@ export async function skipSessionDateAction(form: FormData) {
 
 /** Rounds for one session only. Blank or "reset" = use the league's number. */
 export async function setSessionRoundsAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("tables");
   const leagueSession = await getLeagueSession(org.id, str(form, "session"));
   if (!leagueSession) redirect("/admin/leagues");
   const back = `/admin/sessions/${leagueSession.id}/seating?round=${Number(str(form, "round")) || 1}`;

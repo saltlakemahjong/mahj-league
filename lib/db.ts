@@ -7,8 +7,9 @@ import "server-only";
 import { serviceDb } from "./supabase";
 import { FIRST_ORG } from "./first-org";
 import type { PlanId, PlanStatus } from "./plan";
+import { staffRoleOf, type StaffRole } from "./permissions";
 
-export type Role = "owner" | "admin" | "player" | "sub";
+export type Role = "owner" | "admin" | "team" | "player" | "sub";
 
 export type Organization = {
   id: string; name: string; slug: string; timezone: string;
@@ -29,7 +30,7 @@ export type OrgTheme = {
 export type Member = {
   id: string; organization_id: string;
   first_name: string; last_name: string; email: string | null; phone: string | null;
-  auth_user_id: string | null; // Admins/Owners only
+  auth_user_id: string | null; // Owners, Admins and Team members only
   pin_hash: string | null; pin_set_at: string | null;
   pin_failed_attempts: number; pin_locked_until: string | null;
   is_active: boolean; created_at: string; updated_at: string;
@@ -91,15 +92,16 @@ export async function createFirstOrganization(admin: { first_name: string; last_
 }
 
 // ---------- Admins ----------
-/** The Admin's member record, if this Supabase Auth user is an active Admin/Owner. */
-export async function getAdminForAuthUser(authUserId: string): Promise<{ member: Member; org: Organization } | null> {
+/** The member record and console role, if this Supabase Auth user is an active Owner, Admin or Team member. */
+export async function getAdminForAuthUser(authUserId: string): Promise<{ member: Member; org: Organization; role: StaffRole } | null> {
   const row = must(await db().from("members")
     .select("*, member_roles(role), organizations(*)")
     .eq("auth_user_id", authUserId).eq("is_active", true).maybeSingle()) as
     (Member & { member_roles: { role: Role }[]; organizations: Organization }) | null;
-  if (!row || !row.member_roles.some((r) => r.role === "admin" || r.role === "owner")) return null;
+  const role = row && staffRoleOf(row.member_roles.map((r) => r.role));
+  if (!row || !role) return null;
   const { member_roles: _r, organizations: org, ...member } = row;
-  return { member, org };
+  return { member, org, role };
 }
 
 // ---------- Members ----------
@@ -133,7 +135,7 @@ export async function addMembers(orgId: string, people: MemberInput[], role: Rol
 export async function updateMember(orgId: string, id: string, patch: Partial<MemberInput>, roles?: Role[]) {
   must(await db().from("members").update({ ...patch, updated_at: now() }).eq("organization_id", orgId).eq("id", id));
   if (roles) {
-    // Only Player/Sub are edited here; Owner/Admin roles are left alone.
+    // Only Player/Sub are edited here; Owner/Admin/Team member roles are left alone.
     must(await db().from("member_roles").delete().eq("organization_id", orgId).eq("member_id", id).in("role", ["player", "sub"]));
     if (roles.length) {
       must(await db().from("member_roles").insert(roles.map((role) => ({ organization_id: orgId, member_id: id, role }))));

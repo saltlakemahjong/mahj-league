@@ -1,12 +1,13 @@
 "use server";
 
-// Club Settings: club details, branding, Admins.
+// Club Settings: club details, branding, Admins and Team members.
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { isHex } from "@/lib/contrast";
 import { addAdmin, removeAdmin, saveTheme, updateClubDetails, uploadClubImage, type ThemeInput } from "@/lib/db-club";
 import { getTheme } from "@/lib/db";
-import { requireOpenAdmin } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
+import { canManageLogin } from "@/lib/permissions";
 import { DEFAULT_THEME, FONTS } from "@/lib/theme";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -14,8 +15,6 @@ const BACK = "/admin/settings";
 const COLORS = ["primary", "secondary", "accent", "background", "text", "alert"] as const;
 const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
-/** Signed-in Admin of a club that isn't locked (lib/plan.ts). */
-const requireAdmin = requireOpenAdmin;
 
 const done = (section: string, msg: string) => {
   revalidatePath("/", "layout"); // every screen picks up the new name/colors
@@ -23,7 +22,7 @@ const done = (section: string, msg: string) => {
 };
 
 export async function saveDetailsAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("clubSettings");
   const name = str(form, "name");
   const email = str(form, "contact_email").toLowerCase();
   if (!name) redirect(`${BACK}?details_error=name#details`);
@@ -37,7 +36,7 @@ export async function saveDetailsAction(form: FormData) {
 }
 
 export async function saveBrandingAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org } = await requireCan("branding");
   const current = { ...DEFAULT_THEME, ...((await getTheme(org.id)) ?? {}) };
   if (form.get("reset") === "yes") {
     // Product default look; keeps the club's logo and icon.
@@ -67,18 +66,21 @@ export async function saveBrandingAction(form: FormData) {
 }
 
 export async function addAdminAction(form: FormData) {
-  const { org } = await requireAdmin();
+  const { org, role: myRole } = await requireCan("manageTeam");
+  // Only the Owner can add Admins. Admins can add Team members.
+  const role = str(form, "role") === "admin" ? "admin" : "team";
+  if (!canManageLogin(myRole, role)) redirect(`${BACK}?admins_error=notallowed#admins`);
   const p = { first_name: str(form, "first_name"), last_name: str(form, "last_name"), email: str(form, "email"), password: String(form.get("password") ?? "") };
   if (!p.first_name || !looksLikeEmail(p.email)) redirect(`${BACK}?admins_error=missing#admins`);
   if (p.password.length < 8) redirect(`${BACK}?admins_error=password#admins`);
-  const r = await addAdmin(org.id, p);
+  const r = await addAdmin(org.id, p, role);
   if (!r.ok) redirect(`${BACK}?admins_error=${r.error === "email_taken" ? "taken" : encodeURIComponent(r.message ?? "Try again.")}#admins`);
   redirect(`${BACK}?admins=${encodeURIComponent(`added:${p.first_name}`)}#admins`);
 }
 
 export async function removeAdminAction(form: FormData) {
-  const { org, member } = await requireAdmin();
-  const r = await removeAdmin(org.id, str(form, "member"), member.id);
+  const { org, member, role } = await requireCan("manageTeam");
+  const r = await removeAdmin(org.id, str(form, "member"), { memberId: member.id, role });
   if (r !== "ok") redirect(`${BACK}?admins_error=${r}#admins`);
   redirect(`${BACK}?admins=removed#admins`);
 }

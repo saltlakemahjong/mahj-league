@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getMember } from "@/lib/db";
 import { getLeagueSession, listRegistrations } from "@/lib/db-league";
 import { bookSub, decideRequest, getRequest, removeAssignment, setAvailability } from "@/lib/db-subs";
-import { requireOpenAdmin } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const BACK = "/admin/subs";
@@ -23,7 +23,7 @@ async function poolSub(orgId: string, id: string) {
 /** Approve the player's pick, or assign a different sub (form field "sub"). */
 export async function approveRequestAction(form: FormData) {
   const fail = (code: string): never => redirect(`${back(form)}error=${code}`);
-  const { org, member } = await requireOpenAdmin();
+  const { org, member } = await requireCan("subRequests");
   const req = await getRequest(org.id, str(form, "request"));
   if (!req || req.status !== "pending") fail("gone");
   const subId = str(form, "sub") || req!.requested_sub_id || "";
@@ -39,7 +39,7 @@ export async function approveRequestAction(form: FormData) {
 
 export async function declineRequestAction(form: FormData) {
   const fail = (code: string): never => redirect(`${back(form)}error=${code}`);
-  const { org, member } = await requireOpenAdmin();
+  const { org, member } = await requireCan("subRequests");
   if (!(await decideRequest(org.id, str(form, "request"), "declined", member.id))) fail("gone");
   redirect(`${back(form)}declined=1`);
 }
@@ -47,7 +47,7 @@ export async function declineRequestAction(form: FormData) {
 /** Admin books a sub directly (a player called or texted). */
 export async function bookSubAction(form: FormData) {
   const fail = (code: string): never => redirect(`${back(form)}error=${code}`);
-  const { org, member } = await requireOpenAdmin();
+  const { org, member } = await requireCan("subRequests");
   const leagueSession = await getLeagueSession(org.id, str(form, "session"));
   const player = str(form, "player"), subId = str(form, "sub");
   if (!leagueSession || leagueSession.status === "closed" || !player || !subId || player === subId) fail("pick");
@@ -59,13 +59,13 @@ export async function bookSubAction(form: FormData) {
 }
 
 export async function cancelBookingAction(form: FormData) {
-  const { org } = await requireOpenAdmin();
+  const { org } = await requireCan("subRequests");
   await removeAssignment(org.id, str(form, "id"));
   redirect(`${back(form)}removed=1`);
 }
 
 export async function adminAvailabilityAction(form: FormData) {
-  const { org } = await requireOpenAdmin();
+  const { org } = await requireCan("subRequests");
   const leagueSession = await getLeagueSession(org.id, str(form, "session"));
   const sub = await poolSub(org.id, str(form, "member"));
   if (leagueSession && sub) await setAvailability(org.id, leagueSession.id, sub.id, str(form, "available") === "yes");

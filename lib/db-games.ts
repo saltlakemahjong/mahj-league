@@ -17,7 +17,7 @@ export type GameRow = Game & {
   confirmed_at: string | null; flagged_by: string | null; flag_note: string | null; confirmations: Confirmation[];
 };
 export type AuditRow = {
-  id: string; actor_member_id: string | null; actor_role: "admin" | "player" | "system";
+  id: string; actor_member_id: string | null; actor_role: "admin" | "team" | "player" | "system";
   entity_id: string; action: string; reason: string | null; before: Game | null; after: Game | null; created_at: string;
 };
 
@@ -101,8 +101,8 @@ export async function tableIdFor(orgId: string, roundId: string, table: number):
 export async function insertGame(orgId: string, g: {
   round_id: string; table: number; game_number: number; answers: GameAnswers; seats: GameSeat[];
   by: string; autoMinutes: number;
-  /** The Admin entered it for the table (East couldn't): saved as confirmed, with the reason. */
-  admin?: { reason: string };
+  /** An Admin or Team member entered it for the table (East couldn't): saved as confirmed, with the reason. */
+  admin?: { reason: string; role: "admin" | "team" };
 }): Promise<string> {
   const tableId = await tableIdFor(orgId, g.round_id, g.table);
   if (!tableId) throw new Error(`There is no Table ${g.table} in this round.`);
@@ -115,17 +115,17 @@ export async function insertGame(orgId: string, g: {
   }).select("id").single()) as { id: string };
   must(await db().from("game_seats").insert(seatRows(orgId, row.id, g.seats)));
   await addAudit(orgId, g.admin
-    ? { actor: g.by, role: "admin", gameId: row.id, action: "admin_entered", reason: g.admin.reason }
+    ? { actor: g.by, role: g.admin.role, gameId: row.id, action: "admin_entered", reason: g.admin.reason }
     : { actor: g.by, role: "player", gameId: row.id, action: "submitted" });
   return row.id;
 }
 
 /** The Admin confirms a game tablemates haven't confirmed yet. Only a game still waiting on them. */
-export async function adminConfirmGame(orgId: string, adminId: string, g: GameRow, reason: string): Promise<boolean> {
+export async function adminConfirmGame(orgId: string, adminId: string, g: GameRow, reason: string, role: "admin" | "team"): Promise<boolean> {
   const done = must(await db().from("games").update({ status: "confirmed", confirmed_at: now(), auto_confirm_at: null, updated_at: now() })
     .eq("organization_id", orgId).eq("id", g.id).eq("status", "submitted").select("id")) as { id: string }[];
   if (!done.length) return false;
-  await addAudit(orgId, { actor: adminId, role: "admin", gameId: g.id, action: "admin_confirmed", reason });
+  await addAudit(orgId, { actor: adminId, role, gameId: g.id, action: "admin_confirmed", reason });
   return true;
 }
 
@@ -168,7 +168,7 @@ export async function sendToAdmin(orgId: string, g: GameRow, by: string) {
 }
 
 /** Saves an Admin correction (see correctGame in lib/games.ts) and writes the audit entry. */
-export async function saveCorrection(orgId: string, adminId: string, roundId: string, audit: AuditEntry) {
+export async function saveCorrection(orgId: string, adminId: string, roundId: string, audit: AuditEntry, role: "admin" | "team") {
   const a = audit.after;
   // Moving to another table points the game at that table's record (same round).
   const tableId = await tableIdFor(orgId, roundId, a.table);
@@ -179,7 +179,7 @@ export async function saveCorrection(orgId: string, adminId: string, roundId: st
   }).eq("organization_id", orgId).eq("id", a.id));
   await replaceSeats(orgId, a.id, a.seats);
   await addAudit(orgId, {
-    actor: adminId, role: "admin", gameId: a.id, action: audit.action, reason: audit.reason, before: audit.before, after: { ...a, table_id: tableId } as Game,
+    actor: adminId, role, gameId: a.id, action: audit.action, reason: audit.reason, before: audit.before, after: { ...a, table_id: tableId } as Game,
   });
 }
 

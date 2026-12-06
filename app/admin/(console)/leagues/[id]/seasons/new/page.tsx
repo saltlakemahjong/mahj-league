@@ -5,7 +5,7 @@ import { canAdd } from "@/lib/plan";
 import { todayIn } from "@/lib/format";
 import { L } from "@/lib/labels";
 import { copySettings, defaultSettings, nextStartAfter } from "@/lib/season-plan";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
 import { createSeasonAction } from "../../../../../league-actions";
 import { SeasonFields } from "../../../season-fields";
 
@@ -14,7 +14,7 @@ const S = L.season;
 export default async function NewSeasonPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ from?: string; error?: string }>;
 }) {
-  const { org, access } = (await getAdmin())!;
+  const { org, access } = await requirePage("editLeagues");
   const league = await getLeague(org.id, (await params).id);
   if (!league) notFound();
   if (!canAdd(access.plan, "seasons", (await countLeaguesAndSeasons(org.id)).seasons)) {

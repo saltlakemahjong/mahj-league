@@ -2,18 +2,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMember, isLocked } from "@/lib/db";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { removePlayer, resetPin, savePlayer } from "../../../actions";
 
 export default async function EditPlayer({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; pinReset?: string }>;
 }) {
-  const admin = (await getAdmin())!;
+  const admin = await requirePage("editPlayers");
   const { id } = await params;
   const sp = await searchParams;
   const m = await getMember(admin.org.id, id);
   if (!m) notFound();
   const isAdminLogin = !!m.auth_user_id;
+  // A Team member can't change someone who signs in to the Admin console.
+  const canEdit = !(admin.role === "team" && isAdminLogin);
 
   return (
     <>
@@ -21,7 +24,8 @@ export default async function EditPlayer({ params, searchParams }: {
       <h1>{m.first_name} {m.last_name}</h1>
       {sp.pinReset && <div className="notice" role="status">PIN reset. They&apos;ll choose a new one next time they scan the QR code.</div>}
 
-      <form action={savePlayer} className="card stack" style={{ maxWidth: 640 }}>
+      {!canEdit && <div className="notice">{L.roster.loginOnlyAdmins}</div>}
+      {canEdit && <form action={savePlayer} className="card stack" style={{ maxWidth: 640 }}>
         <input type="hidden" name="id" value={m.id} />
         <div className="row">
           <label>{L.roster.firstName}<input name="first_name" defaultValue={m.first_name} required /></label>
@@ -38,10 +42,10 @@ export default async function EditPlayer({ params, searchParams }: {
               <input type="checkbox" name={`role_${r}`} defaultChecked={m.roles.includes(r)} /> {L.roles[r]}
             </label>
           ))}
-          {m.roles.filter((r) => r === "admin" || r === "owner").map((r) => <span key={r} className="pill">{L.roles[r]}</span>)}
+          {m.roles.filter((r) => r === "admin" || r === "owner" || r === "team").map((r) => <span key={r} className="pill">{L.roles[r]}</span>)}
         </fieldset>
         <div><button className="btn">{L.roster.save}</button></div>
-      </form>
+      </form>}
 
       <div className="card stack" style={{ maxWidth: 640 }}>
         <h2>{L.roster.pin}</h2>
@@ -55,7 +59,7 @@ export default async function EditPlayer({ params, searchParams }: {
         </form>
       </div>
 
-      {!isAdminLogin && (
+      {!isAdminLogin && can(admin.role, "deletePlayers") && (
         <form action={removePlayer} className="card stack" style={{ maxWidth: 640 }}>
           <input type="hidden" name="id" value={m.id} />
           <h2>{L.roster.delete}</h2>

@@ -300,11 +300,11 @@ export async function unopenLeagueSession(orgId: string, id: string): Promise<bo
 }
 
 /** The Admin chose "Use a 3-player table this session". Saved for this session only, with an audit entry. */
-export async function allowThreePlayerForSession(orgId: string, leagueSessionId: string, adminId: string, reason: string) {
+export async function allowThreePlayerForSession(orgId: string, leagueSessionId: string, adminId: string, reason: string, role: "admin" | "team") {
   must(await db().from("sessions").update({ three_player_ok: true, updated_at: now() })
     .eq("organization_id", orgId).eq("id", leagueSessionId));
   must(await db().from("audit_log").insert({
-    organization_id: orgId, actor_member_id: adminId, actor_role: "admin", entity: "session", entity_id: leagueSessionId,
+    organization_id: orgId, actor_member_id: adminId, actor_role: role, entity: "session", entity_id: leagueSessionId,
     action: "three_player_ok", reason, after: { three_player_ok: true },
   }));
   await pingLive(orgId);

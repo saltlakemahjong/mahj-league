@@ -25,13 +25,24 @@ Rules that apply to every table:
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `members` | A person inside one club | first_name, last_name, email, phone, skill_level, auth_user_id (Admins/Owners only), pin_hash, pin_set_at, is_active |
-| `member_roles` | Owner, Admin, Player, Sub (a person can hold several) | member_id, role |
+| `members` | A person inside one club | first_name, last_name, email, phone, skill_level, auth_user_id (Owners, Admins, Team members only), pin_hash, pin_set_at, is_active |
+| `member_roles` | Owner, Admin, Team member (`team`, built: 0013), Player, Sub (a person can hold several) | member_id, role |
 | `device_sessions` | Phone stays signed in all season | member_id, token_hash, device_label, expires_at, revoked_at |
 | `sign_in_qr_codes` | Admin-printed personal QR | member_id, token_hash, expires_at, used_at |
 | `roster_imports` | CSV roster import history | file_name, rows_total, rows_added, rows_matched, mapping (json) |
 
-Admins sign in with Supabase Auth (email + password). Players/subs use name + 4-digit PIN → `device_sessions`.
+Admins and Team members sign in with Supabase Auth (email + password). Players/subs use name + 4-digit PIN → `device_sessions`.
+
+**Who can do what (built: 0014, `lib/permissions.ts`).** One permission list drives the menu, every page
+(`requirePage`) and every server action (`requireCan`). The database rules follow it as a second lock:
+- Owner: everything. Only the Owner adds or removes Admins (`is_org_owner`).
+- Admin: everything except adding or removing Admins (`is_org_admin`, unchanged).
+- Team member (`is_org_staff` = Owner, Admin or Team member): reads the club, leagues, seasons and roster;
+  writes session-day tables (attendance, rounds, round_tables, seats, games, game_seats, game_confirmations,
+  sub_availability, sub_requests, sub_assignments); updates sessions; adds walk-ins to a season; adds and
+  edits players with no login (never deletes); adds or removes only Player/Sub roles; adds audit entries in
+  their own name as `team` (reason required). Cannot touch club settings, branding, plan, leagues, seasons,
+  CSV imports or logins.
 
 ## 3. Rules
 

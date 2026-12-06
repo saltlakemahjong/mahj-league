@@ -2,7 +2,8 @@ import { PlanSummary } from "@/app/components/plan-notice";
 import { getTheme } from "@/lib/db";
 import { listAdmins } from "@/lib/db-club";
 import { L } from "@/lib/labels";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
+import { canManageLogin } from "@/lib/permissions";
 import { DEFAULT_THEME, FONTS } from "@/lib/theme";
 import { addAdminAction, removeAdminAction, saveDetailsAction } from "../../settings-actions";
 import { BrandingForm } from "./branding-form";
@@ -12,13 +13,15 @@ const S = L.settings;
 const ERRORS: Record<string, string> = {
   name: S.nameRequired, email: S.badEmail, color: S.badColor, type: S.badImage, size: S.bigImage,
   taken: S.emailTaken, password: S.shortPassword, missing: S.missingFields, self: S.cantRemoveSelf, owner: S.cantRemoveOwner,
+  notallowed: S.notAllowedLogin,
 };
 const errorText = (e?: string) => (e ? ERRORS[e] ?? e : null);
 
 export default async function SettingsPage({ searchParams }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const { org, member, access } = (await getAdmin())!;
+  const { org, member, access, role } = await requirePage("clubSettings");
+  const canAddAdmins = canManageLogin(role, "admin"); // only the Owner
   const sp = await searchParams;
   const [theme, admins] = await Promise.all([getTheme(org.id), listAdmins(org.id)]);
   const t = { ...DEFAULT_THEME, ...(theme ?? {}) };
@@ -73,9 +76,9 @@ export default async function SettingsPage({ searchParams }: {
               <tr key={a.id}>
                 <td className="name">{a.first_name} {a.last_name}{a.id === member.id && <span className="pill" style={{ marginLeft: 8 }}>{S.you}</span>}</td>
                 <td className="sub">{a.email}</td>
-                <td className="sub">{a.roles.includes("owner") ? S.owner : S.admin}</td>
+                <td className="sub">{a.roles.includes("owner") ? S.owner : a.roles.includes("admin") ? S.admin : S.team}</td>
                 <td style={{ textAlign: "right" }}>
-                  {a.id !== member.id && !a.roles.includes("owner") && (
+                  {a.id !== member.id && !a.roles.includes("owner") && canManageLogin(role, a.roles.includes("admin") ? "admin" : "team") && (
                     <form action={removeAdminAction}>
                       <input type="hidden" name="member" value={a.id} />
                       <button className="btn secondary small" aria-label={`${S.remove} ${a.first_name}`}>{S.remove}</button>
@@ -97,6 +100,18 @@ export default async function SettingsPage({ searchParams }: {
             <label>{S.password}<input type="text" name="password" required minLength={8} autoComplete="new-password" /></label>
           </div>
           <span className="sub">{S.passwordHelp}</span>
+          <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack">
+            <legend style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>{S.roleChoice}</legend>
+            <label style={{ flexDirection: "row", alignItems: "center" }}>
+              <input type="radio" name="role" value="team" defaultChecked /> {S.roleTeamHelp}
+            </label>
+            {canAddAdmins && (
+              <label style={{ flexDirection: "row", alignItems: "center" }}>
+                <input type="radio" name="role" value="admin" /> {S.roleAdminHelp}
+              </label>
+            )}
+          </fieldset>
+          {!canAddAdmins && <span className="sub">{S.ownerOnlyAdmins}</span>}
           <div><button className="btn">{S.add}</button></div>
         </form>
       </section>

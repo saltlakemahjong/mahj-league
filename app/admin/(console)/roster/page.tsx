@@ -5,14 +5,15 @@ import { listRounds, openSessions } from "@/lib/db-league";
 import { L } from "@/lib/labels";
 import { leagueUrl } from "@/lib/league-url";
 import { WINDS, seatedIds, type Wind } from "@/lib/seating";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { loadCurrentLeagueSession } from "@/lib/current-session";
 import { addPlayer, previewImport, resetPin } from "../../actions";
 
 type SP = { q?: string; table?: string; status?: string; role?: string; error?: string; msg?: string; added?: string; saved?: string; deleted?: string; pinReset?: string; imported?: string; updated?: string };
 
 export default async function RosterPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const admin = (await getAdmin())!;
+  const admin = await requirePage("viewRoster");
   const sp = await searchParams;
   const q = (sp.q ?? "").toLowerCase();
   const all = await listMembers(admin.org.id);
@@ -73,12 +74,12 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
           </div>
         </form>
 
-        <form action={previewImport} className="card stack">
+        {can(admin.role, "importCsv") && <form action={previewImport} className="card stack">
           <h2>{L.roster.importTitle}</h2>
           <p className="muted" style={{ margin: 0, fontSize: 15 }}>{L.roster.importHelp}</p>
           <input type="file" name="file" accept=".csv,text/csv" required aria-label={L.roster.importFile} />
           <div><button className="btn">{L.roster.importButton}</button></div>
-        </form>
+        </form>}
       </div>
 
       {tiles && (
@@ -180,12 +181,12 @@ function Flash({ sp }: { sp: SP }) {
   return msg ? <div className="notice" role="status">{msg}</div> : null;
 }
 
-/** Role filter chips. Team members arrive in a later batch, so that chip is 0 for now. */
+/** Role filter chips. */
 const ROLE_CHIPS: { key: "all" | "players" | "subs" | "team" | "admins"; has: (m: MemberWithRoles) => boolean }[] = [
   { key: "all", has: () => true },
   { key: "players", has: (m) => m.roles.includes("player") },
   { key: "subs", has: (m) => m.roles.includes("sub") },
-  { key: "team", has: () => false },
+  { key: "team", has: (m) => m.roles.includes("team") },
   { key: "admins", has: (m) => m.roles.includes("admin") || m.roles.includes("owner") },
 ];
 

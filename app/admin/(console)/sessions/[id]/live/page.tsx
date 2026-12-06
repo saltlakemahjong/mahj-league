@@ -8,7 +8,7 @@ import { roundsFor } from "@/lib/db-league";
 import { ThreePlayerConfirm } from "../seating/three-player-confirm";
 import { L } from "@/lib/labels";
 import { boardRows, loadLive } from "@/lib/live";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
 import { clockAt } from "@/lib/timer";
 import { fullName, loadCurrentLeagueSession, roundWarnings } from "@/lib/current-session";
 import { timerAction } from "../../../../timer-actions";
@@ -20,7 +20,7 @@ const T = L.timer;
 export default async function LivePage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ round?: string; error?: string; done?: string }>;
 }) {
-  const { org } = (await getAdmin())!;
+  const { org } = await requirePage("roundControl");
   const live = await loadLive(org.id, (await params).id);
   if (!live) notFound();
   const sp = await searchParams;

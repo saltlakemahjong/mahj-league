@@ -7,7 +7,7 @@ import type { MemberWithRoles } from "@/lib/db";
 import type { Attendance } from "@/lib/db-league";
 import { L } from "@/lib/labels";
 import { leagueUrl } from "@/lib/league-url";
-import { getAdmin } from "@/lib/auth";
+import { requirePage } from "@/lib/auth";
 import { defaultMethod, fullName, loadCurrentLeagueSession } from "@/lib/current-session";
 import { adminAttendance, adminUndo, buildRoundAction, checkInFromRoster, openCheckInAction, walkInAction } from "../../../../league-actions";
 
@@ -16,7 +16,7 @@ const STATUS_LABEL = { here: L.checkin.here, late: L.checkin.late, no_show: L.ch
 export default async function CheckInPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ walkin?: string; error?: string }>;
 }) {
-  const { org } = (await getAdmin())!;
+  const { org } = await requirePage("checkIn");
   const t = await loadCurrentLeagueSession(org.id, (await params).id);
   if (!t) notFound();
   const sp = await searchParams;

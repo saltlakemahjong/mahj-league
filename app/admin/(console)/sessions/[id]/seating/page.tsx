@@ -11,7 +11,7 @@ import { SeatEditor } from "./seat-editor";
 import { Bench } from "./bench";
 
 export default async function SeatingPage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ round?: string; error?: string; done?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ round?: string; error?: string; done?: string; changed?: string }>;
 }) {
   const { org } = (await getAdmin())!;
   const t = await loadCurrentLeagueSession(org.id, (await params).id);
@@ -25,8 +25,13 @@ export default async function SeatingPage({ params, searchParams }: {
   const name = (id: string) => fullName(t.byId.get(id));
   const isSub = (id: string) => !t.registered.has(id);
   const warn = round ? roundWarnings(t, round) : null;
-  const method: Method = round?.seating_method ?? defaultMethod(t, n);
   const methods: Method[] = n === 1 ? ["random", "seeded"] : ["rotation", "ranked", "random"];
+  // Reopening a built round shows the method it used. A new round uses the league's setting
+  // (Rotation unless changed in League settings). Round 1 never offers Rotation.
+  const saved = round?.seating_method;
+  const fallback = defaultMethod(t, n);
+  const method: Method = saved && methods.includes(saved) ? saved : methods.includes(fallback) ? fallback : methods[0];
+  const changed = sp.changed === "1" && round?.status !== "published";
   // Sub-pool members not at a table this round (Bench and "Change seats" both use this).
   const benchSubs = round ? t.subs.filter((m) => !seatedIds(round.layout).includes(m.id)).map((m) => ({
     id: m.id, name: fullName(m), note: t.att.get(m.id)?.status === "here" ? undefined : L.seating.edit.notHere,
@@ -58,6 +63,14 @@ export default async function SeatingPage({ params, searchParams }: {
       {sp.error && <div className="error" role="alert">{sp.error}</div>}
       {round?.status === "draft" && <div className="notice" role="status">{L.seating.nextPublish}</div>}
       {sp.done && <div className="notice" role="status">{L.seating.edit.done}</div>}
+      {changed && round && (
+        <form action={publishRoundAction} className="notice row" role="status" style={{ alignItems: "center" }}>
+          <input type="hidden" name="session" value={t.leagueSession.id} />
+          <input type="hidden" name="round_id" value={round.id} />
+          <span style={{ flex: 1, fontWeight: 600 }}>{L.seating.changed}</span>
+          <button className="btn">{L.seating.post}</button>
+        </form>
+      )}
 
       {canBuild && (
         <form action={buildRoundAction} className="card row" style={{ alignItems: "end" }}>
@@ -71,11 +84,15 @@ export default async function SeatingPage({ params, searchParams }: {
           </label>
           <button className={`btn ${round ? "secondary" : ""}`}>{round ? L.seating.regenerate : L.seating.build(n)}</button>
           {!round && <span className="sub" style={{ flex: "1 1 220px", alignSelf: "center" }}>{L.seating.buildHelp}</span>}
+          {n === 1 && <span className="sub" style={{ flex: "1 1 220px", alignSelf: "center" }}>{L.seating.rotationLater}</span>}
           {round && (
-            <span style={{ marginLeft: "auto" }}>
+            <span className="row" style={{ marginLeft: "auto", alignItems: "center", gap: 8 }}>
               {round.status === "published"
-                ? <span className="pill">{L.seating.published}</span>
-                : <button className="btn" formAction={publishRoundAction}>{L.seating.publish}</button>}
+                ? <span className="pill">{L.seating.posted}</span>
+                : <>
+                    <span className="pill grey">{L.seating.notPosted}</span>
+                    <button className="btn" formAction={publishRoundAction}>{L.seating.publish}</button>
+                  </>}
             </span>
           )}
         </form>

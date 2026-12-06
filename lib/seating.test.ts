@@ -45,29 +45,57 @@ test("37 players: subs first, before any 3-player table", () => {
   }
 });
 
-test("37 players, round 2 rotation follows the SLMC rule", () => {
-  const p = people(37);
-  const r1 = ok(buildSeating({ method: "random", players: p, subs: [], rng: seededRng(3) }));
-  if (!r1.ok) return;
-  const r2 = ok(buildSeating({ method: "rotation", players: p, subs: [], previous: r1.layout }));
-  if (!r2.ok) return;
-  const a = r1.layout, b = r2.layout, T = a.length;
-  everyoneOnce(b, p);
-  assert.deepEqual(sizesOf(b), sizesOf(a), "3-player tables stay put");
-  for (let i = 0; i < T; i++) {
-    const below = a[(i + 1) % T], above = a[(i - 1 + T) % T];
-    assert.equal(b[i].seats.S, a[i].seats.S, `T${i + 1}: South stays`);
-    assert.equal(b[i].seats.W, above.seats.W, `T${i + 1}: West came down from the table above`);
-    if (a[i].size === 4) {
-      assert.equal(b[i].seats.E, a[i].seats.N, `T${i + 1}: North slid to East`);
-      assert.equal(b[i].seats.N, below.seats.E, `T${i + 1}: incoming East took North`);
-    } else {
-      assert.equal(b[i].seats.E, below.seats.E, `T${i + 1}: incoming East sits East (no North seat)`);
-    }
+// ---------- Rotation (Round 2 and later) ----------
+// Builds a layout from rows like ["E Amy", "S Beth", ...]. A row with 3 names is a 3-player table.
+const room = (...rows: string[][]): Layout => rows.map((row, i) => ({
+  table: i + 1, size: row.length as 3 | 4,
+  seats: Object.fromEntries(row.map((x) => [x.split(" ")[0], x.split(" ")[1]])),
+}));
+const ROUND1_A = room(
+  ["E Amy", "S Beth", "W Cara", "N Dana"],
+  ["E Erin", "S Fay", "W Gia", "N Hope"],
+  ["E Ivy", "S Jo", "W Kim", "N Lu"],
+);
+const ROUND1_B = room(
+  ["E Amy", "S Beth", "W Cara", "N Dana"],
+  ["E Erin", "S Fay", "W Gia", "N Hope"],
+  ["E Ivy", "S Jo", "W Kim"],
+);
+const namesB = seatedIds(ROUND1_B);
+
+test("Test A: three tables of 4, Round 2 rotation", () => {
+  const expected = room(
+    ["E Dana", "S Beth", "W Gia", "N Ivy"],
+    ["E Hope", "S Fay", "W Kim", "N Amy"],
+    ["E Lu", "S Jo", "W Cara", "N Erin"],
+  );
+  assert.deepEqual(rotate(ROUND1_A), expected);
+  const r = ok(buildSeating({ method: "rotation", players: seatedIds(ROUND1_A), subs: [], previous: ROUND1_A }));
+  if (r.ok) assert.deepEqual(r.layout, expected);
+});
+
+test("Test B: two tables of 4 and one of 3, Round 2 rotation", () => {
+  const expected = room(
+    ["E Dana", "S Beth", "W Gia", "N Ivy"],
+    ["E Hope", "S Fay", "W Kim", "N Amy"],
+    ["E Jo", "W Cara", "N Erin"], // South empty
+  );
+  assert.deepEqual(rotate(ROUND1_B), expected);
+  const r = ok(buildSeating({ method: "rotation", players: namesB, subs: [], previous: ROUND1_B }));
+  if (r.ok) assert.deepEqual(r.layout, expected);
+  assert.equal(expected[2].seats.S, undefined);
+});
+
+test("Test C: Test B for 4 rounds, everyone seated once, table sizes never change", () => {
+  let layout = ROUND1_B;
+  for (let round = 2; round <= 5; round++) {
+    const r = ok(buildSeating({ method: "rotation", players: namesB, subs: [], previous: layout }));
+    if (!r.ok) return;
+    layout = r.layout;
+    everyoneOnce(layout, namesB);
+    assert.deepEqual(sizesOf(layout), [4, 4, 3], `Round ${round} table sizes`);
+    assert.deepEqual(layout.map((t) => t.size), [4, 4, 3]);
   }
-  // Wraps: Table 1's East goes to the last table, last table's West goes to Table 1.
-  assert.equal(b[T - 1].seats.E, a[0].seats.E);
-  assert.equal(b[0].seats.W, a[T - 1].seats.W);
 });
 
 test("rotation with someone leaving and a late arrival keeps everyone else put", () => {

@@ -183,8 +183,12 @@ export async function buildRoundAction(form: FormData) {
   const number = Math.max(1, Number(str(form, "round")) || 1);
   const method = str(form, "method") as Method;
   if (!METHODS.includes(method)) redirect(back);
+  // Rotation needs a previous round, so Round 1 can't use it.
+  if (number === 1 && method === "rotation") redirect(`${back}?round=1&error=${encodeURIComponent(L.seating.noRotationRound1)}`);
   const t = (await loadCurrentLeagueSession(org.id, leagueSession.id))!;
   const existing = t.rounds.find((r) => r.number === number);
+  // Regenerate replaces the round, so new tables start unposted. If the old ones were posted, say so.
+  const wasPosted = existing?.status === "published";
   if (existing && await roundHasGames(org.id, existing.id)) {
     redirect(`${back}?round=${number}&error=${encodeURIComponent(L.seating.hasGames)}`);
   }
@@ -216,7 +220,7 @@ export async function buildRoundAction(form: FormData) {
   }
   await saveRound(org.id, leagueSession.id, number, method, result.layout, notes, credited);
   if (leagueSession.status === "check_in") await setSessionStatus(org.id, leagueSession.id, "live");
-  redirect(`${back}?round=${number}`);
+  redirect(`${back}?round=${number}${wasPosted ? "&changed=1" : ""}`);
 }
 
 export async function publishRoundAction(form: FormData) {

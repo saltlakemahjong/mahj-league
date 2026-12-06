@@ -5,9 +5,15 @@
 // - Uneven counts: subs first, then the fewest 3-player tables at the bottom of
 //   the room. 5 players cannot be seated. No byes.
 // - Round 1: random, or seeded by rating (seeded = ranked order).
-// - Later rounds default to the fixed rotation: East moves up one table, West
-//   moves down one table, North slides to East, South stays, incoming East
-//   takes North. The last table wraps to Table 1 (and Table 1 to the last).
+// - Round 2 and later default to the fixed rotation:
+//   East moves UP one table (Table 2 -> Table 3) and takes North there; the
+//   last table's East wraps to Table 1.
+//   West moves DOWN one table (Table 3 -> Table 2) and takes West there;
+//   Table 1's West wraps to the last table.
+//   North stays at the same table and moves to East. South stays.
+//   3-player tables: East and West move the same way, the player left at the
+//   table moves to East, incoming East takes North, incoming West takes West
+//   (South is empty). Table sizes stay the same.
 // - Alternate: ranked seating (ranks 1-4 at Table 1, ...) with an optional
 //   "avoid repeat opponents" swap pass.
 
@@ -122,17 +128,29 @@ export function seatInOrder(order: string[], sizes: (3 | 4)[]): Layout {
   });
 }
 
-/** The SLMC fixed rotation. Table sizes stay the same. */
+/**
+ * The fixed rotation for Round 2 and later. Table sizes stay the same.
+ * East moves up one table and takes North; West moves down one table and takes West.
+ */
 export function rotate(prev: Layout): Layout {
   const T = prev.length;
   const at = (i: number) => prev[((i % T) + T) % T].seats;
   return prev.map((t, i) => {
-    const incomingEast = at(i + 1).E; // East moves up one table (Table 1's East wraps to the last table)
-    const incomingWest = at(i - 1).W; // West moves down one table (last table's West wraps to Table 1)
-    const seats: Seats = t.size === 4
-      ? { E: t.seats.N, S: t.seats.S, W: incomingWest, N: incomingEast }
-      // 3-player table has no North to slide over, so incoming East sits East.
-      : { E: incomingEast, S: t.seats.S, W: incomingWest };
+    // East moves UP: this table gets the East from the table below it in number
+    // (Table 1 gets the last table's East).
+    const incomingEast = at(i - 1).E;
+    // West moves DOWN: this table gets the West from the next table number
+    // (the last table gets Table 1's West).
+    const incomingWest = at(i + 1).W;
+    let seats: Seats;
+    if (t.size === 4) {
+      // North stays and moves to East; South stays.
+      seats = { E: t.seats.N, S: t.seats.S, W: incomingWest, N: incomingEast };
+    } else {
+      // 3-player table: whoever isn't East or West stays and moves to East. South is empty.
+      const left = (["S", "N"] as Wind[]).map((w) => t.seats[w]).find(Boolean);
+      seats = { E: left, W: incomingWest, N: incomingEast };
+    }
     return { table: t.table, size: t.size, seats: clean(seats) };
   });
 }
@@ -152,21 +170,19 @@ export function fitToPeople(layout: Layout, people: string[], sizes: (3 | 4)[]):
       if (i < tables.length) tables[i].seats[w] = id; else pool.push(id);
     }
   });
+  // A 3-player table can use any 3 seats (after rotation South is the empty one).
+  // If a table has more people than it seats, the extra (North first) waits for an open seat.
+  const filled = (t: Table) => WINDS.filter((w) => t.seats[w]).length;
   for (const t of tables) {
-    const active = t.size === 4 ? WINDS : THREE;
-    // Someone in a seat this table doesn't use (North on a 3-player table) moves to an empty one.
-    for (const w of WINDS) {
-      const id = t.seats[w];
-      if (!id || active.includes(w)) continue;
-      delete t.seats[w];
-      const empty = active.find((a) => !t.seats[a]);
-      if (empty) t.seats[empty] = id; else pool.push(id);
+    for (const w of ["N", "W", "S", "E"] as Wind[]) {
+      if (filled(t) <= t.size) break;
+      if (t.seats[w]) { pool.push(t.seats[w]!); delete t.seats[w]; }
     }
   }
   const seated = new Set(seatedIds(tables));
   for (const p of people) if (!seated.has(p) && !pool.includes(p)) pool.push(p);
   for (const t of tables) {
-    for (const w of t.size === 4 ? WINDS : THREE) if (!t.seats[w] && pool.length) t.seats[w] = pool.shift()!;
+    for (const w of WINDS) if (!t.seats[w] && filled(t) < t.size && pool.length) t.seats[w] = pool.shift()!;
   }
   return tables;
 }

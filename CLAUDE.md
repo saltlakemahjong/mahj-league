@@ -39,6 +39,10 @@ A multi-tenant American Mahjong league and tournament web app.
 - Every Admin change to a game is written to an audit log with a required reason
 - No secrets in code. Keys live in environment variables.
 
+## Migrations (standing rule)
+- Whenever a migration is added to `supabase/migrations/`, end the message with a "Run in Supabase" box naming each new file, in order.
+- In the same change, update the migrations line in `docs/database-design.md` and add the file to `MIGRATION_CHECKS` in `lib/migrations.ts` (it powers Platform console → Database updates; `npm test` fails if a file is missing).
+
 ## Roles
 - Platform Owner (Katie only, unchanged)
 - Admin (one Admin per club is the Owner; only the Owner can add or remove Admins)

@@ -8,6 +8,7 @@ import { serviceDb } from "./supabase";
 import type { Organization } from "./db";
 import type { PlanId } from "./plan";
 import { DEFAULT_THEME } from "./theme";
+import { checkResult, MIGRATION_CHECKS, migrationState, type CheckResult, type MigrationCheck, type MigrationState } from "./migrations";
 
 const db = () => serviceDb();
 const now = () => new Date().toISOString();
@@ -123,4 +124,27 @@ export async function changeAdminEmail(orgId: string, memberId: string, email: s
   if (error) throw new Error(/already|registered|exists/i.test(error.message) ? "email" : error.message);
   must(await db().from("members").update({ email: email.toLowerCase(), updated_at: now() }).eq("organization_id", orgId).eq("id", memberId));
   return m.email ?? "";
+}
+
+// ---------- Migrations ----------
+export type MigrationStatus = { file: string; state: MigrationState; results: CheckResult[] };
+
+/** Which migrations have been applied to this database. Read-only (lib/migrations.ts). */
+export async function checkMigrations(): Promise<MigrationStatus[]> {
+  const run = async (c: MigrationCheck): Promise<CheckResult> => {
+    try {
+      const { error } = "fn" in c
+        ? await db().rpc(c.fn, c.args)
+        : "enumValue" in c
+          ? await db().from(c.table).select(c.column).eq(c.column, c.enumValue).limit(0)
+          : await db().from(c.table).select(c.column).limit(0);
+      return checkResult(c, error);
+    } catch (e) {
+      return checkResult(c, { message: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  return Promise.all(MIGRATION_CHECKS.map(async (m) => {
+    const results = await Promise.all(m.checks.map(run));
+    return { file: m.file, state: migrationState(results), results };
+  }));
 }

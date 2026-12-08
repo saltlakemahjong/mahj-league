@@ -15,7 +15,10 @@ export default async function PlatformHome({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <h1>{P.clubs}</h1>
+      <div className="row" style={{ alignItems: "center" }}>
+        <h1 style={{ flex: 1 }}>{P.clubs}</h1>
+        <Link className="btn secondary small" href="/platform/migrations">{P.migrationsLink}</Link>
+      </div>
       {clubs.length === 0 ? <div className="notice">{P.noClubs}</div> : (
         <table className="list card" style={{ padding: 0 }}>
           <thead>

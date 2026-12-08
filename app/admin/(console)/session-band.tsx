@@ -57,7 +57,7 @@ export function SessionBand({ leagueSessions: leagueSessions, serverNow }: { lea
       )}
       <span className="nb-alerts">
         {leagueSession.disputes > 0 && <Link className="band-alert r" href={`${s}/scores`}>{T.disputes(leagueSession.disputes)}</Link>}
-        {leagueSession.subRequests > 0 && <Link className="band-alert" href={`/admin/subs?night=${leagueSession.id}`}>{T.subRequestsCount(leagueSession.subRequests)}</Link>}
+        {leagueSession.subRequests > 0 && <Link className="band-alert" href={`/admin/subs?session=${leagueSession.id}`}>{T.subRequestsCount(leagueSession.subRequests)}</Link>}
       </span>
     </div>
   );

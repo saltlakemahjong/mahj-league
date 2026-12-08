@@ -91,9 +91,9 @@ export async function saveLeagueSessionPlaceAction(form: FormData) {
   if (!leagueSession) redirect("/admin/leagues");
   const back = `/admin/seasons/${leagueSession.season_id}`;
   const place = placeFromForm((k) => str(form, k));
-  if ("error" in place) redirect(`${back}?error=start_time&night=${leagueSession.id}`);
+  if ("error" in place) redirect(`${back}?error=start_time&session=${leagueSession.id}`);
   const ok = await savePlaceIfSet(org.id, "sessions", leagueSession.id, place);
-  redirect(`${back}?${ok ? "night_saved" : "error=migration&night"}=${leagueSession.id}`);
+  redirect(`${back}?${ok ? "session_saved" : "error=migration&session"}=${leagueSession.id}`);
 }
 
 /** Opens a planned session for check-in (phones can then tap "I'm here"). */
@@ -289,7 +289,7 @@ export async function changeSessionDateAction(form: FormData) {
   if (!leagueSession) redirect("/admin/leagues");
   const back = `/admin/seasons/${leagueSession.season_id}`;
   const r = await changeLeagueSessionDate(org.id, leagueSession.season_id, leagueSession.id, str(form, "date"));
-  if (!r.ok) redirect(`${back}?date_error=${r.error}&night=${leagueSession.id}`);
+  if (!r.ok) redirect(`${back}?date_error=${r.error}&session=${leagueSession.id}`);
   redirect(`${back}?date_saved=${leagueSession.id}&old=${r.oldDate}${r.subs.length ? `&subs=${r.subs.join(",")}` : ""}`);
 }
 
@@ -300,7 +300,7 @@ export async function skipSessionDateAction(form: FormData) {
   if (!leagueSession) redirect("/admin/leagues");
   const back = `/admin/seasons/${leagueSession.season_id}`;
   const r = await skipLeagueSessionDate(org.id, leagueSession.season, leagueSession.id);
-  if (!r.ok) redirect(`${back}?date_error=${r.error}&night=${leagueSession.id}`);
+  if (!r.ok) redirect(`${back}?date_error=${r.error}&session=${leagueSession.id}`);
   redirect(`${back}?skipped=${r.date}${r.subs.length ? `&subs=${r.subs.join(",")}` : ""}`);
 }
 

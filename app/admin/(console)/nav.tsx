@@ -46,18 +46,20 @@ type Item = { href: string; label: string; icon: ReactNode; match: string[]; cou
 /** Side menu: "This session" (while a session is open) above the club menu. */
 export function AdminNav({ leagueSessions, role }: { leagueSessions: OpenLeagueSession[]; role: StaffRole }) {
   const path = usePathname();
-  const leagueSessionParam = useSearchParams().get("night");
+  const params = useSearchParams();
+  // ?session= (older links used ?night=, still read).
+  const leagueSessionParam = params.get("session") ?? params.get("night");
   const leagueSession = usePickedLeagueSession(leagueSessions);
   const s = leagueSession ? `/admin/sessions/${leagueSession.id}` : "";
   const currentLeagueSessionItems: Item[] = leagueSession ? [
     { href: `${s}/check-in`, label: T.checkin, icon: ICONS.checkin, match: [`${s}/check-in`] },
     { href: `${s}/seating`, label: T.tables, icon: ICONS.table, match: [`${s}/seating`] },
     { href: `${s}/live`, label: T.round, icon: ICONS.round, match: [`${s}/live`] },
-    { href: `/admin/subs?night=${leagueSession.id}`, label: T.subRequests, icon: ICONS.sub, match: leagueSessionParam === leagueSession.id ? ["/admin/subs"] : [], count: leagueSession.subRequests },
+    { href: `/admin/subs?session=${leagueSession.id}`, label: T.subRequests, icon: ICONS.sub, match: leagueSessionParam === leagueSession.id ? ["/admin/subs"] : [], count: leagueSession.subRequests },
     { href: `${s}/scores`, label: T.corrections, icon: ICONS.score, match: [`${s}/scores`], count: leagueSession.disputes },
   ] : [];
   const on = (i: Item) => i.match.some((m) => path.startsWith(m));
-  // Club "Subs" is the full page; this session's filtered view (?night=) belongs to "Sub requests".
+  // Club "Subs" is the full page; this session's filtered view (?session=) belongs to "Sub requests".
   const clubOn = (i: Item) => on(i) && !(i.href === "/admin/subs" && leagueSessionParam);
   // One highlight only: a "This session" page wins over the matching club page (e.g. Subs).
   const currentLeagueSessionOn = currentLeagueSessionItems.find(on);

@@ -8,10 +8,10 @@ import { requireCan } from "@/lib/auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const BACK = "/admin/subs";
-/** Back to the page the Admin came from: this session's "Sub requests" (?night=) or the full Subs page. */
+/** Back to the page the Admin came from: this session's "Sub requests" (?session=) or the full Subs page. */
 const back = (f: FormData) => {
   const leagueSession = str(f, "leagueSession");
-  return /^[0-9a-f-]{36}$/i.test(leagueSession) ? `${BACK}?night=${leagueSession}&` : `${BACK}?`;
+  return /^[0-9a-f-]{36}$/i.test(leagueSession) ? `${BACK}?session=${leagueSession}&` : `${BACK}?`;
 };
 
 /** A sub must be an active member of this club with the Sub role. */

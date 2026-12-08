@@ -12,7 +12,7 @@ export function StandingsView({ liveSync, back, season, heading, me, isSub, rows
   me: { id: string; name: string }; isSub: boolean;
   rows: Standing[]; moves: Map<string, number | null>; names: Map<string, string>; tables: Map<string, number>;
   live: boolean; waitingGames: number;
-  href: (view: "night" | "season", s?: string) => string;
+  href: (view: "session" | "season", s?: string) => string;
   choices: { id: string; name: string }[]; current: string;
 }) {
   const since = season ? S.since.leagueSession : S.since.round;
@@ -30,13 +30,13 @@ export function StandingsView({ liveSync, back, season, heading, me, isSub, rows
       {choices.length > 1 && (
         <nav className="row" style={{ gap: 6 }} aria-label="Leagues">
           {choices.map((c) => (
-            <Link key={c.id} href={href(season ? "season" : "night", c.id)} className={`btn small ${c.id === current ? "" : "secondary"}`}>{c.name}</Link>
+            <Link key={c.id} href={href(season ? "season" : "session", c.id)} className={`btn small ${c.id === current ? "" : "secondary"}`}>{c.name}</Link>
           ))}
         </nav>
       )}
 
       <div className="seg" role="tablist">
-        <Link role="tab" aria-selected={!season} href={href("night")} className={season ? "" : "on"}>{S.thisLeagueSession}</Link>
+        <Link role="tab" aria-selected={!season} href={href("session")} className={season ? "" : "on"}>{S.thisLeagueSession}</Link>
         <Link role="tab" aria-selected={season} href={href("season")} className={season ? "on" : ""}>{S.season}</Link>
       </div>
 

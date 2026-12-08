@@ -22,13 +22,14 @@ export const metadata = { robots: { index: false, follow: false }, referrer: "no
 export const dynamic = "force-dynamic";
 
 export default async function PrivateTv({ params, searchParams }: {
-  params: Promise<{ token: string }>; searchParams: Promise<{ night?: string }>;
+  params: Promise<{ token: string }>; searchParams: Promise<{ session?: string; /** older TV links */ night?: string }>;
 }) {
   const org = await getOrgByTvToken((await params).token);
   if (!org) return <Message title={T.wrong} help={T.wrongHelp} />;
   if (clubAccess(org).state === "locked") return <Message title={T.paused} />;
 
-  const choice = chooseLeagueSession(await openSessions(org.id), (await searchParams).night);
+  const sp = await searchParams;
+  const choice = chooseLeagueSession(await openSessions(org.id), sp.session ?? sp.night);
   if (choice.kind === "show") return <TvScreen org={org} leagueSessionId={choice.leagueSession.id} />;
 
   const theme = await getTheme(org.id);
@@ -43,7 +44,7 @@ export default async function PrivateTv({ params, searchParams }: {
           <div className="stack" style={{ alignItems: "center", gap: 24 }}>
             <h1 style={{ fontSize: 48 }}>{T.pick}</h1>
             {choice.leagueSessions.map((n) => (
-              <Link key={n.id} href={`?night=${n.id}`} className="btn" style={{ fontSize: 32, padding: "20px 40px" }}>
+              <Link key={n.id} href={`?session=${n.id}`} className="btn" style={{ fontSize: 32, padding: "20px 40px" }}>
                 {n.league.name} · {L.league.sessionName(n.number)} · {fmtDate(n.date)}
               </Link>
             ))}

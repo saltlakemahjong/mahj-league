@@ -19,7 +19,7 @@ export function ThreePlayerConfirm({ leagueSessionId, round, tables, back }: {
       <div>{T.block(tables)}</div>
       <div style={{ fontWeight: 600 }}>{T.fix(tables.length)}</div>
       <div className="row" style={{ gap: 8 }}>
-        <Link className="btn small secondary" href={`/admin/subs?night=${leagueSessionId}`}>{T.addSubs}</Link>
+        <Link className="btn small secondary" href={`/admin/subs?session=${leagueSessionId}`}>{T.addSubs}</Link>
         <button className="btn small">{T.use}</button>
       </div>
     </form>

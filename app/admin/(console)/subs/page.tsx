@@ -19,7 +19,7 @@ const selectStyle = { minHeight: 44, borderRadius: 10, font: "600 15px var(--f-b
 const POOL_SESSIONS = 6; // columns in the availability grid
 
 export default async function SubsPage({ searchParams }: {
-  searchParams: Promise<{ error?: string; booked?: string; declined?: string; removed?: string; night?: string }>;
+  searchParams: Promise<{ error?: string; booked?: string; declined?: string; removed?: string; session?: string; /** older links */ night?: string }>;
 }) {
   const { org } = await requirePage("subRequests");
   const sp = await searchParams;
@@ -33,7 +33,7 @@ export default async function SubsPage({ searchParams }: {
     listAssignments(org.id, ids), listAvailability(org.id, ids), leagueUrl(org.slug),
   ]);
   // "Sub requests" in the This session menu: only this session's requests and bookings, no pool grid.
-  const currentLeagueSession = leagueSessions.find((n) => n.id === sp.night) ?? null;
+  const currentLeagueSession = leagueSessions.find((n) => n.id === (sp.session ?? sp.night)) ?? null;
   const pending = currentLeagueSession ? allPending.filter((r) => r.session_id === currentLeagueSession.id) : allPending;
   const bookings = currentLeagueSession ? allBookings.filter((b) => b.session_id === currentLeagueSession.id) : allBookings;
   const leagueSessionField = currentLeagueSession ? <input type="hidden" name="leagueSession" value={currentLeagueSession.id} /> : null;

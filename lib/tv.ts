@@ -7,7 +7,7 @@ export type LeagueSessionChoice<T> =
 
 /**
  * `open` = the club's sessions open for check-in or playing.
- * `wanted` = the session picked on this TV earlier (?night=…). If that session has
+ * `wanted` = the session picked on this TV earlier (?session=…, or ?night=… on older links). If that session has
  * closed, fall back so next week's session shows without anyone touching the TV.
  */
 export function chooseLeagueSession<T extends { id: string }>(open: T[], wanted?: string | null): LeagueSessionChoice<T> {

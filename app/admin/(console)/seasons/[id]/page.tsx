@@ -16,7 +16,8 @@ const S = L.season;
 
 export default async function SeasonPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{
-    saved?: string; kept?: string; error?: string; night?: string; night_saved?: string;
+    saved?: string; kept?: string; error?: string; session?: string; session_saved?: string;
+    /** Older links used ?night= and ?night_saved=; still read. */ night?: string; night_saved?: string;
     date_saved?: string; old?: string; subs?: string; skipped?: string; date_error?: string;
   }>;
 }) {
@@ -33,7 +34,7 @@ export default async function SeasonPage({ params, searchParams }: {
   const subNames = (sp.subs ?? "").split(",").filter(Boolean).map((id) => memberName.get(id)).filter(Boolean).join(", ");
   const dateMoved = leagueSessions.find((n) => n.id === sp.date_saved);
   const kept = (sp.kept ?? "").split(",").filter(Boolean).map(Number);
-  const savedLeagueSession = leagueSessions.find((n) => n.id === sp.night_saved);
+  const savedLeagueSession = leagueSessions.find((n) => n.id === (sp.session_saved ?? sp.night_saved));
   const seasonPlace = [fmtTime(season.start_time), season.location].filter(Boolean).join(" · ");
 
   return (
@@ -67,7 +68,7 @@ export default async function SeasonPage({ params, searchParams }: {
                 {[fmtDate(s.date), s.date_locked ? S.dateLocked : null, fmtTime(leagueSessionPlace(s, season).start_time), leagueSessionPlace(s, season).location, L.league.status[s.status]].filter(Boolean).join(" · ")}
               </div>
             </div>
-            {canEdit && <details open={sp.night === s.id} style={{ flexBasis: "100%", order: 2 }}>
+            {canEdit && <details open={(sp.session ?? sp.night) === s.id} style={{ flexBasis: "100%", order: 2 }}>
               <summary className="sub" style={{ cursor: "pointer", fontWeight: 700 }}>{notHappened(s) ? S.leagueSessionDatePlace : S.leagueSessionPlace}</summary>
               {notHappened(s) && (
                 <form action={changeSessionDateAction} className="row" style={{ marginTop: 8, alignItems: "end" }}>

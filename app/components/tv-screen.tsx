@@ -29,7 +29,7 @@ type Org = { id: string; slug: string; name: string };
 const T = L.tv;
 // Longest full name that fits on one line (at the TV's 1920×1080 layout).
 const BOARD_MAX = 24;
-const TABLE_MAX = 20;
+const TABLE_MAX = 14; // table cards use 30px names (up to 9 tables)
 const NOT_STARTED: TimerState = { started_at: null, paused_at: null, paused_seconds: 0, extra_minutes: 0, time_called_at: null };
 
 export async function TvScreen({ org, leagueSessionId, checkinOnly }: { org: Org; leagueSessionId: string; checkinOnly?: boolean }) {
@@ -77,7 +77,8 @@ export async function TvScreen({ org, leagueSessionId, checkinOnly }: { org: Org
             : <TvCheckIn org={org} leagueSessionId={leagueSessionId} />}
         </main>
 
-        <footer className="tv-foot">{T.tieNote}</footer>
+        {/* Footer strip: the standings put the "T- means tied" note here when someone shown is tied. */}
+        <footer className="tv-foot" />
       </TvStage>
     </>
   );

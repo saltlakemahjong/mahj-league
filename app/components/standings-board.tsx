@@ -7,9 +7,10 @@ import { rankLabel } from "@/lib/standings";
 
 const S = L.standings;
 
-export function MoveArrow({ move }: { move: number | null }) {
+/** ▲/▼ rank movement. `hideSame`: no marker at all when the rank didn't change (TV). */
+export function MoveArrow({ move, hideSame }: { move: number | null; hideSame?: boolean }) {
   if (move === null) return <span className="move" />; // nothing to compare with yet
-  if (move === 0) return <span className="move" aria-label={S.moved.same}>–</span>;
+  if (move === 0) return hideSame ? <span className="move" /> : <span className="move" aria-label={S.moved.same}>–</span>;
   return move > 0
     ? <span className="move up" aria-label={S.moved.up(move)}>▲{move}</span>
     : <span className="move down" aria-label={S.moved.down(-move)}>▼{-move}</span>;
@@ -40,12 +41,14 @@ export function StandingsBoard({ leagueSessionStandings: leagueSessionStandings,
             <li key={r.member} className={r.rank <= 3 ? "top" : ""}>
               <span className="board-rank">{rankLabel(r)}</span>
               <span className="board-name">{r.name}</span>
-              <MoveArrow move={r.move} />
+              <MoveArrow move={r.move} hideSame />
               <span className="board-pts">{r.points}</span>
             </li>
           ))}
         </ol>
       )}
+      {/* Only when someone on screen right now is tied. Sits in the TV's footer strip. */}
+      {played(rows) && rows.some((r) => r.tied) && <div className="tv-tie-note">{L.tv.tieNote}</div>}
     </section>
   );
 }

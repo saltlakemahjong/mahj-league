@@ -316,15 +316,18 @@ table.list td { padding: 10px 14px; border-top: 1px solid var(--c-line); vertica
 .tv-tables h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; }
 .tv-tables h2 span { font: 700 20px/1 var(--f-body); color: var(--c-on-band-muted); }
 .tv-tables-grid { flex: 1; min-height: 0; display: grid; gap: 14px; }
-.tv-table { background: var(--c-card); color: var(--c-text); border-radius: 16px; padding: 12px 18px; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 0; overflow: hidden; }
-.tv-table-num { font: 700 28px/1.1 var(--f-heading); margin-bottom: 2px; }
-.tv-seat { display: flex; align-items: center; gap: 10px; min-width: 0; font: 700 22px/1.25 var(--f-body); }
-.tv-wind { width: 24px; flex: none; font-weight: 800; color: var(--c-primary); }
+.tv-table { background: var(--c-card); color: var(--c-text); border-radius: 16px; padding: 12px 20px; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 0; overflow: hidden; }
+/* Up to 9 tables: names large enough to read across the room (prototype was 21px). */
+.tv-table-num { font: 700 34px/1.1 var(--f-heading); margin-bottom: 4px; }
+.tv-seat { display: flex; align-items: center; gap: 12px; min-width: 0; font: 700 30px/1.2 var(--f-body); }
+.tv-wind { width: 38px; flex: none; font-weight: 800; color: var(--c-primary); }
 .tv-seat-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tv-sub-for { font-size: .68em; font-weight: 600; color: var(--c-muted); }
+/* More than 9 tables: smaller cards so the whole room still fits. */
 .tv-size-md .tv-table { padding: 8px 14px; }
-.tv-size-md .tv-table-num { font-size: 22px; }
-.tv-size-md .tv-seat { font-size: 18px; line-height: 1.2; }
+.tv-size-md .tv-table-num { font-size: 24px; }
+.tv-size-md .tv-seat { font-size: 21px; line-height: 1.2; gap: 8px; }
+.tv-size-md .tv-wind { width: 26px; }
 .tv-size-sm .tv-table { padding: 6px 12px; gap: 0; }
 .tv-size-sm .tv-table-num { font-size: 18px; }
 .tv-size-sm .tv-seat { font-size: 15px; line-height: 1.15; gap: 6px; }
@@ -340,7 +343,9 @@ table.list td { padding: 10px 14px; border-top: 1px solid var(--c-line); vertica
 .tv-bar { width: 520px; height: 20px; border-radius: 10px; background: color-mix(in srgb, var(--c-on-band) 20%, transparent); overflow: hidden; }
 .tv-bar i { display: block; height: 100%; background: color-mix(in srgb, var(--c-primary) 25%, white); }
 
-.tv-foot { flex: none; padding: 8px 56px 22px; font: 600 18px/1.3 var(--f-body); color: var(--c-on-band-muted); }
+.tv-stage { position: relative; }
+.tv-foot { flex: none; height: 52px; }
+.tv-tie-note { position: absolute; left: 56px; bottom: 22px; font: 600 18px/1.3 var(--f-body); color: var(--c-on-band-muted); }
 
 /* ---- Phone standings ---- */
 .seg { display: flex; background: #fff; border: 1px solid var(--c-line); border-radius: 999px; padding: 4px; }

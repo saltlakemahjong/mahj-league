@@ -3,7 +3,7 @@
 Target design for the finished, sellable product. We build it one piece at a time;
 each piece becomes a Supabase migration. Nothing here is created yet.
 
-Migrations so far (in `supabase/migrations/`, run in this order): `0001_people_and_sign_in.sql`, `0002_leagues_checkin_seating.sql`, `0003_scores_confirmations_audit.sql`, `0004_round_timer.sql`, `0005_seasons.sql`, `0006_club_settings.sql`, `0007_plans.sql`, `0008_platform_owner.sql`, `0009_subs.sql`, `0010_tv_link.sql`, `0011_night_time_location.sql`, `0012_tables_settings_dates.sql`, `0013_team_role.sql`, `0014_team_permissions.sql`, `0015_player_levels.sql`, `0016_security_hardening.sql`.
+Migrations so far (in `supabase/migrations/`, run in this order): `0001_people_and_sign_in.sql`, `0002_leagues_checkin_seating.sql`, `0003_scores_confirmations_audit.sql`, `0004_round_timer.sql`, `0005_seasons.sql`, `0006_club_settings.sql`, `0007_plans.sql`, `0008_platform_owner.sql`, `0009_subs.sql`, `0010_tv_link.sql`, `0011_night_time_location.sql`, `0012_tables_settings_dates.sql`, `0013_team_role.sql`, `0014_team_permissions.sql`, `0015_player_levels.sql`, `0016_security_hardening.sql`, `0017_security_advisor.sql`.
 To see which are applied to a database, open Platform console → Database updates (`/platform/migrations`).
 
 Rules that apply to every table:

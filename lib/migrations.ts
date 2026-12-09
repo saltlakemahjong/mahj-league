@@ -37,6 +37,7 @@ export const MIGRATION_CHECKS: { file: string; checks: MigrationCheck[] }[] = [
   { file: "0013_team_role.sql", checks: [{ table: "member_roles", column: "role", enumValue: "team" }] },
   { file: "0014_team_permissions.sql", checks: [{ fn: "is_org_staff", args: { org: NO_ORG } }, { fn: "my_member_id", args: { org: NO_ORG } }] },
   { file: "0015_player_levels.sql", checks: [{ table: "player_levels", column: "id" }, { table: "members", column: "level_id" }, { table: "round_tables", column: "mixed" }] },
+  { file: "0016_security_hardening.sql", checks: [{ table: "deleted_rows", column: "id" }, { table: "deleted_rows", column: "row_data" }] },
 ];
 
 /** Short text naming a check, shown on screen ("members.level_id", "is_org_staff()"). */

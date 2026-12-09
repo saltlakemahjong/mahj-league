@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useRefreshWhenIdle } from "./typing";
 
 let shared: SupabaseClient | null = null; // one connection per browser tab
+const MIN_GAP_MS = 2000;
 
 
 /**
@@ -18,9 +19,14 @@ export function LiveSync({ url, publicKey, topic, seconds = 20 }: { url: string;
   const reread = useRefreshWhenIdle();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let last = 0;
+    // Several changes at once = one re-read, and never more than one every 2 seconds.
+    // The live channel uses the public key, so anyone could send "changed" messages;
+    // this keeps a flood of them from hammering phones and the server.
     const refresh = () => {
-      if (timer) return; // several changes at once = one re-read
-      timer = setTimeout(() => { timer = null; reread(); }, 300);
+      if (timer) return;
+      const wait = Math.max(300, last + MIN_GAP_MS - Date.now());
+      timer = setTimeout(() => { timer = null; last = Date.now(); reread(); }, wait);
     };
     shared ??= createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const client = shared;

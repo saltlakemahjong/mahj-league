@@ -4,6 +4,10 @@ import { hasAnyOrganization } from "@/lib/db";
 import { L } from "@/lib/labels";
 import { ThemeStyle } from "@/lib/theme";
 
+// Always check the live database (never a copy saved at build time), so the
+// first-run redirect to /setup stops as soon as a club exists.
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
   if (!(await hasAnyOrganization())) redirect("/setup");
   return (

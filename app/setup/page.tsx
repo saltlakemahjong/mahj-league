@@ -12,7 +12,10 @@ const ERRORS: Record<string, string> = {
 };
 
 // One-time page: creates the first club and its Owner login. Turns itself off
-// as soon as one organization exists.
+// as soon as one organization exists. Always check the live database, never a
+// copy saved at build time.
+export const dynamic = "force-dynamic";
+
 export default async function Setup({ searchParams }: { searchParams: Promise<{ error?: string; msg?: string }> }) {
   if (await hasAnyOrganization()) redirect("/admin/login");
   const { error, msg } = await searchParams;

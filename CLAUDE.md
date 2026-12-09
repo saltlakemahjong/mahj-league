@@ -17,7 +17,7 @@ A multi-tenant American Mahjong league and tournament web app.
 - Supabase: Postgres, Auth, Realtime, Row Level Security
 - GitHub for code. Two environments: staging and production.
 - Keep the account count minimal: GitHub, Supabase, Vercel only. No email or SMS provider in the MVP.
-- SLMC runs on a subdomain of its existing Squarespace domain (e.g. league.saltlakemahjongclub.com) via a DNS record. The app itself must stay brand-neutral and not depend on Squarespace.
+- The product is called Mahj Ladder (decided December 2026). It runs on its own domain, not tied to SLMC. Each club's players use that domain's club link (e.g. /l/slmc); SLMC's Squarespace site just links to it. The app must stay brand-neutral and not depend on Squarespace.
 
 ## Logins (no email or SMS sending)
 - Admins: laptop, email + password via Supabase Auth.
@@ -108,7 +108,7 @@ A multi-tenant American Mahjong league and tournament web app.
 - Admin has a Branding page with color pickers, font dropdowns, logo upload and a live preview of a phone screen and the TV.
 - Check text contrast automatically and warn if a color choice is hard to read.
 - Each organization can have its own subdomain or custom domain (e.g. league.saltlakemahjongclub.com).
-- The product has its own neutral name and default theme, separate from SLMC. SLMC is just the first organization.
+- The product's name is Mahj Ladder, with its own default theme, separate from SLMC. SLMC is just the first organization.
 - Keep all on-screen wording in one place so labels can be changed later without hunting through code.
 
 ## SLMC theme (first organization's settings, not the product default)

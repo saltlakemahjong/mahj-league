@@ -2,7 +2,7 @@
 // via org_labels later) without hunting through components.
 
 export const L = {
-  product: "Mahj League",
+  product: "Mahj Ladder",
   admin: {
     console: "League Admin",
     signInTitle: "Admin sign in",
